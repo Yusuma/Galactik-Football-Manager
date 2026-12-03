@@ -998,6 +998,7 @@ function rtOne(t, p, mine) {
       ys: p.ys || 0,
       tt: (p.tt || []).slice(),
       num: pnum(t, p),
+      nk: numKey(),
       st: 'pending',
     };
   rmP(t, p);
@@ -1006,7 +1007,7 @@ function rtOne(t, p, mine) {
     S.ret.push(r);
     mail(
       'Retraite de ' + p.n,
-      p.n + ' (' + p.age + ' ans) met un terme à sa carrière. Le club organise ses adieux.',
+      p.n + ' (' + p.age + ' ans) met un terme à sa carrière. Le club organise ses adieux.' + (typeof hofOk == 'function' && hofOk(r) ? ' Il entre au Hall of Fame du club (Galerie).' : ''),
     );
     unlock('bl_adx', 'Ballon : Adieux', 'ball');
   } else {
@@ -1067,7 +1068,7 @@ function fwBox() {
             .join('') +
           `</div>`
         : ''
-    }<p style="margin:10px 0">Le stade se lève pour saluer une dernière fois ${r.n}. ${full ? 'Votre staff compte déjà 3 coachs : il ne peut pas rester.' : 'Voulez-vous le garder au club comme coach ?'}</p>${
+    }${typeof hofOk == 'function' && hofOk(r) ? '<div style="margin:8px 0;font-weight:700">⭐ Il entre au Hall of Fame du club : retrouvez-le dans la Galerie.</div>' : ''}<p style="margin:10px 0">Le stade se lève pour saluer une dernière fois ${r.n}. ${full ? 'Votre staff compte déjà 3 coachs : il ne peut pas rester.' : 'Voulez-vous le garder au club comme coach ?'}</p>${
       full
         ? ''
         : `<div class="ctl" style="justify-content:center">${Object.keys(NS)
@@ -1273,12 +1274,14 @@ function galView() {
     mus = musL.map((x) => (unl(x.lk) ? tile(1, '🎵', x.t, x.a, okl('Débloquée')) : tile(0, '', '? ? ?', 'Un secret à découvrir.'))).join('');
   return (
     `<div class="glw"><h1>Galerie</h1><div class="mu" style="margin-bottom:8px">Vos récompenses de cette carrière. Elles repartent de zéro avec une nouvelle carrière.</div>` +
-    `<div class="gstat"><div ${gsGo('Titres du club')}><b>${nClub} / ${kinds.length}</b>titres du club</div><div ${gsGo('Titres des joueurs')}><b>${nPt} / ${pk.length}</b>titres de joueurs</div><div ${gsGo('Succès de carrière')}><b>${nAch} / ${achK.length}</b>succès de carrière</div>${tcgOn() ? tcgGalStat(nTcS, tck.length) : ''}<div ${gsGo('Décorations de maillot')}><b>${KDEC.filter((d) => unl('kd_' + d[0])).length} / ${KDEC.length}</b>décorations de maillot</div>${musL.length ? `<div ${gsGo('Musiques bonus')}><b>${musL.filter((x) => unl(x.lk)).length} / ${musL.length}</b>musiques bonus</div>` : ''}<div ${gsGo('ballons')}><b>${ballStat().join(' / ')}</b>ballons</div></div>` +
+    `<div class="gstat"><div ${gsGo('Titres du club')}><b>${nClub} / ${kinds.length}</b>titres du club</div><div ${gsGo('Titres des joueurs')}><b>${nPt} / ${pk.length}</b>titres de joueurs</div><div ${gsGo('Succès de carrière')}><b>${nAch} / ${achK.length}</b>succès de carrière</div>${tcgOn() ? tcgGalStat(nTcS, tck.length) : ''}${typeof dcGalStat == 'function' ? dcGalStat() : ''}${typeof hofGalStat == 'function' ? hofGalStat() : ''}<div ${gsGo('Décorations de maillot')}><b>${KDEC.filter((d) => unl('kd_' + d[0])).length} / ${KDEC.length}</b>décorations de maillot</div>${musL.length ? `<div ${gsGo('Musiques bonus')}><b>${musL.filter((x) => unl(x.lk)).length} / ${musL.length}</b>musiques bonus</div>` : ''}<div ${gsGo('ballons')}><b>${ballStat().join(' / ')}</b>ballons</div></div>` +
     `<div class="gl1">` +
     sec('Titres du club', `${nClub} / ${kinds.length}`, kinds.map(ttT).join(''), R.tt.length ? `<div style="margin:2px 0 8px"><button onclick="V.ttl=1;render()">Choisir le titre affiché</button></div>` : '') +
     sec('Titres des joueurs', `${nPt} / ${pk.length}`, pk.map(ptT).join('')) +
     sec('Succès de carrière', `${nAch} / ${achK.length}`, achK.map((k) => tile(A[k], '🏆', ACH[k], '', A[k] ? okl('Obtenu') : '')).join('')) +
     (tcgOn() || R.tt.some((x) => /^tc_/.test(x.k)) ? tcgGalView(tile, okl, bar, sec, tck, nTc) : '') +
+    (typeof dcGal == 'function' ? dcGal(tile, okl, sec) : '') +
+    (typeof hofGal == 'function' ? hofGal(sec) : '') +
     sec('Décorations de maillot', `${KDEC.filter((d) => unl('kd_' + d[0])).length} / ${KDEC.length}`, dec) +
     (mus ? sec('Musiques bonus', '', mus) : '') +
     `</div><div class="gl" style="margin-top:10px">` +
@@ -2289,6 +2292,8 @@ const stdg = (a) => a.slice().sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.g
 // Lettres des groupes de la Cup.
 const GN = 'ABCD';
 // Nom de la compétition (League ou Cup) pour un code donné.
+// Galactik Cup : tous les matchs se jouent au Genesis Stadium (terrain neutre), ni à domicile ni à l'extérieur.
+const GEN = 'Genesis Stadium';
 const compName = (c) => (c == 'N' ? NB : c == 'C' ? 'Galactik Cup' : 'Galactik League');
 // Liste des prochains événements du calendrier (matchs de League, de Cup…) avec leur jour.
 function evs() {
@@ -2484,7 +2489,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 1,
-  GV = '1.50.0.0';
+  GV = '1.51.0.0';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -3196,6 +3201,7 @@ function qCheck(M) {
 function qWin() {
   nbUnlock();
   S.q.s = 'x';
+  S.q.w = 1;
   nbS();
   mail(
     QZ + 'Vous avez tout accepté',
@@ -4164,6 +4170,7 @@ function fxOn(M, at, fx) {
 function tick(M) {
   M.sx = null;
   const sh = M.t.map(str);
+  if (typeof vesMul == 'function') vesMul(M, sh);
   capTick(M, sh);
   (M.hm || []).forEach((u, i) => {
     if (u && M.min <= u) {
@@ -4196,7 +4203,9 @@ function tick(M) {
       if (df < 0) q.a += 0.8 * atCl(q.det || 0, 3);
       else if (df > 0) q.d += 0.8 * atCl(q.det || 0, 3);
     });
-  const ph = (sh[0].mid * 1.08) / (sh[0].mid * 1.08 + sh[1].mid);
+  // Avantage du terrain : +8 % au milieu pour l'équipe qui reçoit ; aucun en Galactik Cup (Genesis Stadium, terrain neutre).
+  const hf = S.ctx == 'C' ? 1 : 1.08,
+    ph = (sh[0].mid * hf) / (sh[0].mid * hf + sh[1].mid);
   let at = Math.random() < ph ? 0 : 1;
   [0, 1].forEach((i) => {
     if (fzS(M).bub[i] >= M.min) at = i;
@@ -4513,7 +4522,8 @@ function fin(M) {
         if (S.coaches && S.coaches.length) tx('Salaires des coachs', -12 * S.coaches.length);
       } catch (e) {}
       tx('Droits TV', 80);
-      tx('Billetterie', i == 0 ? Math.round(gate() * (M.dby == 'C' ? 1.4 : M.dby ? 1.2 : 1)) : 0);
+      // Pas de billetterie en Galactik Cup : le Genesis Stadium n'appartient à aucune équipe.
+      tx('Billetterie', i == 0 && S.ctx != 'C' ? Math.round(gate() * (M.dby == 'C' ? 1.4 : M.dby ? 1.2 : 1)) : 0);
       tx('Primes de victoire', g > c ? 150 : 0);
       tx('Sponsors', spons());
       tx('Boutique', shop());
@@ -4591,18 +4601,7 @@ function startMD0() {
   if (S.ctx == 'C') natPrep();
   fixLU(me());
   if (S.ctx != 'C') aiMarket();
-  if (S.md % 6 == 5) {
-    S.mkt = mkt();
-    mail(
-      'Marché des transferts',
-      S.mkt.some((p) => p.pr)
-        ? 'Une carte prismatique est exceptionnellement disponible sur le marché : une occasion unique !'
-        : S.mkt.some((p) => p.rare)
-          ? 'Un personnage de la série est disponible sur le marché : ne le laissez pas filer !'
-          : 'De nouveaux joueurs sont disponibles dans l’onglet Marché.',
-    );
-  }
-  if (S.md == 3 || S.md == Math.ceil(lgHalf()) + 1) sponsor();
+  // Renouvellement du marché et offres de sponsors : planifiés dans l'agenda, sur des jours sans match (agPlan).
   }
   S.teams.forEach((t, i) => {
     if (i != S.t) autoLU(t);
@@ -4638,6 +4637,8 @@ function startMD0() {
     V.mxp = null;
     V.mxd = 0;
     evRoll(V.m);
+    if (typeof vesTry == 'function') vesTry(V.m);
+    if (typeof tifoTry == 'function') tifoTry(V.m);
     V.sub = 3;
     V.tab = 'match';
   } else {
@@ -4710,6 +4711,12 @@ function tacRestore(M) {
 function step() {
   const M = V.m,
     AO = MAN.on();
+  if (M.pso && !M.pso.done) {
+    stop();
+    return render();
+  }
+  // Phase finale de la Galactik Cup : égalité à 90’ = prolongation avec but en or (2 × 10 min), puis tirs au but.
+  const KO = M.cup && S.ctx == 'C';
   const g0 = M.sc[0] + M.sc[1],
     sc0 = M.sc.slice();
   if (M.min == 0) {
@@ -4719,11 +4726,35 @@ function step() {
   // Photo de l'affichage AVANT la tranche : tant que l'animation n'a pas joué la scène, le journal,
   // le score, la minute et les statistiques montrés au joueur restent ceux d'avant.
   const pre = { n: M.lg.length, st: JSON.parse(JSON.stringify(M.st)), min: M.min };
-  M.min += 3;
+  M.min += M.et ? 2 : 3;
   tick(M);
+  let endNow = false,
+    lastK = null;
+  if (M.et) {
+    if (M.sc[0] != M.sc[1]) {
+      endNow = true;
+      lastK = 6;
+      M.gw = M.sc[0] > M.sc[1] ? 0 : 1;
+      M.lg.push(`${M.min}’ 🥇 <b>BUT EN OR !</b> ${M.t[M.gw].name} remporte le match en prolongation`);
+    } else if (M.min >= 110) {
+      lastK = 5;
+      M.lg.push('🎯 Toujours aucun but après la prolongation : place à la séance de tirs au but !');
+      psoStart(M);
+    } else if (M.min == 100) {
+      lastK = 4;
+      M.lg.push('⏸ Mi-temps de la prolongation : encore 10 minutes de but en or');
+    }
+  } else if (M.min >= 90) {
+    if (KO && M.sc[0] == M.sc[1]) {
+      M.et = 1;
+      lastK = 3;
+      M.lg.push('⏱ 90’ : égalité ! Prolongation de 2 × 10 minutes avec but en or : la première équipe qui marque gagne.');
+    } else endNow = true;
+  }
+  M.lastK = lastK;
   if (AO) MAN.push(M, M.sx, M.lg.length, sc0, pre);
   else if (M.sc[0] + M.sc[1] > g0) sfx('goal');
-  if (M.min >= 90 && !AO) sfx('whistle');
+  if ((endNow || lastK) && !AO) sfx('whistle');
   if (M.pol && M.min >= M.pol && M.min < 90) {
     stop();
     M.ab = 1;
@@ -4744,7 +4775,8 @@ function step() {
     if (!AO) sfx('whistle');
     M.lg.push('⏸ Mi-temps : ajustez votre équipe');
   }
-  if (M.min >= 90) {
+  if (lastK == 3 || lastK == 4 || lastK == 5) stop();
+  if (endNow) {
     stop();
     if (M.cup) S.cup.next.push(cupWin(M));
     else {
@@ -5432,7 +5464,7 @@ function champView() {
     left = `<div class="card chm"><div class="chmh"><img class="tl" src="${LGL}" alt="Galactik League"><b>Classement</b>${hp('chm')}<span class="chlg"><i class="ch1"></i>Leader<i class="cho"></i>Objectif du conseil (top ${obj})</span></div><div class="chtw"><table class="cht"><tr><th>#</th><th>Club</th><th>J</th><th>V</th><th>N</th><th>D</th><th>Bp</th><th>Bc</th><th>DB</th><th>Pts</th><th>Forme</th></tr>${rows}</table></div></div>`,
     ap = `<div class="card chs"><b>Aperçu du championnat</b><div class="chap"><div><span>Position</span><b>${pos}${pos == 1 ? 'er' : 'e'}</b></div><div><span>Pts</span><b>${my.pts}</b></div><div><span>DB</span><b>${my.gf - my.ga > 0 ? '+' : ''}${my.gf - my.ga}</b></div><div class="chap2"><span>Perfs récentes</span>${chForm(my)}</div></div>${
       nx
-        ? `<div class="chnx"><span>Prochain match</span><b>${nx.opp.em} ${nx.opp.name}</b><span class="mu">${fmtDay(nx.day)} · ${nx.h ? 'Domicile' : 'Extérieur'}</span></div>`
+        ? `<div class="chnx"><span>Prochain match</span><b>${nx.opp.em} ${nx.opp.name}</b><span class="mu">${fmtDay(nx.day)} · ${nx.c == 'C' ? GEN : nx.h ? 'Domicile' : 'Extérieur'}</span></div>`
         : ''
     }</div>`,
     cl = `<div class="card chs"><b>Leaders de ${my.name}</b>${hp('chm2')}<div class="chlg2">${chLd('Buts', 'i-ball', mine, 'g')}${chLd('Passes décisives', 'i-footr', mine, 'a')}${chLd('Note moyenne', 'i-star', mine, 'rt')}${chLd('Hommes du match', 'i-medal', mine, 'mm')}</div><div class="chcd"><span><i class="cy" style="background:#ff8a3b"></i>Exclusions <b>${cards('ex') + cards('yc') + cards('rc')}</b></span></div></div>`,
@@ -6612,6 +6644,7 @@ const EQT = [
   ['rap', 'Rapports'],
   ['stt', 'Stats'],
   ['plan', 'Planificateur'],
+  ['ves', 'Vestiaire'],
   ['perso', 'Personnalisation'],
 ];
 const EQPC = { GK: '#e0a526', DEF: '#3b8fe8', MID: '#2fb36b', ATT: '#e5484d' },
@@ -7629,7 +7662,7 @@ function render() {
         ls = [...document.querySelectorAll('#app ' + LS.split(', ').join(', #app '))].map((e) => e.scrollTop),
         sk = V.tab + '|' + (V.mo ?? '') + '|' + (V.menu ? 'M' : '');
       $('app').innerHTML = lgR(
-        addHelp(v) + svBox() + fwBox() + ttBox() + ldBox() + pcBox() + opBox() + frBox() + mgBox() + fbBox() + legBox(),
+        addHelp(v) + svBox() + fwBox() + ttBox() + ldBox() + pcBox() + opBox() + psoBox() + (typeof aucBox == 'function' ? aucBox() : '') + (typeof npBox == 'function' ? npBox() : '') + (typeof vesBox == 'function' ? vesBox() : '') + (typeof tifoBox == 'function' ? tifoBox() : '') + frBox() + mgBox() + fbBox() + legBox(),
       );
       if (V._sk === sk) {
         const mn1 = document.querySelector('#app .mn');
@@ -7700,6 +7733,7 @@ function render() {
     else if (sb == 'rap') h += eqRap(t);
     else if (sb == 'stt') h += eqStt(t);
     else if (sb == 'plan') h += eqPlan(t);
+    else if (sb == 'ves') h += typeof vesView == 'function' ? vesView(t) : '';
     else h += eqPerso(t);
   } else if (V.tab == 'set') {
     h += setView();
@@ -7729,6 +7763,8 @@ function render() {
     h += acView();
   } else if (V.tab == 'ent') {
     h += entView();
+  } else if (V.tab == 'dc') {
+    h += typeof dcView == 'function' ? dcView() : '';
   } else if (V.tab == 'tcg') {
     h += tcgView();
   } else if (V.tab == 'adv') {
@@ -8683,6 +8719,8 @@ function ofSend() {
     d0: S.day,
     dr: S.day + 2 + ((Math.random() * 3) | 0),
   };
+  // Joueur très convoité : un club rival peut lancer une enchère en direct (js/encheres.js).
+  if (typeof aucTry == 'function' && aucTry(x, p)) return save();
   S.no.unshift(x);
   if (S.no.length > 30) S.no.length = 30;
   V.of = null;
@@ -9110,6 +9148,7 @@ function cupRound() {
         M.min = j * 3;
         tick(M);
       }
+      if (S.ctx == 'C' && M.sc[0] == M.sc[1]) koSim(M);
       S.cup.next.push(cupWin(M));
     }
   }
@@ -9119,6 +9158,7 @@ function cupRound() {
     V.mxp = null;
     V.mxd = 0;
     V.m.cup = 1;
+    if (typeof tifoTry == 'function') tifoTry(V.m, q.length);
     V.sub = 3;
     V.tab = 'match';
   } else cupAdvance();
@@ -9126,10 +9166,219 @@ function cupRound() {
 // Désigne le vainqueur d'un match de Cup (tirs au but si égalité).
 function cupWin(M) {
   const tie = M.sc[0] == M.sc[1],
-    w = tie ? (Math.random() < 0.5 ? M.h : M.a) : M.sc[0] > M.sc[1] ? M.h : M.a;
-  S.cup.res.push(`${M.t[0].name} ${M.sc[0]}-${M.sc[1]} ${M.t[1].name}${tie ? ' (t.a.b.)' : ''}`);
+    w = M.gw != null ? (M.gw == 0 ? M.h : M.a) : tie ? (Math.random() < 0.5 ? M.h : M.a) : M.sc[0] > M.sc[1] ? M.h : M.a;
+  S.cup.res.push(`${M.t[0].name} ${M.sc[0]}-${M.sc[1]} ${M.t[1].name}${M.pen ? ` (a.p., t.a.b. ${M.pen[0]}-${M.pen[1]})` : M.et ? ' (a.p., but en or)' : tie ? ' (t.a.b.)' : ''}`);
   return w;
 }
+// ----- Prolongation et tirs au but (phase finale de la Galactik Cup) -----
+// Ordre des tireurs : attaquants, milieux, défenseurs (les meilleurs d'abord), gardien en dernier.
+function psoOrd(t) {
+  const sl = slots(t.form),
+    L = t.lu.map((li, k) => [t.sq[li], sl[k]]).filter((x) => x[0]),
+    W = { ATT: 3, MID: 2, DEF: 1 },
+    gk = L.find((x) => x[1] == 'GK'),
+    f = L.filter((x) => x[1] != 'GK')
+      .sort((a, b) => (W[b[1]] || 0) * 10 + b[0].o - ((W[a[1]] || 0) * 10 + a[0].o))
+      .map((x) => x[0]);
+  if (gk) f.push(gk[0]);
+  return { ord: f, gk: gk ? gk[0] : f[f.length - 1] };
+}
+// Vainqueur de la séance s'il est déjà connu (5 tirs chacun, puis mort subite).
+function psoWin(n, g) {
+  if (n[0] <= 5 && n[1] <= 5) {
+    if (g[0] > g[1] + (5 - n[1])) return 0;
+    if (g[1] > g[0] + (5 - n[0])) return 1;
+  }
+  if (n[0] == n[1] && n[0] >= 5 && g[0] != g[1]) return g[0] > g[1] ? 0 : 1;
+  return null;
+}
+// Match entre deux équipes de l'ordinateur : prolongation simulée, puis tirs au but simulés.
+function koSim(M) {
+  M.et = 1;
+  for (let m = 92; m <= 110; m += 2) {
+    M.min = m;
+    tick(M);
+    if (M.sc[0] != M.sc[1]) {
+      M.gw = M.sc[0] > M.sc[1] ? 0 : 1;
+      return;
+    }
+  }
+  const T = [psoOrd(M.t[0]), psoOrd(M.t[1])],
+    n = [0, 0],
+    g = [0, 0];
+  let w = null;
+  for (let k = 0; w == null && k < 60; k++) {
+    const s = k % 2,
+      sh = T[s].ord[n[s] % T[s].ord.length],
+      gk = T[1 - s].gk;
+    if (Math.random() < Math.max(0.55, Math.min(0.92, 0.75 + ((sh ? sh.o : 70) - (gk ? gk.o : 70)) / 300))) g[s]++;
+    n[s]++;
+    w = psoWin(n, g);
+  }
+  M.gw = w ?? (Math.random() < 0.5 ? 0 : 1);
+  M.pen = g;
+}
+// Résultat d'un tir : zone 0-5 (colonnes gauche, centre, droite ; ligne basse puis haute), q = qualité du tir (0 à 1), kc = colonne du plongeon du gardien.
+function psoKick(sh, gk, z, q, kc) {
+  const col = z % 3,
+    row = z >= 3 ? 1 : 0,
+    so = sh ? sh.o : 70,
+    go = gk ? gk.o : 70;
+  if (Math.random() < Math.max(0.02, 0.3 - q * 0.35 + (row ? 0.08 : 0) + (col != 1 ? 0.04 : 0) - (so - 70) / 400)) return 'miss';
+  if (kc == col) {
+    let sv = (row ? 0.42 : 0.66) * (1.2 - q * 0.55) + (go - so) / 250 + (col == 1 && !row ? 0.1 : 0);
+    if (Math.random() < Math.max(0.08, Math.min(0.92, sv))) return 'save';
+  }
+  return 'goal';
+}
+function psoStart(M) {
+  const A = psoOrd(M.t[0]),
+    B = psoOrd(M.t[1]);
+  M.pso = { o: [A.ord, B.ord], gk: [A.gk, B.gk], n: [0, 0], g: [0, 0], r: [[], []], turn: Math.random() < 0.5 ? 0 : 1, done: 0 };
+  psoPhase(M);
+}
+function psoPhase(M) {
+  const P = M.pso;
+  P.ph = P.turn == M.t.indexOf(me()) ? 'aim' : 'dive';
+  P.z = null;
+  P.t0 = 0;
+  P.last = null;
+}
+const psoSh = (P) => P.o[P.turn][P.n[P.turn] % P.o[P.turn].length];
+// Choix de la zone visée par votre tireur, puis jauge de puissance.
+function psoAim(z) {
+  const P = V.m && V.m.pso;
+  if (!P || P.ph != 'aim') return;
+  P.z = z;
+  P.ph = 'power';
+  P.t0 = performance.now();
+  render();
+  psoGauge();
+}
+const psoP = (P) => (1 - Math.cos((2 * Math.PI * (performance.now() - P.t0)) / 1100)) / 2;
+function psoGauge() {
+  const P = V.m && V.m.pso;
+  if (!P || P.ph != 'power') return;
+  const c = document.getElementById('psoCur');
+  if (c) c.style.left = psoP(P) * 100 + '%';
+  requestAnimationFrame(psoGauge);
+}
+function psoShoot() {
+  const M = V.m,
+    P = M && M.pso;
+  if (!P || P.ph != 'power') return;
+  const p = psoP(P),
+    q = Math.max(0, Math.min(1, 1 - Math.abs(p - 0.75) / 0.75)),
+    sh = psoSh(P),
+    gk = P.gk[1 - P.turn],
+    col = P.z % 3,
+    // Le gardien adverse lit plus ou moins bien le tir selon son niveau.
+    pr = Math.max(0.25, Math.min(0.5, 0.33 + ((gk ? gk.o : 70) - (sh ? sh.o : 70)) / 300 + (q < 0.4 ? 0.1 : 0))),
+    kc = Math.random() < pr ? col : [0, 1, 2].filter((c) => c != col)[Math.random() < 0.5 ? 0 : 1];
+  psoRes(M, psoKick(sh, gk, P.z, q, kc), P.z, kc, q);
+}
+// Votre gardien plonge : gauche (0), centre (1) ou droite (2).
+function psoDive(kc) {
+  const M = V.m,
+    P = M && M.pso;
+  if (!P || P.ph != 'dive') return;
+  const sh = psoSh(P),
+    gk = P.gk[1 - P.turn],
+    r = Math.random(),
+    z = (r < 0.36 ? 0 : r < 0.64 ? 1 : 2) + (Math.random() < 0.35 ? 3 : 0),
+    q = Math.max(0.2, Math.min(1, 0.45 + ((sh ? sh.o : 70) - 60) / 90 + Math.random() * 0.3));
+  psoRes(M, psoKick(sh, gk, z, q, kc), z, kc, q);
+}
+function psoRes(M, out, z, kc, q) {
+  const P = M.pso,
+    s = P.turn,
+    sh = psoSh(P);
+  P.last = { s, out, z, kc, q, n: sh ? sh.n : '', gk: P.gk[1 - s] ? P.gk[1 - s].n : '' };
+  P.r[s].push(out == 'goal');
+  if (out == 'goal') P.g[s]++;
+  P.n[s]++;
+  P.ph = 'show';
+  P.w = psoWin(P.n, P.g);
+  M.lg.push(`🎯 ${P.last.n} (${M.t[s].name}) : ${out == 'goal' ? 'but' : out == 'save' ? 'arrêt de ' + P.last.gk : z >= 3 ? 'au-dessus' : 'à côté'} · ${P.g[0]}-${P.g[1]}`);
+  try {
+    sfx(out == 'goal' ? 'goal' : 'whistle');
+  } catch (e) {}
+  render();
+  setTimeout(() => {
+    const e = document.getElementById('psoG');
+    if (e) e.classList.add('go');
+  }, 40);
+}
+function psoNext() {
+  const M = V.m,
+    P = M && M.pso;
+  if (!P || P.ph != 'show') return;
+  if (P.w != null) {
+    P.done = 1;
+    M.gw = P.w;
+    M.pen = P.g.slice();
+    M.lg.push(`🏆 <b>${M.t[P.w].name}</b> remporte la séance de tirs au but ${P.g[0]}-${P.g[1]}`);
+    S.cup.next.push(cupWin(M));
+    M.done = 1;
+    tacRestore(M);
+    mailFlush();
+    save();
+    if (MAN.on()) MAN.fin();
+    return render();
+  }
+  P.turn = 1 - P.turn;
+  psoPhase(M);
+  render();
+}
+// Écran de la séance de tirs au but.
+function psoBox() {
+  const M = V.m,
+    P = M && M.pso;
+  if (!P || P.done || V.tab != 'match' || V.menu) return '';
+  if (MAN.on() && MAN.busy()) {
+    setTimeout(render, 400);
+    return '';
+  }
+  const hs = M.t.indexOf(me()),
+    sh = psoSh(P),
+    L = P.last,
+    dots = (i) => Array.from({ length: Math.max(5, P.n[i]) }, (_, k) => `<i class="${k < P.r[i].length ? (P.r[i][k] ? 'ok' : 'ko') : ''}"></i>`).join(''),
+    X = ['18%', '50%', '82%'],
+    Y = ['74%', '30%'],
+    bx = L ? (L.out == 'miss' && L.z < 3 ? (L.z % 3 == 0 ? '-6%' : L.z % 3 == 2 ? '106%' : '64%') : X[L.z % 3]) : '50%',
+    by = L ? (L.out == 'miss' && L.z >= 3 ? '-14%' : Y[L.z >= 3 ? 1 : 0]) : '118%',
+    kx = L ? ['-34%', '0%', '34%'][L.kc] : '0%',
+    shooting = P.turn == hs;
+  let ctl = '';
+  if (P.ph == 'aim') ctl = `<div class="mu">Choisissez où tirer en touchant une zone du but.</div>`;
+  else if (P.ph == 'power')
+    ctl = `<div class="psgw"><div class="psga"><span class="psgz"></span><i id="psoCur"></i></div></div><button class="p" onclick="psoShoot()">Tirer !</button><div class="mu">Arrêtez la jauge dans la zone verte (Espace ou Entrée).</div>`;
+  else if (P.ph == 'dive')
+    ctl = `<div class="mu">${sh ? sh.n : 'Le tireur'} s’élance : où plonge votre gardien ?</div><div class="ctl" style="justify-content:center"><button onclick="psoDive(0)">← Gauche</button><button onclick="psoDive(1)">Centre</button><button onclick="psoDive(2)">Droite →</button></div>`;
+  else
+    ctl = `<div class="psr ${L.out}">${L.out == 'goal' ? `BUT de ${L.n} !` : L.out == 'save' ? `Arrêt de ${L.gk} !` : `${L.n} tire ${L.z >= 3 ? 'au-dessus' : 'à côté'} !`}</div>${P.w != null ? `<div><b>${M.t[P.w].name}</b> remporte la séance ${P.g[0]}-${P.g[1]} !</div>` : ''}<button class="p" onclick="psoNext()">${P.w != null ? 'Terminer le match' : 'Tir suivant'}</button>`;
+  const zones = P.ph == 'aim' ? `<div class="psz">${[3, 4, 5, 0, 1, 2].map((z) => `<button onclick="psoAim(${z})" aria-label="Zone ${z + 1}"></button>`).join('')}</div>` : P.ph == 'power' ? `<div class="psz sel">${[3, 4, 5, 0, 1, 2].map((z) => `<span class="${z == P.z ? 'on' : ''}"></span>`).join('')}</div>` : '';
+  return `<div class="mo pso"><div class="card psc"><div class="psh"><b>Tirs au but</b>${hp('pso')}<span class="mu">${P.n[0] + P.n[1] >= 10 ? 'Mort subite' : 'Série de 5 tirs'}</span></div>
+<div class="pss"><div><b>${M.t[0].name}</b><div class="psd">${dots(0)}</div></div><div class="psn">${P.g[0]} - ${P.g[1]}</div><div><b>${M.t[1].name}</b><div class="psd">${dots(1)}</div></div></div>
+<div class="mu" style="text-align:center">${P.ph == 'show' ? '' : `Tireur : <b>${sh ? sh.n : ''}</b> (${M.t[P.turn].name}) · gardien : <b>${P.gk[1 - P.turn] ? P.gk[1 - P.turn].n : ''}</b>${shooting ? '' : ' (le vôtre)'}`}</div>
+<div class="psg${P.ph == 'show' ? '' : ' go'}" id="psoG" style="--bx:${bx};--by:${by};--kx:${kx}"><div class="psn2"></div>${zones}<div class="psk${L && L.out == 'save' ? ' sv' : ''}"></div><div class="psb"></div></div>
+<div class="psi">${ctl}</div></div></div>`;
+}
+// Raccourcis clavier pendant la séance.
+addEventListener('keydown', (e) => {
+  const P = V && V.m && V.m.pso;
+  if (!P || P.done || V.tab != 'match') return;
+  if (P.ph == 'power' && (e.code == 'Space' || e.code == 'Enter')) {
+    e.preventDefault();
+    psoShoot();
+  } else if (P.ph == 'show' && (e.code == 'Space' || e.code == 'Enter')) {
+    e.preventDefault();
+    psoNext();
+  } else if (P.ph == 'dive' && ['ArrowLeft', 'ArrowDown', 'ArrowRight'].includes(e.code)) {
+    e.preventDefault();
+    psoDive({ ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[e.code]);
+  }
+});
 // Fait avancer le tableau de la Cup d'un tour.
 function cupAdvance() {
   const n = S.cup.next;
@@ -9415,7 +9664,7 @@ function uname(U, A, B) {
 function mail(t, b, a) {
   // Pendant un match en direct (avant le coup de sifflet final), les mails sont mis en attente (S.mq) et livrés juste après.
 // Les mails créés par la fin de match elle-même (interviews, presse…) partent tout de suite.
-  if (S && V.m && !V.m.done && V.m.min < 90 && !V.m.ab) {
+  if (S && V.m && !V.m.done && (V.m.min < 90 || V.m.et) && !V.m.ab) {
     (S.mq = S.mq || []).push({ t, b, a: a || null, d: S.md + 1, dt: S.day || 0 });
     return;
   }
@@ -9788,10 +10037,11 @@ function calView() {
     ? nx
         .map(
           (e) =>
-            `<div class="cns"><span class="cnl">${e.opp.em}</span><div><b>${(e.c == 'N' ? ['1/4', '1/2', 'FIN'][e.k % 3] : calAb(e.opp.name))}</b><span class="mu">${fmtDay(e.day)}</span></div>${e.c == 'N' ? '' : `<i class="${e.h ? 'dm' : 'ex'}">${e.h ? 'Dom.' : 'Ext.'}</i>`}${lg(e.c)}</div>`,
+            `<div class="cns"><span class="cnl">${e.opp.em}</span><div><b>${(e.c == 'N' ? ['1/4', '1/2', 'FIN'][e.k % 3] : calAb(e.opp.name))}</b><span class="mu">${fmtDay(e.day)}</span></div>${e.c == 'N' ? '' : e.c == 'C' ? '<i class="gs">Genesis</i>' : `<i class="${e.h ? 'dm' : 'ex'}">${e.h ? 'Dom.' : 'Ext.'}</i>`}${lg(e.c)}</div>`,
         )
         .join('')
     : '<div class="mu">Aucun match à venir pour le moment.</div>';
+  const agd = agDays();
   let g = CALD.map((d) => `<div class="chd">${d}</div>`).join('');
   for (let i = 0; i < weeks * 7; i++) {
     const dn = i - first + 1,
@@ -9799,8 +10049,8 @@ function calView() {
       n = calDay(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()),
       out = dn < 1 || dn > nd,
       es = by[n] || [];
-    g += `<div class="cdc${out ? ' out' : ''}${n == today ? ' now' : ''}${es.length ? ' mt' : ''}${tr.has(n) && !es.length ? ' tr' : ''}"><span class="cdn">${dt.getUTCDate()}</span>${es
-      .map((e) => `<div class="cev" title="${calCmp(e.c)} · ${e.opp.name}${e.c == 'N' ? '' : e.h ? ' · à domicile' : ' · à l’extérieur'}"><span class="cnl">${e.opp.em}</span><span class="cab">${(e.c == 'N' ? ['1/4', '1/2', 'FIN'][e.k % 3] : calAb(e.opp.name))}</span>${e.c == 'N' ? '' : `<i class="${e.h ? 'dm' : 'ex'}">${e.h ? 'D' : 'E'}</i>`}${calRes(e)}${lg(e.c)}</div>`)
+    g += `<div class="cdc${out ? ' out' : ''}${n == today ? ' now' : ''}${es.length ? ' mt' : ''}${tr.has(n) && !es.length ? ' tr' : ''}"><span class="cdn">${dt.getUTCDate()}</span>${agd.has(n) && !out ? '<span class="cag" title="Un événement est prévu ce jour-là" aria-label="Événement prévu"></span>' : ''}${es
+      .map((e) => `<div class="cev" title="${calCmp(e.c)} · ${e.opp.name}${e.c == 'N' ? '' : e.c == 'C' ? ' · ' + GEN : e.h ? ' · à domicile' : ' · à l’extérieur'}"><span class="cnl">${e.opp.em}</span><span class="cab">${(e.c == 'N' ? ['1/4', '1/2', 'FIN'][e.k % 3] : calAb(e.opp.name))}</span>${e.c == 'N' ? '' : e.c == 'C' ? '<i class="gs">G</i>' : `<i class="${e.h ? 'dm' : 'ex'}">${e.h ? 'D' : 'E'}</i>`}${calRes(e)}${lg(e.c)}</div>`)
       .join('')}${tr.has(n) && !es.length && dn >= 1 && dn <= nd && n - 1 >= 0 && !tr.has(n - 1) ? '<span class="ctr">Trêve</span>' : ''}</div>`;
   }
   const ml = L.filter((e) => {
@@ -9811,13 +10061,13 @@ function calView() {
     ? ml
         .map(
           (e) =>
-            `<div class="clr${e.day == nx[0]?.day && !e.played ? ' nxt' : ''}"><span class="cnl">${e.opp.em}</span><b>${e.opp.name}</b>${e.c == 'N' ? '' : `<i class="${e.h ? 'dm' : 'ex'}">${e.h ? 'Domicile' : 'Extérieur'}</i>`}<span class="cpl">${lg(e.c)} ${calCmp(e.c)}</span><span class="mu">${fmtDay(e.day)}</span>${e.played ? calRes(e) : '<span class="mu">À venir</span>'}${e.rp ? `<button class="rpb" onclick="V.rp='${e.c}:${e.k}';render()">Rapport</button>` : ''}</div>`,
+            `<div class="clr${e.day == nx[0]?.day && !e.played ? ' nxt' : ''}"><span class="cnl">${e.opp.em}</span><b>${e.opp.name}</b>${e.c == 'N' ? '' : e.c == 'C' ? `<i class="gs">${GEN}</i>` : `<i class="${e.h ? 'dm' : 'ex'}">${e.h ? 'Domicile' : 'Extérieur'}</i>`}<span class="cpl">${lg(e.c)} ${calCmp(e.c)}</span><span class="mu">${fmtDay(e.day)}</span>${e.played ? calRes(e) : '<span class="mu">À venir</span>'}${e.rp ? `<button class="rpb" onclick="V.rp='${e.c}:${e.k}';render()">Rapport</button>` : ''}</div>`,
         )
         .join('')
     : '<div class="mu" style="padding:10px">Aucun match ce mois-ci.</div>';
   return (
     `<div class="cal"><div class="card"><div class="tvh"><b>Prochains matchs</b>${hp('cal')}</div><div class="cnx">${strip}</div></div>` +
-    `<div class="card"><div class="cmn"><button onclick="calGo(-1)" aria-label="Mois précédent">‹</button><b>${CALM[mo]} ${y}</b><button onclick="calGo(1)" aria-label="Mois suivant">›</button><button onclick="calToday()" class="cto">Aujourd’hui</button></div><div class="cgr">${g}</div></div>` +
+    `<div class="card"><div class="cmn"><button onclick="calGo(-1)" aria-label="Mois précédent">‹</button><b>${CALM[mo]} ${y}</b><button onclick="calGo(1)" aria-label="Mois suivant">›</button><button onclick="calToday()" class="cto">Aujourd’hui</button></div><div class="cgr">${g}</div><div class="mu cagl"><span class="cag"></span> Événement prévu ce jour-là</div></div>` +
     `<div class="card"><div class="tvh"><b>Matchs de ${CALM[mo]}</b></div>${list}</div>` +
     `<details class="dd card"><summary><b>Toutes les rencontres de la saison</b></summary>${calAll()}</details>${rpView(L)}</div>`
   );
@@ -9913,6 +10163,8 @@ function pnum(t, p) {
   const K = numKey();
   if (!p[K]) {
     const used = new Set(t.sq.map((x) => x[K]).filter(Boolean));
+    // Numéros retirés au Hall of Fame : plus attribués dans le club.
+    if (K == 'num' && t === me() && typeof hofNums == 'function') hofNums().forEach((n) => used.add(n));
     let h = 7;
     for (const c of p.n) h = (h * 31 + c.charCodeAt(0)) % 100003;
     let n = p.p == 'GK' && !used.has(1) ? 1 : 2 + (h % 98);
@@ -11030,7 +11282,7 @@ const lite = () => !!(ST.anlite || ST.rm);
       sc0: sc0.slice(),
       n1,
       st: JSON.parse(JSON.stringify(M.st)),
-      last: M.min >= 90 ? 2 : M.min == 45 && ST.ht ? 1 : 0,
+      last: M.lastK != null ? M.lastK : M.et ? 0 : M.min >= 90 ? 2 : M.min == 45 && ST.ht ? 1 : 0,
       h2: M.min > 45,
     });
     if (!conn() || !on()) flush();
@@ -11346,6 +11598,11 @@ const lite = () => !!(ST.anlite || ST.rm);
     }
     if (sc.last == 2) {
       st.ban = { txt: 'FIN DU MATCH', sub: sc.sc.join(' - '), t: 99, c: '#ffd23f' };
+      sfx('whistle');
+    }
+    if (sc.last >= 3) {
+      st.ban = [0, 0, 0, { txt: 'PROLONGATION', sub: 'But en or : le premier qui marque gagne', t: 3.5 }, { txt: 'MI-TEMPS', sub: 'Prolongation : encore 10 minutes', t: 3.5 }, { txt: 'TIRS AU BUT', sub: 'Aucun but en prolongation', t: 3.5 }, { txt: 'BUT EN OR', sub: sc.sc.join(' - '), t: 99 }][sc.last];
+      st.ban.c = '#ffd23f';
       sfx('whistle');
     }
     if (!st.Q.length && !st.rpq) drain();
@@ -11666,7 +11923,7 @@ const lite = () => !!(ST.anlite || ST.rm);
   const PX = (x, y) => [GEO.mx + x * (W - 2 * GEO.mx), GEO.my + y * (H - 2 * GEO.my)];
   // Dessine le décor fixe (terrain, tribunes, supporters) une seule fois, puis le garde en mémoire.
   function bgLayer() {
-    const key = planetOf(st.M) + '|' + st.kit.c.join() + '|' + lite() + '|' + st.half;
+    const key = planetOf(st.M) + '|' + st.kit.c.join() + '|' + lite() + '|' + st.half + '|' + (typeof tifoOk == 'function' && tifoOk(st.M) ? 1 : 0);
     if (st.bg && st.bgk == key) return st.bg;
     const cv = document.createElement('canvas');
     cv.width = W;
@@ -11757,6 +12014,8 @@ const lite = () => !!(ST.anlite || ST.rm);
       c.lineWidth = 3;
       c.strokeRect(Math.min(a[0], a[0] + dx), a[1], 18, b[1] - a[1]);
     }
+    // Tifo des supporters déployé dans la tribune du haut (js/club.js).
+    if (typeof tifoDraw == 'function') tifoDraw(c, st.M, W, H, my);
     st.bg = cv;
     st.bgk = key;
     return cv;
@@ -12260,6 +12519,10 @@ const lite = () => !!(ST.anlite || ST.rm);
           zs += q[2];
         }
         if (!ok) continue;
+        if (f.im) {
+          out.push({ pts, z: zs / pts.length, im: f.im });
+          continue;
+        }
         out.push({
           pts,
           z: zs / pts.length,
@@ -12283,6 +12546,17 @@ const lite = () => !!(ST.anlite || ST.rm);
         }
       out.sort((p, q) => q.z - p.z);
       for (const o of out) {
+        // Image posée sur un quadrilatère (tifo des supporters) : coins haut-gauche, haut-droit, bas-gauche.
+        if (o.im) {
+          const [a, b, , d] = o.pts,
+            iw = o.im.naturalWidth || 300,
+            ih = o.im.naturalHeight || 80;
+          ctx.save();
+          ctx.transform((b[0] - a[0]) / iw, (b[1] - a[1]) / iw, (d[0] - a[0]) / ih, (d[1] - a[1]) / ih, a[0], a[1]);
+          ctx.drawImage(o.im, 0, 0, iw, ih);
+          ctx.restore();
+          continue;
+        }
         if (o.lb) {
           if (o.sz < 5) continue;
           const sp = txSpr(o.txt, Math.round(o.sz), o.col, o.st);
@@ -12457,6 +12731,18 @@ const lite = () => !!(ST.anlite || ST.rm);
         );
       }
     R3.box(objs, 0, 0.6, -38.5, 112, 1.2, 0.6, shade(th.sky, 1.4));
+    // Tifo des supporters tendu sur la tribune (js/club.js).
+    if (typeof tifoOk == 'function' && tifoOk(M))
+      objs.push({
+        v: [
+          [-16, 9.6, -49.5],
+          [16, 9.6, -49.5],
+          [16, 1.1, -43.6],
+          [-16, 1.1, -43.6],
+        ],
+        im: tifoImg(M.tifo),
+        two: 1,
+      });
     for (const s of [-1, 1]) {
       const gx = s * 52.5;
       R3.box(objs, gx, 1.2, -3.66, 0.3, 2.4, 0.3, '#fff');
@@ -14126,7 +14412,8 @@ function tfont(n) {
 // RECETTE DE BILLETTERIE d'un match (selon confiance, prix du billet, stade).
 const gate = () => {
   const f = Math.max(0.02, Math.min(1, 0.35 + S.conf / 150 - (S.tk - 10) * 0.035 - (S.st - 1) * 0.04));
-  return Math.round((2000 * S.st * f * S.tk) / 100);
+  // Statues du Hall of Fame : billetterie +3 % chacune (js/club.js).
+  return Math.round(((2000 * S.st * f * S.tk) / 100) * (typeof hofGate == 'function' ? hofGate() : 1));
 };
 // Agrandit le stade (1 000 × niveau + 500 crédits).
 function upS() {
@@ -14213,6 +14500,8 @@ const HELP = {
   tvd: 'Réglages de défense : la ligne rouge montre la hauteur de la défense, la ligne pointillée le début du pressing.',
   tvr: 'Chaque titulaire a un rôle avec le ballon et un rôle sans le ballon. Les étoiles indiquent son adéquation.',
   tve: 'Les joueurs sur le banc. Glissez-en un sur un titulaire pour les échanger.',
+  dc: 'Défis facultatifs de Clamp : trois mini-jeux de 30 secondes (slalom, tirs cadrés, réflexes du gardien), une tentative chacun par semaine. Médaille de bronze, d’argent ou d’or = progression et moral pour le joueur choisi, et des succès dans la Galerie.',
+  t_dc: 'Mini-jeux facultatifs de Clamp, une fois par semaine.',
   ent: 'Règle l’entraînement de chaque joueur : intensité (Repos, Normal, Intensif), axe à travailler et reconversion de poste. La barre « Progression » montre le chemin vers +1 niveau ; les jeunes progressent vite, les plus de 31 ans déclinent.',
   entp: 'Un programme change l’intensité de tout l’effectif d’un coup. « Appliquer à » règle un groupe seulement (un poste ou une tranche d’âge). Intensif = progrès plus rapides mais énergie qui baisse ; Repos = l’énergie remonte.',
   enta: 'Quand un joueur passe sous le seuil d’énergie choisi, il se met au repos tout seul, puis reprend son réglage dès qu’il a récupéré 20 points d’énergie. Ton réglage de départ n’est jamais modifié.',
@@ -14283,7 +14572,12 @@ const HELP = {
   tcgon: 'Active le jeu de cartes Galactik Cartes pour cette carrière : un onglet Cartes, un booster de 3 cartes à la fin de chaque match, une collection et des duels contre l’IA. Ce choix est fixé à la création de la partie.',
   tcg: 'Le jeu de cartes de votre carrière. Ouvrez vos boosters, construisez vos decks et affrontez l’IA en duel : 3 buts pour gagner. Succès, Collector et cartes Légende se suivent dans la Galerie.',
   t_tcg: 'Jeu de cartes : boosters, collection, decks, duels et règles expliquées par Clamp.',
-  t_gal: 'Galerie : titres, succès, décorations, ballons et récompenses du jeu de cartes, en tuiles.',
+  t_gal: 'Galerie : titres, succès, décorations, ballons, Hall of Fame et récompenses du jeu de cartes, en tuiles.',
+  ves: 'Binômes et rivalités de votre effectif, nés de vos choix dans les scènes de vestiaire. Chaque binôme aligné dans le onze de départ donne +2 % de force, chaque rivalité −2 % (±6 % au maximum).',
+  auc: 'Enchère en direct : le plus offrant à la fin du chrono obtient l’accord du club vendeur. Une offre dans les dernières secondes relance le chrono à 4 s. Votre offre plus la prime de signature doivent tenir dans vos crédits.',
+  tifo: 'Bannière des supporters avant un grand match (derby, classico, demi-finale, finale). Déployée, elle apparaît dans la tribune pendant le match et donne Moral +3 à tout l’effectif. Facultatif.',
+  hof: 'Légendes du club : joueurs retraités chez vous après 5 saisons, ou avec 60 buts + passes décisives, ou 2 titres individuels. Numéro retiré : plus personne ne le portera. Statue : 300 crédits, billetterie +3 % à domicile, 3 au maximum.',
+  pso: 'Tirs au but : 5 tirs chacun, puis mort subite. Au tir, touchez une zone du but puis arrêtez la jauge dans la zone verte. Quand l’adversaire tire, choisissez le plongeon de votre gardien.',
   evt: 'Active ou désactive les événements rares inspirés de la série (descente de police, sabotages, météorites…). Ce choix est fixé à la création de la partie.',
   spn: 'Un sponsor verse des crédits à chaque match de championnat pendant la durée du contrat (10 matchs, 1 saison ou 2 saisons ; la durée d’une saison dépend du nombre d’équipes dans la Ligue, la liste indique les matchs restants). Maximum 3 sponsors ; les offres changent à chaque journée.',
   shp: 'Investir dans la boutique augmente les ventes de maillots, écharpes, mugs et posters à chaque match. Le revenu dépend aussi de la confiance du conseil.',
@@ -14338,7 +14632,7 @@ const HELP = {
     'Choisissez l’équipe que vous dirigerez. Plus son niveau est élevé, plus elle est forte, mais plus l’objectif du conseil sera exigeant.',
   modtr:
     'Exportez vos équipes dans un fichier, puis importez-le sur un autre appareil : les équipes sont ajoutées à celles que vous avez déjà.',
-  cal: 'Votre calendrier de la saison : les trois prochains matchs en haut, puis le mois en cours avec l’adversaire, domicile (D) ou extérieur (E), la compétition et le score des matchs joués. Les flèches changent de mois, « Aujourd’hui » revient à la date du jeu. La liste en bas détaille les matchs du mois.',
+  cal: 'Votre calendrier de la saison : les trois prochains matchs en haut, puis le mois en cours avec l’adversaire, domicile (D) ou extérieur (E), la compétition et le score des matchs joués. Les flèches changent de mois, « Aujourd’hui » revient à la date du jeu. La liste en bas détaille les matchs du mois. Un point jaune signale un jour où un événement est prévu (offre, sponsor, marché, journal). Les matchs de la Galactik Cup se jouent au Genesis Stadium, terrain neutre.',
   pitch:
     'Terrain vu de dessus, aux couleurs de la planète du match. Les passes, tirs et arrêts affichés correspondent exactement au texte du journal. « Rejouer l’action » revoit le dernier tir au ralenti. Tout se règle dans Paramètres > Animation des matchs.',
   edteams: '« Éditer » modifie une équipe, « + Nouvelle équipe » en crée une.',
@@ -14439,7 +14733,7 @@ const TU = [
   ],
   [
     'Les onglets',
-    'Le menu latéral est rangé en trois groupes. Général : Aperçu (accueil et prochain match), Boîte de réception (messages du club), Tactique (formation et placement), Équipe (effectif), Adversaires (fiches et tactiques de tous les clubs), Calendrier (journées et scores). Club : Transferts (offres, ventes, prêts et staff), Manager (carrière et compétences), Championnat (classement et coupe), Gestion du club (stade, sponsors et boutique), Formation (centre de formation), Entraînement (programmes et réglages par joueur), Finances (revenus et dépenses), Statistiques, Galerie (récompenses). Match et aide : Match (le match en direct), Cartes (le jeu Galactik Cartes, s’il est activé), Paramètres, Aide (cette page).',
+    'Le menu latéral est rangé en trois groupes. Général : Aperçu (accueil et prochain match), Boîte de réception (messages du club), Tactique (formation et placement), Équipe (effectif et vie du vestiaire), Adversaires (fiches et tactiques de tous les clubs), Calendrier (journées et scores). Club : Transferts (offres, ventes, prêts et staff), Manager (carrière et compétences), Championnat (classement et coupe), Gestion du club (stade, sponsors et boutique), Formation (centre de formation), Entraînement (programmes et réglages par joueur), Défis de Clamp (mini-jeux facultatifs), Finances (revenus et dépenses), Statistiques, Galerie (récompenses). Match et aide : Match (le match en direct), Cartes (le jeu Galactik Cartes, s’il est activé), Paramètres, Aide (cette page).',
   ],
   [
     'Jouer une journée',
@@ -14483,7 +14777,7 @@ const TU = [
   ],
   [
     'La coupe',
-    'Une fois le championnat terminé, lancez la Coupe de la Ligue depuis le Championnat : les 8 meilleures équipes s’affrontent en élimination directe. La Galactik Cup, elle, se joue comme une Coupe du monde : phase de poules, puis quarts, demies et finale. 7 jours avant son début, le joueur le plus souvent élu homme du match de la dernière Galactik Cup est invité à tirer les poules : s’il joue dans votre sélection, vous choisissez de l’envoyer (moral, confiance du conseil et prime d’image en bonus) ou de décliner. 3 jours avant, Callie Mystic vous envoie le tirage avec vos adversaires et la date de votre premier match.',
+    'Une fois le championnat terminé, lancez la Coupe de la Ligue depuis le Championnat : les 8 meilleures équipes s’affrontent en élimination directe. La Galactik Cup, elle, se joue comme une Coupe du monde : phase de poules, puis quarts, demies et finale. 7 jours avant son début, le joueur le plus souvent élu homme du match de la dernière Galactik Cup est invité à tirer les poules : s’il joue dans votre sélection, vous choisissez de l’envoyer (moral, confiance du conseil et prime d’image en bonus) ou de décliner. Tous les matchs de la Galactik Cup se jouent au Genesis Stadium, sur terrain neutre : aucun avantage du terrain et aucune recette de billetterie. En phase finale, un nul à la fin du temps réglementaire mène à une prolongation de 2 × 10 minutes avec but en or, puis à une séance de tirs au but jouable (visée, jauge de puissance, plongeon du gardien). 3 jours avant, Callie Mystic vous envoie le tirage avec vos adversaires et la date de votre premier match.',
   ],
   [
     'Éditeur de mods et transfert d’équipes',
@@ -14563,7 +14857,7 @@ const TU = [
   ],
   [
     'La Galerie',
-    'L’onglet Galerie rassemble toutes les récompenses de la carrière : titres du club et des joueurs, succès, décorations de maillot, musiques bonus, ballons et, si le jeu de cartes est activé, ses succès, ses titres, le Collector et les cartes Légende. Chaque récompense est une tuile : dorée avec 🏆 quand elle est obtenue, avec un cadenas 🔒 sinon, sa condition et sa progression. Les compteurs en haut de la page mènent directement à chaque section. Touchez une décoration de maillot débloquée pour l’utiliser, et choisissez le titre affiché sous le nom du club avec « Choisir le titre affiché ».',
+    'L’onglet Galerie rassemble toutes les récompenses de la carrière : titres du club et des joueurs, succès, décorations de maillot, musiques bonus, ballons et, si le jeu de cartes est activé, ses succès, ses titres, le Collector et les cartes Légende. Chaque récompense est une tuile : dorée avec 🏆 quand elle est obtenue, avec un cadenas 🔒 sinon, sa condition et sa progression. Les compteurs en haut de la page mènent directement à chaque section. Touchez une décoration de maillot débloquée pour l’utiliser, et choisissez le titre affiché sous le nom du club avec « Choisir le titre affiché ». La section Hall of Fame réunit les légendes du club (retraite au club après 5 saisons, ou 60 buts + passes décisives, ou 2 titres individuels) : vous pouvez retirer leur numéro, ou leur ériger une statue (300 crédits, billetterie +3 % à domicile, 3 au maximum). Elle montre aussi le dernier tifo de vos supporters.',
   ],
   [
     'Galactik Cartes : le jeu de cartes',
@@ -14580,6 +14874,22 @@ const TU = [
   [
     'Galactik Cartes : succès, Collector et Légendes',
     'Les succès du jeu de cartes (duels gagnés, boosters ouverts, collection…) rapportent des crédits pour le club, des titres à afficher sous le nom du club et des cartes Légende. Le Collector : réunissez tous les joueurs et gardiens d’une équipe pour débloquer les Légendes de ses personnages de la série. Les Légendes d’événement se débloquent par des exploits pendant les matchs de la carrière (par exemple, gagner un match avec les Snow Kids débloque Aarch). Les cartes Légende ne sortent jamais des boosters : un joueur Légende gagne +5 en attaque et en défense, un gardien Légende active son effet avec un joueur de moins. Tout se suit dans la Galerie.',
+  ],
+  [
+    'Défis de Clamp',
+    'L’onglet Défis de Clamp, juste après Entraînement, est facultatif. Chaque semaine, Clamp propose trois mini-jeux de 30 secondes : slalom entre des plots, tirs cadrés et réflexes du gardien, une tentative chacun. Choisissez le joueur qui en profite : une médaille de bronze, d’argent ou d’or lui donne +8 %, +15 % ou +25 % de progression vers son prochain niveau et +3, +5 ou +8 de moral. Dix succès à débloquer apparaissent dans la Galerie.',
+  ],
+  [
+    'Enchères en direct',
+    'Quand vous faites une offre pour un joueur très convoité (niveau 78 ou plus, personnage de la série ou carte prismatique), un club rival peut s’en mêler. Une enchère de 20 secondes s’ouvre : surenchérissez ou abandonnez. Une offre dans les dernières secondes relance le chrono à 4 s. Si vous gagnez, le club vendeur accepte le prix final et le joueur étudie ensuite vos conditions. Si vous perdez, le rival recrute le joueur.',
+  ],
+  [
+    'Agenda, Arcadia News et vestiaire',
+    'Les événements du club (offres, sponsors, ouvertures du marché, journal) tombent de préférence sur des jours sans match, et un point jaune les annonce dans le calendrier. Chaque semaine, Arcadia News publie une édition par mail : touchez « Lire le journal » pour la une, le joueur de la semaine, le classement, la rumeur et les brèves. Avant certains matchs, une scène de vestiaire vous demande de trancher : votre choix joue sur le moral et crée des binômes (+2 % de force chacun quand ils sont alignés) ou des rivalités (−2 %). Équipe > Vestiaire en fait le bilan.',
+  ],
+  [
+    'Tifo des supporters',
+    'Avant un derby, un classico, une demi-finale ou une finale de coupe, vos supporters préparent une bannière. Choisissez un motif (étoiles, éclairs, flammes, vagues, planète, damier), inversez ou non les couleurs du club et écrivez un slogan. Déployé, le tifo apparaît dans la tribune pendant tout le match (vue 2D et 3D) et donne Moral +3 à tout l’effectif. « Pas cette fois » ferme la fenêtre sans effet.',
   ],
   [
     'Glossaire',
@@ -14659,7 +14969,7 @@ const TOUR = [
   [
     'cal',
     'Calendrier et classement',
-    'Retrouve ici toutes les journées et les scores des autres équipes. Victoire = 3 points, nul = 1. À la fin de la saison, les 8 meilleures équipes jouent la Coupe de la Ligue.',
+    'Retrouve ici toutes les journées et les scores des autres équipes. Victoire = 3 points, nul = 1. Un point jaune annonce un événement prévu ce jour-là : offre, sponsor, ouverture du marché ou nouvelle édition d’Arcadia News. À la fin de la saison, les 8 meilleures équipes jouent la Coupe de la Ligue.',
   ],
   [
     'mkt',
@@ -14670,6 +14980,11 @@ const TOUR = [
     'ent',
     'L’entraînement',
     'Ici, tu organises la progression de tout l’effectif. Les programmes d’équipe règlent l’intensité d’un clic, le repos automatique ménage les joueurs fatigués, et chaque ligne te laisse choisir l’intensité, l’axe à travailler et la reconversion de poste. La barre de progression annonce le prochain niveau.',
+  ],
+  [
+    'dc',
+    'Mes défis',
+    'Ça, c’est mon coin à moi : les Défis de Clamp ! Chaque semaine, je te propose trois mini-jeux de 30 secondes (slalom, tirs cadrés, réflexes du gardien). C’est facultatif, mais une médaille fait progresser le joueur de ton choix et lui remonte le moral. Et il y a des succès à gagner dans la Galerie !',
   ],
   [
     'table',
@@ -14694,7 +15009,7 @@ const TOUR = [
   [
     'gal',
     'La Galerie',
-    'Ici, c’est ta vitrine à trophées ! Titres du club et des joueurs, succès, décorations de maillot, ballons… Tout ce que tu as gagné brille en doré, et ce qui reste à décrocher est sous cadenas, avec la condition pour l’obtenir. Touche un compteur en haut de la page pour filer directement à la bonne section.',
+    'Ici, c’est ta vitrine à trophées ! Titres du club et des joueurs, succès, décorations de maillot, ballons… Tout ce que tu as gagné brille en doré, et ce qui reste à décrocher est sous cadenas, avec la condition pour l’obtenir. Touche un compteur en haut de la page pour filer directement à la bonne section. Et dans le Hall of Fame, tes plus grands joueurs restent pour toujours : numéro retiré, statue devant le stade…',
   ],
   [
     'tcg',
@@ -15991,9 +16306,19 @@ function roleRow(li, g) {
   return rolePk(li, 're', [g], 1) + rolePk(li, 'rs', [g], 1);
 }
 // Génère parfois une offre d'un autre club pour un de tes joueurs.
-function genOffer() {
+function genOffer(force) {
   const t = me();
-  if (Math.random() > 0.022 || sqN(t) <= 11) return;
+  if (!force && Math.random() > 0.022) return;
+  // Effectif trop juste pour vendre : le club adverse se renseigne seulement (l'événement prévu a quand même lieu).
+  if (sqN(t) <= 11) {
+    if (force) {
+      const tp = t.sq.slice().sort((x, y) => y.o - x.o).slice(0, 4),
+        b = tp[(Math.random() * tp.length) | 0],
+        o = S.teams.filter((x) => x !== t && !x.nat);
+      if (b && o.length) mail('Intérêt pour ' + b.n, o[(Math.random() * o.length) | 0].name + ' s’est renseigné sur ' + b.n + ', mais votre effectif est trop juste pour vendre : le club n’a pas fait d’offre. Recrutez pour pouvoir recevoir des offres.');
+    }
+    return;
+  }
   const c = t.sq.filter((p) => !p.ln),
     w = c.map((p) => Math.max(1, p.o - 45));
   let r = Math.random() * w.reduce((a, b) => a + b),
@@ -16331,6 +16656,15 @@ function nxI() {
     m = D.fx[D.md] && D.fx[D.md].find(([h, b]) => h == D.t || b == D.t);
   return m ? [D.teams[m[0]], D.teams[m[1]]] : null;
 }
+// Prochaine journée où votre équipe joue vraiment (poules à nombre impair : une équipe est exemptée à chaque journée).
+function nxK(c) {
+  const D = c != S.ctx && S.alt ? S.alt : S;
+  for (let k = D.md || 0; k < (D.fx || []).length; k++) {
+    const m = D.fx[k].find(([h, b]) => h == D.t || b == D.t);
+    if (m) return { D, k, m };
+  }
+  return null;
+}
 // Bouton « Jouer le match ».
 // Mails dont une réponse est attendue (hors contenus cachés, hors mails de plus de 10 jours).
 function mailReq() {
@@ -16395,11 +16729,142 @@ function dayTick() {
   negTick();
   saleTick();
   if (S.ctx != 'C') aiTransfers();
-  if (S.ctx != 'C') genOffer();
+  agFire();
   mdPre();
   cdrTick();
   rkTick();
   loRefresh();
+}
+// ======================================================================
+// AGENDA DES ÉVÉNEMENTS HORS MATCH
+// Les événements qui ne sont pas liés à un match (sponsors, marché, offres pour vos joueurs…) tombent
+// autant que possible sur des jours sans match, au plus un par jour. Le lendemain d'un match reste
+// libre, et une bonne partie des jours vides aussi, pour laisser des jours de répit.
+// Les événements de match (vestiaire, interviews, événements spéciaux) restent le jour du match.
+// Le calendrier marque d'un rond jaune les jours où un événement est prévu.
+// ======================================================================
+const AGK = {
+  spon: 'Offres de sponsors',
+  mkt: 'Renouvellement du marché',
+  ofr: 'Offre d’un club pour un de vos joueurs',
+  np: 'Arcadia News : l’édition de la semaine',
+  cdr: 'Galactik Cup : tirage des poules',
+};
+// Monde « Ligue » (votre club), s'il existe.
+const agL = () => (S.mode == 'C' ? null : S.ctx == 'L' ? S : S.mode == 'D' && S.alt ? S.alt : null);
+// Jours occupés : matchs (Ligue, Cup, autres rendez-vous) et lendemains de match.
+function agBusy() {
+  const B = new Set(),
+    add = (d) => {
+      B.add(d);
+      B.add(d + 1);
+    },
+    L = agL(),
+    W = typeof cupW == 'function' ? cupW() : null;
+  if (L) for (let k = 0; k < L.fx.length; k++) add(dOf('L', k));
+  if (W) {
+    for (let k = 0; k < W.fx.length; k++) add(dOf('C', k));
+    const d0 = dOf('C', 0);
+    B.add(d0 - CDR_INV);
+    B.add(d0 - CDR_MAIL);
+  }
+  try {
+    evs().forEach((e) => add(e[1]));
+  } catch (e) {}
+  return B;
+}
+// Planifie les événements de la saison (idempotent : chaque jour n'est décidé qu'une fois).
+function agPlan() {
+  if (!S) return;
+  if (!S.ag || S.ag.s != S.season) S.ag = { s: S.season, d: {}, k: {}, z: {} };
+  const A = S.ag,
+    L = agL(),
+    B = agBusy(),
+    free = (d) => d > (S.day || 0) && !B.has(d) && !A.d[d],
+    last = L ? dOf('L', L.fx.length - 1) : (S.day || 0) + 60;
+  // Événements obligatoires : sponsors après la 3e journée et à la mi-saison, marché toutes les 6 journées.
+  if (L) {
+    const need = [['spon', 2], ['spon', Math.ceil(L.fx.length / 2)]];
+    for (let k = 4; k < L.fx.length - 1; k += 6) need.push(['mkt', k]);
+    // La une d'Arcadia News : chaque semaine, quelques jours après le match.
+    if (typeof npIssue == 'function') for (let k = 0; k < L.fx.length; k++) need.push(['np', k]);
+    need.forEach(([kd, k]) => {
+      const key = kd + k;
+      if (A.k[key] || k >= L.fx.length) return;
+      const t0 = dOf('L', k);
+      if (t0 + 1 < (S.day || 0)) return void (A.k[key] = 1);
+      let d = 0;
+      for (let x = t0 + 2; x <= t0 + (kd == 'np' ? 5 : 7); x++)
+        if (free(x)) {
+          d = x;
+          break;
+        }
+      if (!d && kd != 'np') for (let x = Math.max(t0 + 1, (S.day || 0) + 1); x <= t0 + 10; x++) if (!A.d[x] && !(agL() && x == dOf('L', k + 1))) { d = x; break; }
+      if (d) {
+        A.d[d] = { k: kd };
+        A.k[key] = 1;
+      }
+    });
+  }
+  // Offres des clubs pour vos joueurs : réparties au hasard sur les jours vides restants.
+  for (let d = (S.day || 0) + 1; d <= last; d++) {
+    if (A.z[d]) continue;
+    A.z[d] = 1;
+    // Jamais deux jours d'événement d'affilée : on garde des jours de répit.
+    if (L && free(d) && !A.d[d - 1] && !A.d[d + 1] && Math.random() < 0.22) A.d[d] = { k: 'ofr' };
+  }
+}
+// Exécute un événement dans le monde « Ligue » (mode Ligue + Cup : échange temporaire si vous êtes dans la Cup).
+function agInL(fn) {
+  if (S.ctx == 'L' || S.mode == 'L') return fn();
+  if (S.mode == 'D' && S.alt) {
+    swapRaw();
+    try {
+      fn();
+    } finally {
+      swapRaw();
+    }
+  }
+}
+// Déclenche l'événement prévu aujourd'hui.
+function agFire() {
+  try {
+    agPlan();
+    const e = S.ag.d[S.day];
+    if (!e || e.f) return;
+    e.f = 1;
+    if (e.k == 'spon') sponsor();
+    else if (e.k == 'mkt')
+      agInL(() => {
+        S.mkt = mkt();
+        mail(
+          'Marché des transferts',
+          S.mkt.some((p) => p.pr)
+            ? 'Une carte prismatique est exceptionnellement disponible sur le marché : une occasion unique !'
+            : S.mkt.some((p) => p.rare)
+              ? 'Un personnage de la série est disponible sur le marché : ne le laissez pas filer !'
+              : 'De nouveaux joueurs sont disponibles dans l’onglet Marché.',
+        );
+      });
+    else if (e.k == 'ofr') agInL(() => genOffer(1));
+    else if (e.k == 'np' && typeof npIssue == 'function') agInL(() => npIssue());
+  } catch (x) {}
+}
+// Jours à marquer dans le calendrier (événements prévus, pas encore passés).
+function agDays() {
+  const o = new Set();
+  try {
+    agPlan();
+    Object.keys(S.ag.d).forEach((d) => {
+      if (+d > (S.day || 0) && !S.ag.d[d].f) o.add(+d);
+    });
+    const W = cupW();
+    if (W && W.md == 0) {
+      const d = dOf('C', 0) - CDR_MAIL;
+      if (d > (S.day || 0)) o.add(d);
+    }
+  } catch (e) {}
+  return o;
 }
 // TRANSFERTS ENTRE CLUBS : de temps en temps, un club adverse vend un remplaçant à un autre club.
 // Chaque transfert est enregistré dans S.lt (tableau « Transferts de la Ligue »).
@@ -17839,16 +18304,19 @@ function kaliAv() {
   return `<div class="pcav"><svg viewBox="0 0 100 130" aria-hidden="true"><defs><linearGradient id="pcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5cff"/><stop offset="1" stop-color="#2b2f6b"/></linearGradient></defs><rect width="100" height="130" fill="url(#pcg)"/><circle cx="50" cy="48" r="20" fill="#e8c9b0"/><path d="M28 50c0-24 16-30 24-30s22 8 22 30c-4-12-10-16-22-16s-18 4-24 16z" fill="#3a2a5c"/><path d="M12 130c2-28 18-44 38-44s36 16 38 44z" fill="#f2f2f8"/><rect x="66" y="84" width="7" height="22" rx="3.5" fill="#222"/><circle cx="69.500" cy="80" r="7" fill="#ff8a3b"/></svg><img src="img/callie_mystic.jpg" alt="${KALI}" onerror="this.remove()"></div>`;
 }
 // Fenêtre « équipe adverse » : composition probable et cartes des joueurs (cliquer pour ouvrir la fiche).
-function opOpen(n) {
+// w = 'a' : club de l'autre compétition (mode Ligue + Cup, match de club vu depuis la Cup ou l'inverse).
+function opOpen(n, w) {
   V.opw = n;
+  V.opa = w == 'a' ? 1 : 0;
   render();
 }
 function opClose() {
   V.opw = null;
+  V.opa = 0;
   render();
 }
 // Fiche de scouting d'un club (utilisée par la fenêtre adverse et l'onglet Adversaires).
-function scoutBody(t, modal) {
+function scoutBody(t, modal, Wd) {
   try {
     if (!t.lu || t.lu.length != slots(t.form).length) autoLU(t);
     // Compositions déjà enregistrées avec un joueur au mauvais poste (gardien en champ, ou l'inverse) : on les refait (équipes adverses seulement).
@@ -17866,7 +18334,7 @@ function scoutBody(t, modal) {
     xi = new Set(t.lu.map((i) => t.sq[i]).filter(Boolean)),
     bench = t.sq.filter((p) => p && !xi.has(p));
   const avg = Math.round(t.lu.reduce((a, i) => a + ((t.sq[i] || {}).o || 0), 0) / Math.max(1, t.lu.length));
-  const rk = S.teams
+  const rk = ((Wd || S).teams || [])
       .map((x) => x)
       .sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf),
     pos = rk.indexOf(t) + 1,
@@ -17895,13 +18363,14 @@ function scoutBody(t, modal) {
     ins = INS.filter((i) => INS_MAIN.includes(i.k))
       .map((i) => kv(i.l.replace(/ \(.*\)/, ''), i.o[tiV(t, i.k)]))
       .join('');
-  return `<div class="ctl" style="justify-content:space-between;align-items:flex-start"><div><b style="font-size:20px">${t.em} ${t.name}</b><div class="mu">${pos}${pos == 1 ? 'er' : 'e'} · ${t.pts} pts (${t.w || 0}V ${t.d || 0}N ${t.l || 0}D) · diff. ${t.gf - t.ga > 0 ? '+' : ''}${t.gf - t.ga} · note moyenne du onze ${avg} ${chForm(t)}</div></div>${modal ? '<button onclick="opClose()">✕ Fermer</button>' : ''}</div><div class="scm">${nx ? `<span>📅 Prochaine rencontre : <b>${fmtDay(nx.day)}</b> (${nx.h ? 'à domicile' : 'à l’extérieur'}, ${nx.c == 'C' ? 'Cup' : 'Ligue'})</span>` : '<span class="mu">Plus de rencontre prévue.</span>'}${lst ? `<span>Dernier duel : ${lst.my}-${lst.op}</span>` : ''}</div><h3 style="margin:12px 0 6px">Tactique ${hp('scout')}</h3><div class="scg">${kv('Formation', t.form)}${kv('Sans le ballon', fs)}${kv('Mentalité', MENT[t.m ?? 1])}${kv('Pressing', PRL[t.pr ?? 1])}${kv('Style', sty.n)}${ins}</div><h3 style="margin:12px 0 6px">Joueurs à surveiller</h3><div class="opl" style="justify-content:flex-start">${key.map((p) => ch(p, p.p)).join('')}${sc.map((p) => ch(p, p.g + ' but' + (p.g > 1 ? 's' : ''))).join('')}</div><h3 style="margin:12px 0 6px">Composition probable</h3><div class="opf">${['ATT', 'MID', 'DEF', 'GK'].map(line).join('')}</div><h3 style="margin:14px 0 6px">Joueurs (touchez une carte pour ouvrir sa fiche)</h3><div class="pg${V.vw == 'l' ? ' l' : ''}">${[...xi, ...bench].map(card).join('')}</div>`;
+  return `<div class="ctl" style="justify-content:space-between;align-items:flex-start"><div><b style="font-size:20px">${t.em} ${t.name}</b><div class="mu">${pos}${pos == 1 ? 'er' : 'e'} · ${t.pts} pts (${t.w || 0}V ${t.d || 0}N ${t.l || 0}D) · diff. ${t.gf - t.ga > 0 ? '+' : ''}${t.gf - t.ga} · note moyenne du onze ${avg} ${chForm(t)}</div></div>${modal ? '<button onclick="opClose()">✕ Fermer</button>' : ''}</div><div class="scm">${nx ? `<span>📅 Prochaine rencontre : <b>${fmtDay(nx.day)}</b> (${nx.c == 'C' ? 'Cup, ' + GEN : (nx.h ? 'à domicile' : 'à l’extérieur') + ', Ligue'})</span>` : '<span class="mu">Plus de rencontre prévue.</span>'}${lst ? `<span>Dernier duel : ${lst.my}-${lst.op}</span>` : ''}</div><h3 style="margin:12px 0 6px">Tactique ${hp('scout')}</h3><div class="scg">${kv('Formation', t.form)}${kv('Sans le ballon', fs)}${kv('Mentalité', MENT[t.m ?? 1])}${kv('Pressing', PRL[t.pr ?? 1])}${kv('Style', sty.n)}${ins}</div><h3 style="margin:12px 0 6px">Joueurs à surveiller</h3><div class="opl" style="justify-content:flex-start">${key.map((p) => ch(p, p.p)).join('')}${sc.map((p) => ch(p, p.g + ' but' + (p.g > 1 ? 's' : ''))).join('')}</div><h3 style="margin:12px 0 6px">Composition probable</h3><div class="opf">${['ATT', 'MID', 'DEF', 'GK'].map(line).join('')}</div><h3 style="margin:14px 0 6px">Joueurs (touchez une carte pour ouvrir sa fiche)</h3><div class="pg${V.vw == 'l' ? ' l' : ''}">${[...xi, ...bench].map(card).join('')}</div>`;
 }
 function opBox() {
   if (!V || !V.opw || V.pf || !S) return '';
-  const t = (S.teams || []).find((x) => x.name == V.opw);
+  const Wd = V.opa && S.alt ? S.alt : S,
+    t = (Wd.teams || []).find((x) => x.name == V.opw);
   if (!t) return '';
-  return `<div class="mo opm" onclick="if(event.target===this)opClose()"><div class="card opc2">${scoutBody(t, 1)}</div></div>`;
+  return `<div class="mo opm" onclick="if(event.target===this)opClose()"><div class="card opc2">${scoutBody(t, 1, Wd)}</div></div>`;
 }
 // Onglet « Adversaires » : recherche de clubs et de joueurs, fiche complète avec tactiques, à tout moment.
 function advView() {
@@ -18017,6 +18486,7 @@ function actPz(i, j) {
 function mdPre() {
   const e = nextEv();
   if (!e || e[0] == 'N' || S.day != e[1] - 1 || S.pmd === e[1]) return;
+  if (!nxI()) return; // journée sans match pour vous (exempté) : pas d'interview
   S.pmd = e[1];
   const m = nxI(),
     o = m ? (m.find((x) => x.name != me().name) || m[1]).name : 'l’adversaire';
@@ -18251,7 +18721,7 @@ function shell(c) {
           ['gest', '🏟️', S.ctx == 'C' ? 'Gestion fédérale' : 'Gestion du club'],
         ]
           .concat(S.mode == 'C' ? [] : [['form', '🎓', 'Formation']])
-          .concat([['ent', '🏋️', 'Entraînement']])
+          .concat([['ent', '🏋️', 'Entraînement'], ['dc', '🎯', 'Défis de Clamp']])
           .concat([
             ['fin', '💰', 'Finances'],
             ['stat', '📊', 'Statistiques'],
@@ -18373,7 +18843,11 @@ function ovView() {
         )
         .join('') || '<div class="mu">Aucune offre en attente.</div>';
   const ev = nextEv(),
-    nm = ev && nxI();
+    nk = ev && ev[0] != 'N' ? nxK(ev[0]) : null,
+    nm = !ev ? null : ev[0] == 'N' ? nxI() : nk ? [nk.D.teams[nk.m[0]], nk.D.teams[nk.m[1]]] : null,
+    // Journée actuelle sans match pour vous (exempté) : on affiche votre prochain vrai match.
+    exm = nk && nk.k > (nk.D.md || 0),
+    nkk = nk ? nk.k : 0;
   let nxt;
   if (nm) {
     const r0 = tRate(nm[0]),
@@ -18383,19 +18857,22 @@ function ovView() {
           ? ''
           : `<div class="rc" style="--c:${a > b ? 'var(--ok)' : a < b ? '#e0a526' : 'var(--ac)'}">${a}</div>`,
       D = ev[0] != S.ctx && S.alt && ev[0] != 'N' ? S.alt : S,
+      myT = D.teams[D.t],
+      // Seul l'adversaire est cliquable (jamais votre équipe, ni le duel nocturne).
+      opk = (x) => ev[0] != 'N' && x !== myT && !!(D.teams || []).includes(x),
       up = [];
     if (ev[0] != 'N')
-      for (let k = (D.md || 0) + 1; k <= (D.md || 0) + 3 && k < D.fx.length; k++) {
+      for (let k = nkk + 1; k <= nkk + 3 && k < D.fx.length; k++) {
         const m = D.fx[k].find(([h, b]) => h == D.t || b == D.t);
         if (m) {
           const h = m[0] == D.t,
             op = D.teams[h ? m[1] : m[0]];
           up.push(
-            `<div class="row" style="padding:3px 0"><span class="nm">${op.em} ${op.name}</span><span class="mu">${h ? 'Dom.' : 'Ext.'} · ${fmtDay(dOf(ev[0], k))}</span></div>`,
+            `<div class="row" style="padding:3px 0"><span class="nm">${op.em} ${op.name}</span><span class="mu">${ev[0] == 'C' ? 'Genesis' : h ? 'Dom.' : 'Ext.'} · ${fmtDay(dOf(ev[0], k))}</span></div>`,
           );
         }
       }
-    nxt = `<div class="mu" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px"><span>${(S.mode == 'D' && ev[0] != 'N') || S.ctx == 'C' ? compName(ev[0]) : ev[0] == 'N' ? 'Soirée nocturne' : compName(ev[0])}</span><span>${ev[0] == 'N' ? 'Duel' : 'Journée ' + (D.md + 1) + '/' + D.fx.length}</span><span>${fmtDay(ev[1])}</span>${ev[0] == 'N' ? '' : `<span class="nxh ${nm[0] === me() ? 'dm' : 'ex'}">${nm[0] === me() ? 'À domicile' : 'À l’extérieur'}</span>`}</div><div class="nxw"><div class="nxm"><div class="nxt${nm[0] !== me() ? ' opc' : ''}"${nm[0] !== me() ? ` data-n="${mkEsc(nm[0].name)}" onclick="opOpen(this.dataset.n)" role="button" title="Voir la composition de ${nm[0].name}"` : ''}><div class="cr">${nm[0].em}</div>${rc(r0, r1)}<b>${nm[0].name}</b></div><div class="nxv">${isDerby(nm[0].name, nm[1].name) ? '<span class="mu">Derby</span><br>' : ''}VS</div><div class="nxt${nm[1] !== me() ? ' opc' : ''}"${nm[1] !== me() ? ` data-n="${mkEsc(nm[1].name)}" onclick="opOpen(this.dataset.n)" role="button" title="Voir la composition de ${nm[1].name}"` : ''}><div class="cr">${nm[1].em}</div>${rc(r1, r0)}<b>${nm[1].name}</b></div></div>${up.length ? `<div class="nxu"><div class="mu" style="text-transform:uppercase;font-size:11px">Prochains adversaires</div>${up.join('')}</div>` : ''}</div>`;
+    nxt = `<div class="mu" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px"><span>${(S.mode == 'D' && ev[0] != 'N') || S.ctx == 'C' ? compName(ev[0]) : ev[0] == 'N' ? 'Soirée nocturne' : compName(ev[0])}</span><span>${ev[0] == 'N' ? 'Duel' : 'Journée ' + (nkk + 1) + '/' + D.fx.length}</span><span>${fmtDay(ev[0] == 'N' ? ev[1] : dOf(ev[0], nkk))}</span>${ev[0] == 'N' ? '' : `<span class="nxh ${ev[0] == 'C' ? 'gs' : nm[0] === myT ? 'dm' : 'ex'}">${ev[0] == 'C' ? GEN : nm[0] === myT ? 'À domicile' : 'À l’extérieur'}</span>`}</div><div class="nxw"><div class="nxm"><div class="nxt${opk(nm[0]) ? ' opc' : ''}"${opk(nm[0]) ? ` data-n="${mkEsc(nm[0].name)}" data-w="${D === S ? '' : 'a'}" onclick="opOpen(this.dataset.n,this.dataset.w)" role="button" title="Voir la composition de ${nm[0].name}"` : ''}><div class="cr">${nm[0].em}</div>${rc(r0, r1)}<b>${nm[0].name}</b></div><div class="nxv">${isDerby(nm[0].name, nm[1].name) ? '<span class="mu">Derby</span><br>' : ''}VS</div><div class="nxt${opk(nm[1]) ? ' opc' : ''}"${opk(nm[1]) ? ` data-n="${mkEsc(nm[1].name)}" data-w="${D === S ? '' : 'a'}" onclick="opOpen(this.dataset.n,this.dataset.w)" role="button" title="Voir la composition de ${nm[1].name}"` : ''}><div class="cr">${nm[1].em}</div>${rc(r1, r0)}<b>${nm[1].name}</b></div></div>${up.length ? `<div class="nxu"><div class="mu" style="text-transform:uppercase;font-size:11px">Prochains adversaires</div>${up.join('')}</div>` : ''}</div>${exm ? `<div class="mu" style="margin-top:6px">Journée ${(D.md || 0) + 1} (${fmtDay(ev[1])}) : votre équipe est exemptée, elle se repose.</div>` : ''}`;
   } else nxt = '<div class="mu">Saison terminée : consultez le classement et lancez la Coupe.</div>';
   const inst = [
       ['Stade', S.st + '/5', S.st / 5],
@@ -18984,7 +19461,7 @@ function snd(t, b) {
   if (/^Galactik Cup : invitation/.test(t)) return P('Comité de la Galactik Cup', 'comite@galactikcup.gal', '🏆', '#e0a526');
   if (/^Interview/.test(t))
     return P('Callie Mystic · Arcadia News', 'calliemystic@arcadianews.gal', CALAV, '#e8743b');
-  if (/^Presse|^Actualité/.test(t)) return P('Callie Mystic · Arcadia News', 'calliemystic@arcadianews.gal', CALAV, '#e8743b');
+  if (/^Presse|^Actualité|^Arcadia News/.test(t)) return P('Callie Mystic · Arcadia News', 'calliemystic@arcadianews.gal', CALAV, '#e8743b');
   if (/^Événement/.test(t)) return P('Ligue Galactique', 'ligue@' + L, '📣', '#3b8fe8');
   if (/Blessure|Remplacements automatiques|Rejet sévère|Nausées|Fluide accepté|Fluide maîtrisé/.test(t))
     return P('Service médical', 'medical@' + c + '.gal', '🩺', '#2fb36b');
@@ -19159,7 +19636,7 @@ function mailView() {
     MB = m ? mailSplit(m.b) : { main: '', res: [] },
     MN = m ? mailNames(MB.main, m.pl) : { h: '', L: [] },
     pane = m
-      ? `<div class="ctl" style="justify-content:space-between"><button class="mb" onclick="V.mo=-1;render()">← Retour</button><span><button onclick="mUnread(${V.mo})">✉️ Non lu</button> <button onclick="mStar(${V.mo})">${m.s ? '⭐' : '☆'}</button> ${m.x ? `<button onclick="mRestore(${V.mo})">↩ Restaurer</button> <button onclick="mPurge(${V.mo})">❌ Supprimer définitivement</button>` : `<button onclick="mDel(${V.mo})">🗑</button>`}</span></div><h3 style="margin:10px 0 6px;font-size:18px">${m.t}</h3><div class="ctl" style="gap:10px;flex-wrap:nowrap"><span class="av" style="background:${s.k}">${s.i}</span><div><b>${s.n}</b> <span class="mu">&lt;${s.e}&gt;</span><div class="mu">à ${me().name} · ${fmtDay(m.dt || 0)} · J${m.d}</div></div></div><div style="white-space:pre-line;margin:12px 0 8px;line-height:1.5">${MN.h}</div>${MB.res.map(mailRes).join('')}${MN.L.length ? `<div class="mpl"><div class="mu" style="margin-bottom:4px">${MN.L.length > 1 ? 'Joueurs cités' : 'Joueur cité'}</div><div class="pg${V.vw == 'l' ? ' l' : ''}">${MN.L.map((p, k) => pc(p, '', 'prn(' + k + ')').replace(/prof\('(?:ed|sq|mk|lo)',[^)]*\)/g, 'prn(' + k + ')')).join('')}</div></div>` : ''}${mSig(s)}${m.a ? `<div class="ctl">${m.a.map((a, j) => `<button class="p" onclick="act(${V.mo},${j})">${a[0]}</button>`).join('')}</div>` : ''}${
+      ? `<div class="ctl" style="justify-content:space-between"><button class="mb" onclick="V.mo=-1;render()">← Retour</button><span><button onclick="mUnread(${V.mo})">✉️ Non lu</button> <button onclick="mStar(${V.mo})">${m.s ? '⭐' : '☆'}</button> ${m.x ? `<button onclick="mRestore(${V.mo})">↩ Restaurer</button> <button onclick="mPurge(${V.mo})">❌ Supprimer définitivement</button>` : `<button onclick="mDel(${V.mo})">🗑</button>`}</span></div><h3 style="margin:10px 0 6px;font-size:18px">${m.t}</h3><div class="ctl" style="gap:10px;flex-wrap:nowrap"><span class="av" style="background:${s.k}">${s.i}</span><div><b>${s.n}</b> <span class="mu">&lt;${s.e}&gt;</span><div class="mu">à ${me().name} · ${fmtDay(m.dt || 0)} · J${m.d}</div></div></div><div style="white-space:pre-line;margin:12px 0 8px;line-height:1.5">${MN.h}</div>${m.np != null ? `<button class="p" style="margin-bottom:8px" onclick="npOpen(${m.np})">Lire le journal</button>` : ''}${MB.res.map(mailRes).join('')}${MN.L.length ? `<div class="mpl"><div class="mu" style="margin-bottom:4px">${MN.L.length > 1 ? 'Joueurs cités' : 'Joueur cité'}</div><div class="pg${V.vw == 'l' ? ' l' : ''}">${MN.L.map((p, k) => pc(p, '', 'prn(' + k + ')').replace(/prof\('(?:ed|sq|mk|lo)',[^)]*\)/g, 'prn(' + k + ')')).join('')}</div></div>` : ''}${mSig(s)}${m.a ? `<div class="ctl">${m.a.map((a, j) => `<button class="p" onclick="act(${V.mo},${j})">${a[0]}</button>`).join('')}</div>` : ''}${
           reps(m).length
             ? `<div class="mu" style="margin-top:10px">↩️ Répondre :</div><div class="ctl">${reps(m)
                 .map(([l, k]) => `<button onclick="reply(${V.mo},'${k}')">${l}</button>`)
@@ -19461,7 +19938,7 @@ function menuView() {
   const au = slotMeta('gmauto'),
     has = !!S;
   const nw = V.nw
-    ? `<div class="mo" onclick="V.nw=0;render()"><div class="card" style="max-width:480px;width:100%;max-height:90vh;overflow:auto" onclick="event.stopPropagation()"><b style="font-size:18px">✨ Les nouveautés</b><div class="mu" style="margin:2px 0 8px">Version ${GV}</div><ul style="line-height:1.45;margin:0 0 12px;padding-left:18px"><li><b>Tirage au sort de la Galactik Cup</b> : 7 jours avant la Cup, le joueur le plus souvent élu homme du match de la dernière édition est invité à tirer les poules. S’il joue dans votre sélection, un mail vous demande de l’envoyer (moral +15, confiance du conseil +3, prime d’image de 500 crédits) ou de décliner (le suivant tire à sa place). 3 jours avant, Callie Mystic vous envoie le tirage : les poules, vos adversaires et la date de votre premier match.</li><li><b>Arcadia News</b> : la presse du jeu s’appelle désormais Arcadia News. Les mails de Callie Mystic portent sa signature et sa photo.</li><li><b>Rumeurs de prêt</b> : quand un joueur fort est proposé en prêt, Arcadia News publie une rumeur ; le mail affiche la carte du joueur et son nom en surbrillance.</li><li><b>Évolution au classement</b> : dans le Championnat, chaque club affiche son évolution depuis la journée précédente (▲ +N en vert, ▼ −N en rouge, = en orange).</li><li><b>Pirates sans Fluide</b> : correction, les Pirates n’ont plus aucun pouvoir en match (ils ne peuvent plus voler le Fluide adverse) ; ils compensent toujours par le physique et l’endurance.</li><li><b>Menu latéral</b> : nouvel ordre des onglets (Adversaires juste après Équipe, Cartes juste après Match), sélection en rectangle sur toute la ligne, contour de la capsule du haut affiné.</li><li><b>Images de club au menu</b> : 12 clubs ont maintenant leur illustration sur la tuile « Continuer la carrière », dont les Xenons, la Team Paradisia, les Cyclopes et les Technodroids.</li><li><b>Roadmap</b> : elle ne montre plus que les étapes à venir.</li></ul><button class="p" onclick="V.nw=0;render()">Fermer</button></div></div>`
+    ? `<div class="mo" onclick="V.nw=0;render()"><div class="card" style="max-width:480px;width:100%;max-height:90vh;overflow:auto" onclick="event.stopPropagation()"><b style="font-size:18px">✨ Les nouveautés</b><div class="mu" style="margin:2px 0 8px">Version ${GV}</div><ul style="line-height:1.45;margin:0 0 12px;padding-left:18px"><li><b>Galactik Cup au Genesis Stadium</b> : tous les matchs de la Galactik Cup se jouent au Genesis Stadium, sur terrain neutre : plus d’avantage pour l’équipe qui reçoit et plus de recette de billetterie. Le calendrier, l’Aperçu et les fiches adverses affichent « Genesis Stadium ».</li><li><b>But en or et tirs au but</b> : en phase finale de la Galactik Cup, un nul à la fin du temps réglementaire mène à une prolongation de 2 × 10 minutes avec but en or. Sans but, une séance de tirs au but jouable commence : visez une zone du but, arrêtez la jauge de puissance, puis choisissez le plongeon de votre gardien.</li><li><b>Défis de Clamp</b> : nouvel onglet facultatif après Entraînement : trois mini-jeux de 30 secondes par semaine (slalom, tirs cadrés, réflexes du gardien), une tentative chacun. Bronze, argent ou or : progression (+8 %, +15 % ou +25 % du prochain niveau) et moral (+3, +5 ou +8) pour le joueur choisi, et 10 succès dans la Galerie.</li><li><b>Enchères en direct</b> : quand vous faites une offre pour un joueur très convoité (niveau 78 ou plus, personnage de la série ou carte prismatique), un club rival peut surenchérir pendant 20 secondes. Une offre dans les dernières secondes relance le chrono à 4 s. Le gagnant obtient l’accord du club vendeur au prix final.</li><li><b>Agenda des événements</b> : les offres, sponsors, ouvertures du marché et éditions du journal tombent sur des jours sans match, sans remplir toutes les journées libres. Dans le calendrier, un point jaune signale un jour où un événement est prévu.</li><li><b>Arcadia News</b> : chaque semaine, une édition du journal arrive par mail (« Lire le journal ») : gros titre sur votre dernier match, joueur de la semaine, classement, rumeur et brèves.</li><li><b>Vie du vestiaire</b> : avant certains matchs, une petite scène de vestiaire vous demande de trancher (qui tire les coups francs, un joueur qui réclame du temps de jeu…). Votre choix joue sur le moral et crée des binômes ou des rivalités : chaque binôme aligné donne +2 % de force, chaque rivalité −2 % (±6 % au maximum). Tout se suit dans Équipe > Vestiaire.</li><li><b>Tifo des supporters</b> : avant un derby, un classico, une demi-finale ou une finale, composez la bannière des supporters (6 motifs, couleurs du club, slogan au choix ou personnalisé). Elle est déployée dans la tribune pendant le match et donne Moral +3 à tout l’effectif. C’est facultatif.</li><li><b>Hall of Fame</b> : nouvelle section de la Galerie. Un joueur qui prend sa retraite au club après 5 saisons, ou avec 60 buts + passes décisives, ou 2 titres individuels, devient une légende. Retirez son numéro (plus personne ne le portera) ou érigez sa statue pour 300 crédits : billetterie +3 % à domicile par statue, 3 statues au maximum.</li><li><b>Corrections de l’Aperçu</b> : en Galactik Cup, cliquer sur votre sélection ou sur l’adversaire ouvre bien sa composition ; une journée où votre équipe est exemptée est indiquée clairement, sans conférence de presse.</li></ul><button class="p" onclick="V.nw=0;render()">Fermer</button></div></div>`
     : '';
   const ins = V.ins
     ? `<div class="mo" onclick="V.ins=0;render()"><div class="card" style="max-width:460px;width:100%" onclick="event.stopPropagation()"><b style="font-size:18px">📥 Télécharger et installer sur PC</b><p class="mu">Deux façons de jouer hors du navigateur par défaut :</p><p><b>1. Télécharger</b> : un dossier à extraire, avec un lanceur Windows.</p><div class="ctl"><button class="p" onclick="pcDl()">⬇ Télécharger pour PC (.zip)</button>${PWA ? '<button onclick="pwaI();V.ins=0;render()">Installer maintenant</button>' : ''}</div><p class="mu">${V.pcm || 'Le dossier contient le jeu et un lanceur Windows qui l’ouvre dans sa propre fenêtre (Edge ou Chrome), sans toucher à votre navigateur par défaut.'}</p><p><b>2. Installer comme application</b> :</p><ol style="line-height:1.5;padding-left:20px"><li>Ouvrez le jeu dans <b>Chrome</b> ou <b>Edge</b>, directement depuis son lien.</li><li>Cliquez sur l’icône d’installation à droite de la barre d’adresse, ou sur le menu ⋮ puis <b>« Installer Galactik Manager »</b>.</li></ol><p class="mu">Si l’option n’apparaît pas, le navigateur ne la propose pas pour cette page. Firefox et Safari ne permettent pas cette installation sur PC.</p><button onclick="V.ins=0;V.pcm='';render()">Fermer</button></div></div>`
