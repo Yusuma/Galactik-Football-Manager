@@ -5200,3 +5200,11 @@ mark.mhl { background: color-mix(in srgb, var(--ac) 35%, transparent); color: in
 .hofx button{font-size:12px;padding:4px 9px}
 .hoft{font-size:12px;padding:3px 9px;border-radius:99px;background:#ffd23f22;border:1px solid #ffd23f77}
 .hoftf{margin:0 0 10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+
+/* Coins en squircle : courbure progressive au lieu d'un quart de cercle, sur tous les arrondis.
+   Les navigateurs sans corner-shape gardent les arrondis classiques. */
+@supports (corner-shape: squircle){*,*::before,*::after{corner-shape:squircle}
+/* Exception : les notifications toast gardent leurs bouts ronds. */
+.mtoast,.mtoast *,.mtoast *::before,.mtoast *::after{corner-shape:round}
+/* Cercles, demi-cercles et jauges : forme ronde conservée. */
+.spin,.hp,.av,.pfo,.pfx,.sw i::after,.skav,.skp i,button.sw,.rmd,.acr,.acr::before,.rc,.ancut .ring,.ancut .sp,.mtoast .mto,.cpb,.pc .pci,.pc .pci::after,.nbg,.eqf i,.prr .prn,.cmn button,.pfr,.fvr,.mtw,.chf i,.tpc .pci,.tpc .pci::after,.lnp i,.rgj i,.mdot,.mresi,.toura,.gt .bd,.gbo,.wbn,.wbu i,.mxhb button,.hb.tcgdot::after,.gaph,.psd i,.psb,.cag,[style*="border-radius:50%"],[style*="border-radius: 50%"]{corner-shape:round}}
