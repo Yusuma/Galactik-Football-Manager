@@ -3,7 +3,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    tauri::Builder::default()
-        .run(tauri::generate_context!())
+    let app = tauri::Builder::default();
+    // Mise à jour automatique (vérification sur GitHub, installation, redémarrage).
+    #[cfg(feature = "updater")]
+    let app = app
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init());
+    app.run(tauri::generate_context!())
         .expect("impossible de lancer Galactik Manager");
 }

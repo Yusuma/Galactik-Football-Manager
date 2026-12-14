@@ -696,6 +696,82 @@ setInterval(updCheck, 300000);
 setInterval(() => {
   if (UPD.j) updShow();
 }, 3000);
+// ======================================================================
+// APPLICATION PC : MISE À JOUR AUTOMATIQUE (Tauri)
+// ======================================================================
+// Dans l'application Windows, vérifie au lancement s'il existe une version plus récente sur
+// GitHub. Si oui, une fenêtre propose de l'installer ; l'application redémarre ensuite toute
+// seule. Sans effet dans un navigateur (window.__TAURI__ n'existe pas).
+const PCU = { u: null, st: 0, got: 0, tot: 0 };
+// Numéro de l'installateur (1.51.1009) vers le numéro du jeu (1.51.1.9).
+const pcuGv = (v) => {
+  const p = String(v || '').split('.').map((x) => parseInt(x) || 0);
+  return p.length == 3 ? `${p[0]}.${p[1]}.${Math.floor(p[2] / 1000)}.${p[2] % 1000}` : String(v || '');
+};
+async function pcUpd() {
+  const T = window.__TAURI__;
+  if (!T || !T.updater || typeof T.updater.check != 'function') return;
+  try {
+    const u = await T.updater.check();
+    if (u) {
+      PCU.u = u;
+      pcuBox();
+    }
+  } catch (e) {}
+}
+// Fenêtre de mise à jour (st : 0 = proposition, 1 = téléchargement, 2 = installation, 3 = erreur).
+function pcuBox() {
+  let d = document.getElementById('pcu');
+  if (!PCU.u) return d && d.remove();
+  if (!d) {
+    d = document.createElement('div');
+    d.id = 'pcu';
+    d.className = 'mo';
+    d.style.cssText = 'align-items:center;justify-content:center;padding:12px;z-index:200';
+    document.body.appendChild(d);
+  }
+  const v = pcuGv(PCU.u.version),
+    pc = PCU.tot ? Math.min(100, Math.round((100 * PCU.got) / PCU.tot)) : 0;
+  d.innerHTML =
+    `<div class="card" role="dialog" aria-modal="true" aria-labelledby="pcut" style="max-width:440px;width:100%"><b id="pcut" style="font-size:18px">Mise à jour disponible</b>` +
+    `<p>La version <b>${v}</b> de Galactik Manager est prête (vous avez la ${GV}). Vos sauvegardes sont conservées.</p>` +
+    (PCU.st == 0
+      ? `<div class="ctl"><button class="p" onclick="pcuGo()">Mettre à jour maintenant</button><button onclick="PCU.u=null;pcuBox()">Plus tard</button></div>`
+      : PCU.st == 1
+        ? `<p class="mu">Téléchargement… ${pc} %</p><div style="height:8px;border-radius:4px;background:var(--bd);overflow:hidden"><div style="height:100%;width:${pc}%;background:var(--ac)"></div></div>`
+        : PCU.st == 2
+          ? `<p class="mu">Installation en cours : le jeu va redémarrer tout seul.</p>`
+          : `<p class="mu">La mise à jour a échoué. Vous pouvez réessayer, ou télécharger la nouvelle version sur la page GitHub du jeu.</p><div class="ctl"><button class="p" onclick="pcuGo()">Réessayer</button><button onclick="PCU.u=null;pcuBox()">Fermer</button></div>`) +
+    `</div>`;
+}
+// Télécharge et installe la mise à jour, puis relance le jeu.
+async function pcuGo() {
+  const T = window.__TAURI__;
+  if (!PCU.u) return;
+  // Sauvegarde automatique avant de quitter (hors match en cours).
+  try {
+    if (typeof autosave == 'function') autosave('quiet');
+  } catch (e) {}
+  PCU.st = 1;
+  PCU.got = 0;
+  PCU.tot = 0;
+  pcuBox();
+  try {
+    await PCU.u.downloadAndInstall((ev) => {
+      if (ev.event == 'Started') PCU.tot = (ev.data && ev.data.contentLength) || 0;
+      else if (ev.event == 'Progress') PCU.got += (ev.data && ev.data.chunkLength) || 0;
+      else if (ev.event == 'Finished') PCU.st = 2;
+      pcuBox();
+    });
+    PCU.st = 2;
+    pcuBox();
+    if (T.process && T.process.relaunch) await T.process.relaunch();
+  } catch (e) {
+    PCU.st = 3;
+    pcuBox();
+  }
+}
+setTimeout(pcUpd, 4000);
 /* ===== Notifications, titres, récompenses cachées, retraites (propres à chaque carrière) ===== */
 
 // ======================================================================
@@ -2521,7 +2597,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 1,
-  GV = '1.51.0.8';
+  GV = '1.51.1.0';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -14771,7 +14847,7 @@ const TU = [
   ],
   [
     'Installer le jeu',
-    'Sur l’écran de départ, le bouton « Installer sur mobile ou tablette » explique en quelques lignes comment ajouter le jeu à l’écran d’accueil (Android avec Chrome, iPhone et iPad avec Safari). Une fois installé, il s’ouvre en plein écran et fonctionne aussi sans connexion une fois chargé.',
+    'Sur l’écran de départ, le bouton « Installer sur mobile ou tablette » explique en quelques lignes comment ajouter le jeu à l’écran d’accueil (Android avec Chrome, iPhone et iPad avec Safari). Une fois installé, il s’ouvre en plein écran et fonctionne aussi sans connexion une fois chargé. Sur PC, Galactik Manager existe aussi en application Windows : téléchargez l’installateur (fichier « …_x64-setup.exe ») dans les Releases du dépôt GitHub du jeu, puis lancez-le. Le jeu s’ouvre dans sa propre fenêtre, sans navigateur, avec une icône dans le menu Démarrer. Au premier lancement, Windows peut afficher un avertissement : cliquez sur « Informations complémentaires », puis « Exécuter quand même ». Les sauvegardes de l’application sont séparées de celles du navigateur : exportez-les puis importez-les pour passer de l’un à l’autre.',
   ],
   [
     'Les onglets',
@@ -14803,7 +14879,7 @@ const TU = [
   ],
   [
     'Les messages (✉️)',
-    'Le club vous écrit : bienvenue, objectifs, offres de sponsors (à accepter ou refuser), blessures, réactions de la presse et du conseil, bilan de saison. Un chiffre indique les messages non lus. La messagerie fonctionne comme une boîte mail : dossiers (non lus, suivis ⭐, à traiter, corbeille), recherche, et des réponses au choix pour certains messages (conseil, service médical, presse, centre de formation). Un message qui attend une réponse porte le badge « Réponse requise » : tant que vous n’y avez pas répondu, le bouton « Continuer » devient « Répondre au mail » et la partie ne peut pas avancer. Après votre réponse, un encadré vert ou rouge résume ce qu’elle a changé. Les articles de presse viennent d’Arcadia News et sont signés par la journaliste Callie Mystic. Quand un mail parle d’un joueur (rumeur de prêt, par exemple), sa carte est affichée sous le message et son nom est surligné dans le texte.',
+    'Le club vous écrit : bienvenue, objectifs, offres de sponsors (à accepter ou refuser), blessures, réactions de la presse et du conseil, bilan de saison. Un chiffre indique les messages non lus. La messagerie fonctionne comme une boîte mail : dossiers (non lus, suivis ⭐, à traiter, corbeille), recherche, et des réponses au choix pour certains messages (conseil, service médical, presse, centre de formation). Un message qui attend une réponse porte le badge « Réponse requise » : tant que vous n’y avez pas répondu, le bouton « Continuer » devient « Répondre au mail » et la partie ne peut pas avancer. Après votre réponse, un encadré vert ou rouge résume ce qu’elle a changé. Les articles de presse viennent d’Arcadia News et sont signés par la journaliste Callie Mystic. Quand un mail parle d’un joueur (rumeur de prêt, par exemple), sa carte est affichée sous le message et son nom est surligné dans le texte. Après chacun de vos matchs, Brenn Castellan, l’entraîneur adjoint, vous envoie un compte rendu : le joueur qui a brillé, sa note, votre place au classement et votre série. En pièces jointes : le score avec les buteurs, les stats du match en barres face à face, les trois joueurs clés notés en étoiles (touchez-en un pour ouvrir sa fiche) et deux raccourcis, « Voir le rapport complet » et « Voir l’effectif ». Ces comptes rendus se désactivent dans Paramètres › Notifications.',
   ],
   [
     'Argent, transferts et staff',
@@ -14884,6 +14960,10 @@ const TU = [
   [
     'Accessibilité et confort',
     'Dans le menu de gauche, « Texte » agrandit toute l’interface de 15 % et « Contraste » rend les textes secondaires et les bordures plus visibles (activé par défaut). Vos choix sont retenus dans ce navigateur. Les informations importantes ne reposent jamais sur la couleur seule : chaque poste a son sigle, chaque jauge a sa valeur chiffrée au survol et un état faible est signalé en rouge ET dans l’infobulle. Les « ? » sont plus faciles à toucher sur mobile, et le clavier (Tab, Entrée) fonctionne avec un contour de focus visible.',
+  ],
+  [
+    'Langue et musique',
+    'Le jeu existe en français et en anglais : changez de langue dans Paramètres › Affichage ou avec le bouton 🌐 du menu principal (la page se recharge, votre partie est conservée ; les anciens mails restent dans leur langue d’origine). La musique se règle dans Paramètres › Musique : activation, volume, lecture aléatoire ou dans l’ordre, notification du titre en cours, et pour chaque piste où elle joue (menus, matchs ou les deux) ou si elle est désactivée. À chaque lancement, la première musique est toujours « Galactik Football Anthem » de CallMeYusu ; ensuite, la lecture suit vos réglages. Le bouton « Piste suivante » passe au morceau suivant.',
   ],
   [
     'Le match plein écran',
@@ -14981,7 +15061,7 @@ const TOUR = [
   [
     'club',
     'Ton équipe',
-    'Voici ton effectif : 7 titulaires et des remplaçants. Sur chaque carte, le symbole 🧬 indique la compatibilité du joueur avec le Fluide de ton équipe (Paradisia est compatible avec tout grâce au multifluide, les Pirates n’ont pas de Fluide). Touche deux joueurs pour les échanger. Jusqu’à 15 joueurs peuvent être mis en réserve : ils ne jouent pas, mais tu peux les replacer hors match ou les prêter. Le bouton « i » d’une carte ouvre la fiche : numéro de maillot, rôle tactique, capitaine (il y en a toujours un sur le terrain). La barre d’expérience sous la carte : à 100 %, il gagne un niveau, jusqu’à son potentiel.',
+    'Voici ton effectif : 7 titulaires et des remplaçants. Sur chaque carte, le symbole 🧬 indique la compatibilité du joueur avec le Fluide de ton équipe (Paradisia est compatible avec tout grâce au multifluide, les Pirates n’ont pas de Fluide). Touche deux joueurs pour les échanger. Jusqu’à 15 joueurs peuvent être mis en réserve : ils ne jouent pas, mais tu peux les replacer hors match ou les prêter. Le bouton « i » d’une carte ouvre la fiche : numéro de maillot, rôle tactique, capitaine (il y en a toujours un sur le terrain). La barre d’expérience sous la carte : à 100 %, il gagne un niveau, jusqu’à son potentiel. Et jette un œil à Équipe › Vestiaire : avant certains matchs, je viendrai te raconter ce qui se passe dans le vestiaire et tu devras trancher. Tes choix créent des binômes (+2 % de force quand ils jouent ensemble) ou des rivalités (−2 %).',
   ],
   [
     'tac',
@@ -15001,12 +15081,12 @@ const TOUR = [
   [
     'ov',
     'Le match en direct',
-    'Le match s’ouvre en plein écran, sans les autres menus, pour que tu restes concentré. Appuie sur « Coup d’envoi » : tu peux mettre en pause, changer la mentalité ou l’usage du Fluide, et faire jusqu’à 3 remplacements. Les cris de touche (un toutes les 10 minutes), les conseils de l’adjoint et l’analyse du match t’aident à réagir. Les mails reçus pendant le match t’attendent après le coup de sifflet final.',
+    'Le match s’ouvre en plein écran, sans les autres menus, pour que tu restes concentré. Appuie sur « Coup d’envoi » : tu peux mettre en pause, changer la mentalité ou l’usage du Fluide, et faire jusqu’à 3 remplacements. Les cris de touche (un toutes les 10 minutes), les conseils de l’adjoint et l’analyse du match t’aident à réagir. Les mails reçus pendant le match t’attendent après le coup de sifflet final. Avant un derby, un classico ou une demi-finale ou finale de coupe, tes supporters te proposent un tifo : choisis le motif, les couleurs et le slogan, il s’affiche dans la tribune et donne +3 de moral à tout l’effectif. Et en phase finale de la Galactik Cup, pas de match nul : prolongation avec but en or, puis tirs au but où c’est toi qui vises, règles la puissance et fais plonger ton gardien !',
   ],
   [
     'mail',
     'Après le match',
-    'Chaque joueur reçoit une note de match. Le club t’écrit : objectifs, offres de sponsors à accepter ou refuser, interviews (Callie te pose des questions sur le match, sur les buteurs, sur ton équipe…), blessures, réactions de la presse. Quand tu réponds, le résultat de ta réponse s’affiche dans un encadré bien visible, vert si c’est positif et rouge si ça coûte cher : tu comprends tout de suite ce que ton choix a changé.',
+    'Chaque joueur reçoit une note de match. Le club t’écrit : objectifs, offres de sponsors à accepter ou refuser, interviews (Callie te pose des questions sur le match, sur les buteurs, sur ton équipe…), blessures, réactions de la presse. Quand tu réponds, le résultat de ta réponse s’affiche dans un encadré bien visible, vert si c’est positif et rouge si ça coûte cher : tu comprends tout de suite ce que ton choix a changé. Mon collègue Brenn Castellan, l’entraîneur adjoint, t’envoie aussi un compte rendu après chaque match : le joueur qui a brillé, le score, les stats et les joueurs clés, avec un raccourci vers le rapport complet. Et chaque semaine, Arcadia News sort une nouvelle édition du journal : bouton « Lire le journal » dans le mail.',
   ],
   [
     'cal',
@@ -15016,7 +15096,7 @@ const TOUR = [
   [
     'mkt',
     'Les transferts',
-    'Dans l’Aperçu des transferts, touche n’importe où dans un encadré (meilleur joueur disponible, joueur convoité…) pour aller directement dans l’onglet correspondant. Dans Recherche, touche un joueur pour déposer une offre : montant du transfert, prime de signature, salaire, prime de titre et durée du contrat. Le club vendeur répond sous quelques jours, puis le joueur étudie tes conditions ; l’onglet Offres suit chaque négociation. Rien n’est payé avant l’accord. Pour vendre, l’onglet Vente met un joueur sur le marché et te présente les offres des clubs. La Base de joueurs te laisse consulter la fiche de tous les joueurs du jeu, sans achat.',
+    'Dans l’Aperçu des transferts, touche n’importe où dans un encadré (meilleur joueur disponible, joueur convoité…) pour aller directement dans l’onglet correspondant. Dans Recherche, touche un joueur pour déposer une offre : montant du transfert, prime de signature, salaire, prime de titre et durée du contrat. Le club vendeur répond sous quelques jours, puis le joueur étudie tes conditions ; l’onglet Offres suit chaque négociation. Rien n’est payé avant l’accord. Pour vendre, l’onglet Vente met un joueur sur le marché et te présente les offres des clubs. La Base de joueurs te laisse consulter la fiche de tous les joueurs du jeu, sans achat. Attention aux joueurs très convoités (niveau 78 ou plus, personnages de la série, cartes prismatiques) : un club rival peut surenchérir. Une enchère de 20 secondes s’ouvre alors : surenchéris ou abandonne, et méfie-toi, une offre dans les dernières secondes relance le chrono !',
   ],
   [
     'ent',
@@ -15026,7 +15106,7 @@ const TOUR = [
   [
     'dc',
     'Mes défis',
-    'Ça, c’est mon coin à moi : les Défis de Clamp ! Chaque semaine, je te propose trois mini-jeux de 30 secondes (slalom, tirs cadrés, réflexes du gardien). C’est facultatif, mais une médaille fait progresser le joueur de ton choix et lui remonte le moral. Et il y a des succès à gagner dans la Galerie !',
+    'Ça, c’est mon coin à moi : les Défis de Clamp ! Chaque semaine, je te propose trois mini-jeux de 30 secondes, une tentative chacun : le slalom entre les plots, les tirs cadrés et les réflexes du gardien. C’est facultatif, mais ça vaut le coup : choisis le joueur qui en profite, et une médaille de bronze, d’argent ou d’or lui donne +8 %, +15 % ou +25 % de progression vers son prochain niveau, plus +3, +5 ou +8 de moral. Dix succès t’attendent dans la Galerie !',
   ],
   [
     'table',
@@ -15046,7 +15126,7 @@ const TOUR = [
   [
     'car',
     'Ta carrière de manager',
-    'Chaque match te rapporte de l’expérience. À chaque niveau, tu gagnes un point de compétence à investir dans l’arbre de l’onglet Manager : 2 branches au choix sur 5, des bonus passifs, et des personnages qui gagnent en confiance.',
+    'Chaque match te rapporte de l’expérience. À chaque niveau, tu gagnes un point de compétence à investir dans l’arbre de l’onglet Manager : 2 branches au choix sur 5, des bonus passifs, et des personnages qui gagnent en confiance. N’oublie pas le plus important : le conseil d’administration te fixe un objectif chaque saison. Sa confiance monte avec les bons résultats et baisse avec les mauvais ; si elle tombe trop bas et que l’objectif est manqué, c’est la porte (tu as droit à une dernière chance par partie). En fin de saison, clique sur « Nouvelle saison » dans le Championnat pour continuer l’aventure.',
   ],
   [
     'gal',
@@ -15059,9 +15139,14 @@ const TOUR = [
     'Et voici mon petit plaisir : Galactik Cartes, le jeu de cartes à collectionner ! Chaque match de ton club te rapporte un booster (Victoire, Nul ou Défaite) à ouvrir ici. Choisis d’abord ton deck de départ, puis affronte l’IA en duel : 3 cartes face cachée par tour, attaque contre défense, le premier à 3 buts gagne. Collectionne les raretés, construis tes decks, et vise les cartes Légende : succès, Collector… et même certains exploits en match ! Le bouton « Règles » ? C’est encore moi qui t’explique tout.',
   ],
   [
+    'set',
+    'Paramètres',
+    'Petit détour par les Paramètres ! Tu peux y changer la langue (français ou anglais), régler la musique (volume, ordre ou aléatoire, pistes pour les menus ou les matchs) et choisir tes notifications, comme les comptes rendus de match de Brenn. Au lancement du jeu, la première musique est toujours l’hymne, « Galactik Football Anthem » !',
+  ],
+  [
     'tuto',
     'Besoin d’aide ?',
-    'Voilà, tu sais l’essentiel ! L’onglet Aide contient un tutoriel complet, et tu peux relancer cette visite quand tu veux. Le jeu se sauvegarde automatiquement dans ton navigateur, mais exporte une sauvegarde de temps en temps pour la garder ou la retrouver sur un autre appareil. Tu aimes créer ? L’éditeur de mods, sur l’écran de départ, permet de fabriquer tes équipes et de les transférer d’un appareil à l’autre avec un simple fichier. Bon match, manager !',
+    'Voilà, tu sais l’essentiel ! L’onglet Aide contient un tutoriel complet, et tu peux relancer cette visite quand tu veux. Le jeu se sauvegarde automatiquement dans ton navigateur, mais exporte une sauvegarde de temps en temps pour la garder ou la retrouver sur un autre appareil. Tu aimes créer ? L’éditeur de mods, sur l’écran de départ, permet de fabriquer tes équipes et de les transférer d’un appareil à l’autre avec un simple fichier. Bon match, manager ! Et si tu joues sur PC, le jeu existe aussi en application Windows, à télécharger dans les Releases de son dépôt GitHub.',
   ],
 ];
 // Étapes réellement proposées (sans le jeu de cartes s'il n'est pas activé dans la partie).

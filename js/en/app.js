@@ -696,6 +696,82 @@ setInterval(updCheck, 300000);
 setInterval(() => {
   if (UPD.j) updShow();
 }, 3000);
+// ======================================================================
+// APPLICATION PC : MISE À JOUR AUTOMATIQUE (Tauri)
+// ======================================================================
+// Dans l'application Windows, vérifie au lancement s'il existe une version plus récente sur
+// GitHub. Si oui, une fenêtre propose de l'installer ; l'application redémarre ensuite toute
+// seule. Sans effet dans un navigateur (window.__TAURI__ n'existe pas).
+const PCU = { u: null, st: 0, got: 0, tot: 0 };
+// Numéro de l'installateur (1.51.1009) vers le numéro du jeu (1.51.1.9).
+const pcuGv = (v) => {
+  const p = String(v || '').split('.').map((x) => parseInt(x) || 0);
+  return p.length == 3 ? `${p[0]}.${p[1]}.${Math.floor(p[2] / 1000)}.${p[2] % 1000}` : String(v || '');
+};
+async function pcUpd() {
+  const T = window.__TAURI__;
+  if (!T || !T.updater || typeof T.updater.check != 'function') return;
+  try {
+    const u = await T.updater.check();
+    if (u) {
+      PCU.u = u;
+      pcuBox();
+    }
+  } catch (e) {}
+}
+// Fenêtre de mise à jour (st : 0 = proposition, 1 = téléchargement, 2 = installation, 3 = erreur).
+function pcuBox() {
+  let d = document.getElementById('pcu');
+  if (!PCU.u) return d && d.remove();
+  if (!d) {
+    d = document.createElement('div');
+    d.id = 'pcu';
+    d.className = 'mo';
+    d.style.cssText = 'align-items:center;justify-content:center;padding:12px;z-index:200';
+    document.body.appendChild(d);
+  }
+  const v = pcuGv(PCU.u.version),
+    pc = PCU.tot ? Math.min(100, Math.round((100 * PCU.got) / PCU.tot)) : 0;
+  d.innerHTML =
+    `<div class="card" role="dialog" aria-modal="true" aria-labelledby="pcut" style="max-width:440px;width:100%"><b id="pcut" style="font-size:18px">Update available</b>` +
+    `<p>Version <b>${v}</b> of Galactik Manager is ready (you have ${GV}). Your saves are kept.</p>` +
+    (PCU.st == 0
+      ? `<div class="ctl"><button class="p" onclick="pcuGo()">Update now</button><button onclick="PCU.u=null;pcuBox()">Later</button></div>`
+      : PCU.st == 1
+        ? `<p class="mu">Downloading… ${pc} %</p><div style="height:8px;border-radius:4px;background:var(--bd);overflow:hidden"><div style="height:100%;width:${pc}%;background:var(--ac)"></div></div>`
+        : PCU.st == 2
+          ? `<p class="mu">Installing: the game will restart by itself.</p>`
+          : `<p class="mu">The update failed. You can try again, or download the new version from the game’s GitHub page.</p><div class="ctl"><button class="p" onclick="pcuGo()">Try again</button><button onclick="PCU.u=null;pcuBox()">Close</button></div>`) +
+    `</div>`;
+}
+// Télécharge et installe la mise à jour, puis relance le jeu.
+async function pcuGo() {
+  const T = window.__TAURI__;
+  if (!PCU.u) return;
+  // Sauvegarde automatique avant de quitter (hors match en cours).
+  try {
+    if (typeof autosave == 'function') autosave('quiet');
+  } catch (e) {}
+  PCU.st = 1;
+  PCU.got = 0;
+  PCU.tot = 0;
+  pcuBox();
+  try {
+    await PCU.u.downloadAndInstall((ev) => {
+      if (ev.event == 'Started') PCU.tot = (ev.data && ev.data.contentLength) || 0;
+      else if (ev.event == 'Progress') PCU.got += (ev.data && ev.data.chunkLength) || 0;
+      else if (ev.event == 'Finished') PCU.st = 2;
+      pcuBox();
+    });
+    PCU.st = 2;
+    pcuBox();
+    if (T.process && T.process.relaunch) await T.process.relaunch();
+  } catch (e) {
+    PCU.st = 3;
+    pcuBox();
+  }
+}
+setTimeout(pcUpd, 4000);
 /* ===== Notifications, titres, récompenses cachées, retraites (propres à chaque carrière) ===== */
 
 // ======================================================================
@@ -2521,7 +2597,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 1,
-  GV = '1.51.0.8';
+  GV = '1.51.1.0';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -14771,7 +14847,7 @@ const TU = [
   ],
   [
     'Install the game',
-    'On the start screen, the “Install on mobile or tablet” button explains in a few lines how to add the game to the home screen (Android with Chrome, iPhone and iPad with Safari). Once installed, it opens full screen and also works offline once loaded.',
+    'On the start screen, the “Install on mobile or tablet” button explains in a few lines how to add the game to the home screen (Android with Chrome, iPhone and iPad with Safari). Once installed, it opens full screen and also works offline once loaded. On PC, Galactik Manager is also available as a Windows application: download the installer (the “…_x64-setup.exe” file) from the Releases of the game’s GitHub repository, then run it. The game opens in its own window, without a browser, with an icon in the Start menu. On first launch, Windows may show a warning: click “More info”, then “Run anyway”. The application’s saves are separate from the browser’s: export them, then import them to move from one to the other.',
   ],
   [
     'The tabs',
@@ -14803,7 +14879,7 @@ const TU = [
   ],
   [
     'Messages (✉️)',
-    'The club writes to you: welcome, objectives, sponsor offers (to accept or decline), injuries, press and board reactions, season review. A number shows unread messages. The inbox works like a mailbox: folders (unread, followed ⭐, to handle, bin), search, and choice of replies for some messages (board, medical department, press, academy). A message awaiting a reply carries the “Reply required” badge: until you have replied, the “Continue” button becomes “Reply to the mail” and the game cannot move on. After your reply, a green or red box sums up what it changed. Press articles come from Arcadia News and are signed by journalist Callie Mystic. When a mail is about a player (a loan rumour, for example), his card is shown under the message and his name is highlighted in the text.',
+    'The club writes to you: welcome, objectives, sponsor offers (to accept or decline), injuries, press and board reactions, season review. A number shows unread messages. The inbox works like a mailbox: folders (unread, followed ⭐, to handle, bin), search, and choice of replies for some messages (board, medical department, press, academy). A message awaiting a reply carries the “Reply required” badge: until you have replied, the “Continue” button becomes “Reply to the mail” and the game cannot move on. After your reply, a green or red box sums up what it changed. Press articles come from Arcadia News and are signed by journalist Callie Mystic. When a mail is about a player (a loan rumour, for example), his card is shown under the message and his name is highlighted in the text. After each of your matches, Brenn Castellan, the assistant coach, sends you a report: the player who shone, his rating, your league position and your current run. Attached: the score with the scorers, the match stats as head-to-head bars, the three key players rated with stars (tap one to open his profile) and two shortcuts, “View full report” and “View squad”. These reports can be turned off in Settings › Notifications.',
   ],
   [
     'Money, transfers and staff',
@@ -14884,6 +14960,10 @@ const TU = [
   [
     'Accessibility and comfort',
     'In the left-hand menu, “Text” enlarges the whole interface by 15% and “Contrast” makes secondary text and borders more visible (on by default). Your choices are remembered in this browser. Important information never relies on colour alone: each position has its abbreviation, each gauge shows its value on hover and a weak state is marked in red AND in the tooltip. The “?” bubbles are easier to tap on mobile, and the keyboard (Tab, Enter) works with a visible focus outline.',
+  ],
+  [
+    'Language and music',
+    'The game is available in French and English: change the language in Settings › Display or with the 🌐 button on the main menu (the page reloads and your game is kept; older mails stay in their original language). Music is set in Settings › Music: on/off, volume, shuffle or in order, a notification of the current track, and for each track where it plays (menus, matches or both) or whether it is disabled. Every time the game starts, the first track is always “Galactik Football Anthem” by CallMeYusu; after that, playback follows your settings. The “Next track” button skips to the next song.',
   ],
   [
     'The full-screen match',
@@ -14981,7 +15061,7 @@ const TOUR = [
   [
     'club',
     'Your team',
-    'Here\'s your squad: 7 starters and some substitutes. On each card, the 🧬 symbol shows the player\'s compatibility with your team\'s Flux (Paradisia is compatible with everything thanks to the multiflux, the Pirates have no Flux). Tap two players to swap them. Up to 15 players can be put in the reserves: they don\'t play, but you can bring them back outside matches or loan them out. A card\'s “i” button opens the profile: shirt number, tactical role, captain (there\'s always one on the pitch). The experience bar under the card: at 100%, he gains a level, up to his potential.',
+    'Here\'s your squad: 7 starters and some substitutes. On each card, the 🧬 symbol shows the player\'s compatibility with your team\'s Flux (Paradisia is compatible with everything thanks to the multiflux, the Pirates have no Flux). Tap two players to swap them. Up to 15 players can be put in the reserves: they don\'t play, but you can bring them back outside matches or loan them out. A card\'s “i” button opens the profile: shirt number, tactical role, captain (there\'s always one on the pitch). The experience bar under the card: at 100%, he gains a level, up to his potential. And take a look at Squad › Locker room: before some matches, I’ll come and tell you what’s going on in the dressing room and you’ll have to decide. Your choices create partnerships (+2% strength when they play together) or rivalries (−2%).',
   ],
   [
     'tac',
@@ -15001,12 +15081,12 @@ const TOUR = [
   [
     'ov',
     'The live match',
-    'The match opens full screen, without the other menus, so you stay focused. Press “Kick-off”: you can pause, change the mentality or the Flux usage, and make up to 3 substitutions. Touchline shouts (one every 10 minutes), your assistant\'s advice and the match analysis help you react. Mails received during the match wait for you after the final whistle.',
+    'The match opens full screen, without the other menus, so you stay focused. Press “Kick-off”: you can pause, change the mentality or the Flux usage, and make up to 3 substitutions. Touchline shouts (one every 10 minutes), your assistant\'s advice and the match analysis help you react. Mails received during the match wait for you after the final whistle. Before a derby, a big clash or a cup semi-final or final, your fans offer you a tifo: pick the pattern, colours and slogan, it appears in the stand and gives +3 morale to the whole squad. And in the Galactik Cup knockout stage, there are no draws: extra time with golden goal, then a penalty shootout where you aim, set the power and make your keeper dive!',
   ],
   [
     'mail',
     'After the match',
-    'Each player gets a match rating. The club writes to you: objectives, sponsor offers to accept or decline, interviews (Callie asks you questions about the match, the scorers, your team…), injuries, press reactions. When you reply, the outcome of your answer appears in a highly visible box, green if it\'s positive and red if it costs you: you understand straight away what your choice changed.',
+    'Each player gets a match rating. The club writes to you: objectives, sponsor offers to accept or decline, interviews (Callie asks you questions about the match, the scorers, your team…), injuries, press reactions. When you reply, the outcome of your answer appears in a highly visible box, green if it\'s positive and red if it costs you: you understand straight away what your choice changed. My colleague Brenn Castellan, the assistant coach, also sends you a report after each match: the player who shone, the score, the stats and the key players, with a shortcut to the full report. And every week, Arcadia News publishes a new edition of the newspaper: “Read the newspaper” button in the mail.',
   ],
   [
     'cal',
@@ -15016,7 +15096,7 @@ const TOUR = [
   [
     'mkt',
     'Transfers',
-    'In the Transfers Overview, tap anywhere in a box (best available player, targeted player…) to go straight to the matching tab. In Search, tap a player to submit an offer: transfer fee, signing bonus, wages, title bonus and contract length. The selling club replies within a few days, then the player considers your terms; the Offers tab follows every negotiation. Nothing is paid before agreement. To sell, the Sale tab puts a player on the market and shows you the clubs\' offers. The Player database lets you view the profile of every player in the game, without buying.',
+    'In the Transfers Overview, tap anywhere in a box (best available player, targeted player…) to go straight to the matching tab. In Search, tap a player to submit an offer: transfer fee, signing bonus, wages, title bonus and contract length. The selling club replies within a few days, then the player considers your terms; the Offers tab follows every negotiation. Nothing is paid before agreement. To sell, the Sale tab puts a player on the market and shows you the clubs\' offers. The Player database lets you view the profile of every player in the game, without buying. Watch out for highly sought-after players (rating 78 or more, characters from the series, prismatic cards): a rival club may outbid you. A 20-second auction then opens: raise your bid or give up, and beware, a bid in the last seconds restarts the clock!',
   ],
   [
     'ent',
@@ -15026,7 +15106,7 @@ const TOUR = [
   [
     'dc',
     'My challenges',
-    'This is my own little corner: Clamp\'s Challenges! Each week, I offer you three 30-second mini-games (slalom, shots on target, goalkeeper reflexes). It\'s optional, but a medal helps the player of your choice progress and lifts his morale. And there are achievements to win in the Gallery!',
+    'This is my own little corner: Clamp’s Challenges! Every week, I offer you three 30-second mini-games, one attempt each: the slalom between cones, shots on target and goalkeeper reflexes. It’s optional, but worth it: choose the player who benefits, and a bronze, silver or gold medal gives him +8%, +15% or +25% progress towards his next level, plus +3, +5 or +8 morale. Ten achievements are waiting for you in the Gallery!',
   ],
   [
     'table',
@@ -15046,7 +15126,7 @@ const TOUR = [
   [
     'car',
     'Your manager career',
-    'Each match earns you experience. At each level, you gain a skill point to invest in the tree in the Manager tab: 2 branches to choose out of 5, passive bonuses, and characters who gain in confidence.',
+    'Each match earns you experience. At each level, you gain a skill point to invest in the tree in the Manager tab: 2 branches to choose out of 5, passive bonuses, and characters who gain in confidence. Don’t forget the most important thing: the board sets you a goal each season. Its confidence rises with good results and drops with bad ones; if it falls too low and the goal is missed, you’re out (you get one last chance per game). At the end of the season, click “New season” in the League to continue the adventure.',
   ],
   [
     'gal',
@@ -15059,9 +15139,14 @@ const TOUR = [
     'And here\'s my little treat: Galactik Cards, the collectible card game! Each of your club\'s matches earns you a booster (Victory, Draw or Defeat) to open here. First choose your starter deck, then take on the AI in duels: 3 cards face down per turn, attack against defence, first to 3 goals wins. Collect the rarities, build your decks, and aim for the Legend cards: achievements, Collector… and even some feats in matches! The “Rules” button? That\'s me again, explaining everything.',
   ],
   [
+    'set',
+    'Settings',
+    'A quick detour through the Settings! You can change the language (French or English), adjust the music (volume, order or shuffle, tracks for menus or matches) and choose your notifications, such as Brenn’s match reports. When the game starts, the first track is always the anthem, “Galactik Football Anthem”!',
+  ],
+  [
     'tuto',
     'Need help?',
-    'There, you know the essentials! The Help tab contains a full tutorial, and you can restart this tour whenever you like. The game saves automatically in your browser, but export a save from time to time to keep it or pick it up on another device. Like creating things? The mod editor, on the start screen, lets you build your own teams and move them from one device to another with a simple file. Have a good match, manager!',
+    'There, you know the essentials! The Help tab contains a full tutorial, and you can restart this tour whenever you like. The game saves automatically in your browser, but export a save from time to time to keep it or pick it up on another device. Like creating things? The mod editor, on the start screen, lets you build your own teams and move them from one device to another with a simple file. Have a good match, manager! And if you play on PC, the game is also available as a Windows application, downloadable from the Releases of its GitHub repository.',
   ],
 ];
 // Étapes réellement proposées (sans le jeu de cartes s'il n'est pas activé dans la partie).

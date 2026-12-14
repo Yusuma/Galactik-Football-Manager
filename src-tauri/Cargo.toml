@@ -9,6 +9,12 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+# Mise à jour automatique : compilée seulement si la clé de signature est configurée sur GitHub.
+tauri-plugin-updater = { version = "2", optional = true }
+tauri-plugin-process = { version = "2", optional = true }
+
+[features]
+updater = ["dep:tauri-plugin-updater", "dep:tauri-plugin-process"]
 
 [profile.release]
 strip = true

@@ -22,6 +22,11 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      # Clé de signature des mises à jour automatiques (Settings > Secrets and variables > Actions).
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      TAURI_UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -50,6 +55,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tauriScript: npx --yes @tauri-apps/cli@2
+          args: ${{ steps.v.outputs.feat }}
+          includeUpdaterJson: true
           tagName: v${{ steps.v.outputs.gv }}
           releaseName: Galactik Manager ${{ steps.v.outputs.gv }}
           releaseBody: |
