@@ -86,6 +86,7 @@ if (A.hc === undefined) A.hc = 1;
 // de départ, modifier la valeur ici.
 const STD = {
   ntm: 1,
+  crm: 1,
   ntu: 1,
   ntk: 1,
   nta: 1,
@@ -197,7 +198,10 @@ const MUS = [];
 /* La liste des musiques se trouve dans le fichier music/playlist.js (à côté de la page). */
 (window.GFM_PLAYLIST || []).forEach((x) => MUS.push(x));
 // État du lecteur de musique (piste en cours, minuteur…).
-const MU = { cur: null, tm: null, g: null, el: null, nx: 0, step: 0, bars: 0, nb: null, tt: null, kicked: 0 };
+const MU = { cur: null, tm: null, g: null, el: null, nx: 0, step: 0, bars: 0, nb: null, tt: null, kicked: 0, first: 1, fz: 0 };
+// Première musique jouée à chaque lancement du jeu : toujours « Galactik Football Anthem »,
+// quels que soient l'ordre, la lecture aléatoire ou les pistes désactivées.
+const musIntro = () => MUS.find((x) => /galactik[\s-]*football[\s-]*anthem/i.test(x.t + ' ' + (x.src || '')));
 // Petites fonctions utilitaires de la musique : où jouer (menu ou match), piste visible, piste
 // autorisée, ordre choisi par le joueur.
 const musCtxN = () => {
@@ -373,6 +377,7 @@ function musPlay(tr) {
       e.play()
         .then(() => {
           if (MU.el === e) {
+            MU.first = 0;
             musToast(tr);
             musUi();
           }
@@ -404,13 +409,22 @@ function musPlay(tr) {
 function musTick() {
   if (!ST.mus || !MU.kicked) return;
   const pl = !!(MU.tm || MU.el || MU.tt);
-  if (pl && MU.cur && !musAllow(MU.cur)) musNext();
+  if (pl && MU.cur && !MU.fz && !musAllow(MU.cur)) musNext();
   else if (!pl && musEn().length) musNext();
 }
 setInterval(musTick, 500);
 // Passe à la piste suivante (aléatoire ou dans l'ordre de la liste, selon le réglage).
 function musNext() {
   if (!ST.mus) return;
+  MU.fz = 0;
+  // Au lancement : l’hymne passe en premier (forcé).
+  const it = MU.first ? musIntro() : null;
+  if (it && it.src) {
+    MU.fz = 1;
+    musPlay(it);
+    return;
+  }
+  MU.first = 0;
   const L = musEn();
   if (!L.length) {
     musStop();
@@ -1875,6 +1889,22 @@ const stSw = (k, l, d) =>
 const stSel = (k, l, o, d, num) =>
   `<label class="stl"><span><b>${l}</b>${d ? `<span class="mu">${d}</span>` : ''}</span><select onchange="setS('${k}',${num === 0 ? 'this.value' : '+this.value'})">${o.map(([v, n]) => `<option value="${v}" ${String(ST[k]) == String(v) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
 
+// Langue du jeu (français ou anglais) : choisie dans Paramètres ou sur l'écran de départ, puis la page se recharge.
+const LANG = () => (window.GFM_LANG == 'en' ? 'en' : 'fr');
+const LANGOK = () => !!window.GFM_FILES; // faux dans la version PC (un seul fichier, langue figée)
+function setLang(l) {
+  try {
+    if (S) autosave();
+  } catch (e) {}
+  try {
+    localStorage.setItem('gm_lang', l == 'en' ? 'en' : 'fr');
+  } catch (e) {}
+  location.reload();
+}
+const stLang = () =>
+  LANGOK()
+    ? `<label class="stl"><span><b>🌐 Langue · Language</b><span class="mu">Français · English</span></span><select onchange="setLang(this.value)"><option value="fr" ${LANG() == 'fr' ? 'selected' : ''}>Français</option><option value="en" ${LANG() == 'en' ? 'selected' : ''}>English</option></select></label>`
+    : '';
 // ======================================================================
 // ÉCRAN DES PARAMÈTRES
 // ======================================================================
@@ -1887,6 +1917,7 @@ function setView() {
     sec(
       '🖥️',
       'Affichage',
+      stLang() +
       stSel(
         'zoom',
         'Taille du texte',
@@ -1907,6 +1938,7 @@ function setView() {
       '✉',
       'Notifications',
       stSw('ntm', 'Nouveaux mails', 'Prévient quand un message arrive dans la boîte de réception.') +
+        stSw('crm', 'Comptes rendus de match', 'Après chaque match, l’entraîneur adjoint envoie un compte rendu par mail.') +
         stSw('ntu', 'Déblocages', 'Titres, décorations, pistes et autres récompenses.') +
         stSw('ntk', 'Compétences de manager', 'Prévient quand un point de compétence est disponible.') +
         stSw(
@@ -2489,7 +2521,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 1,
-  GV = '1.51.0.3';
+  GV = '1.51.0.7';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -4572,6 +4604,8 @@ function fin(M) {
   S.res.push([M.h, M.a, x, y]);
   (S.hist[S.md] = S.hist[S.md] || []).push([M.h, M.a, x, y]);
   stPost(M);
+  // Compte rendu du match par mail (js/cr.js).
+  if (typeof crMail == 'function') crMail(M);
 }
 // Renvoie l'équipe du joueur.
 const me = () => S.teams[S.t];
@@ -5649,6 +5683,13 @@ async function pcSrc() {
     for (const m of links) { const css = await get(m[1]); h = h.replace(m[0], () => '<style>' + css + '</style>'); }
     const scr = [...h.matchAll(/<script src="((?:js)\/[^"]+)"><\/script>/g)];
     for (const m of scr) { const code = await get(m[1]); h = h.replace(m[0], () => '<script>' + code + '</scr' + 'ipt>'); }
+    // Chargeur de langue : remplacé par les scripts de la langue en cours, intégrés dans la page.
+    const lb = h.match(/<!--GFM-S-->[\s\S]*?<!--\/GFM-S-->/);
+    if (lb && window.GFM_FILES) {
+      let all = '<script>window.GFM_LANG=' + JSON.stringify(LANG()) + ';document.documentElement.lang=window.GFM_LANG</scr' + 'ipt>';
+      for (const u of window.GFM_FILES) all += '<script>' + (await get(u)) + '</scr' + 'ipt>';
+      h = h.replace(lb[0], () => all);
+    }
     if (h.length > 200000 && h.includes('function render(')) return h;
   } catch (e) {}
   return '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
@@ -14472,6 +14513,7 @@ const HELP = {
   m_tour: 'Une visite guidée de l’interface, racontée par Clamp, étape par étape, Galerie et jeu de cartes compris.',
   m_pref: 'Affichage des joueurs, événements et difficulté par défaut des nouvelles parties.',
   m_news: 'Les dernières nouveautés du jeu.',
+  m_lang: 'Change la langue du jeu (français ou anglais). La page se recharge et ta partie est sauvegardée avant.',
   m_road: 'Les mises à jour prévues, présentées sous forme de chronologie.',
   ed_em:
     'Le symbole qui représente le club à côté de son nom (classement, calendrier, messages). Choisissez un modèle, puis changez la forme, le motif, le symbole et les couleurs.',
@@ -19514,6 +19556,7 @@ function mSig(s) {
   else if (/^Service juridique/.test(n)) r = ['Service juridique', c];
   else if (/^Service des transferts/.test(n)) r = ['Service des transferts', c];
   else if (/^Service des installations/.test(n)) r = ['Service des installations', c];
+  else if (n == 'Brenn Castellan') r = ['Brenn Castellan', 'Entraîneur adjoint · cellule vidéo · ' + c];
   else r = ['L’équipe partenariats', n];
   if (!tm && (r[1] == c || r[1].endsWith(' · ' + c))) tm = me();
   const ro = tm ? r[1].replace(' · ' + c, '').replace(c, '') : r[1];
@@ -19636,7 +19679,7 @@ function mailView() {
     MB = m ? mailSplit(m.b) : { main: '', res: [] },
     MN = m ? mailNames(MB.main, m.pl) : { h: '', L: [] },
     pane = m
-      ? `<div class="ctl" style="justify-content:space-between"><button class="mb" onclick="V.mo=-1;render()">← Retour</button><span><button onclick="mUnread(${V.mo})">✉️ Non lu</button> <button onclick="mStar(${V.mo})">${m.s ? '⭐' : '☆'}</button> ${m.x ? `<button onclick="mRestore(${V.mo})">↩ Restaurer</button> <button onclick="mPurge(${V.mo})">❌ Supprimer définitivement</button>` : `<button onclick="mDel(${V.mo})">🗑</button>`}</span></div><h3 style="margin:10px 0 6px;font-size:18px">${m.t}</h3><div class="ctl" style="gap:10px;flex-wrap:nowrap"><span class="av" style="background:${s.k}">${s.i}</span><div><b>${s.n}</b> <span class="mu">&lt;${s.e}&gt;</span><div class="mu">à ${me().name} · ${fmtDay(m.dt || 0)} · J${m.d}</div></div></div><div style="white-space:pre-line;margin:12px 0 8px;line-height:1.5">${MN.h}</div>${m.np != null ? `<button class="p" style="margin-bottom:8px" onclick="npOpen(${m.np})">Lire le journal</button>` : ''}${MB.res.map(mailRes).join('')}${MN.L.length ? `<div class="mpl"><div class="mu" style="margin-bottom:4px">${MN.L.length > 1 ? 'Joueurs cités' : 'Joueur cité'}</div><div class="pg${V.vw == 'l' ? ' l' : ''}">${MN.L.map((p, k) => pc(p, '', 'prn(' + k + ')').replace(/prof\('(?:ed|sq|mk|lo)',[^)]*\)/g, 'prn(' + k + ')')).join('')}</div></div>` : ''}${mSig(s)}${m.a ? `<div class="ctl">${m.a.map((a, j) => `<button class="p" onclick="act(${V.mo},${j})">${a[0]}</button>`).join('')}</div>` : ''}${
+      ? `<div class="ctl" style="justify-content:space-between"><button class="mb" onclick="V.mo=-1;render()">← Retour</button><span><button onclick="mUnread(${V.mo})">✉️ Non lu</button> <button onclick="mStar(${V.mo})">${m.s ? '⭐' : '☆'}</button> ${m.x ? `<button onclick="mRestore(${V.mo})">↩ Restaurer</button> <button onclick="mPurge(${V.mo})">❌ Supprimer définitivement</button>` : `<button onclick="mDel(${V.mo})">🗑</button>`}</span></div><h3 style="margin:10px 0 6px;font-size:18px">${m.t}</h3><div class="ctl" style="gap:10px;flex-wrap:nowrap"><span class="av" style="background:${s.k}">${s.i}</span><div><b>${s.n}</b> <span class="mu">&lt;${s.e}&gt;</span><div class="mu">à ${me().name} · ${fmtDay(m.dt || 0)} · J${m.d}</div></div></div><div style="white-space:pre-line;margin:12px 0 8px;line-height:1.5">${MN.h}</div>${m.np != null ? `<button class="p" style="margin-bottom:8px" onclick="npOpen(${m.np})">Lire le journal</button>` : ''}${m.cr && typeof crBox == 'function' ? crBox(m.cr) : ''}${MB.res.map(mailRes).join('')}${MN.L.length ? `<div class="mpl"><div class="mu" style="margin-bottom:4px">${MN.L.length > 1 ? 'Joueurs cités' : 'Joueur cité'}</div><div class="pg${V.vw == 'l' ? ' l' : ''}">${MN.L.map((p, k) => pc(p, '', 'prn(' + k + ')').replace(/prof\('(?:ed|sq|mk|lo)',[^)]*\)/g, 'prn(' + k + ')')).join('')}</div></div>` : ''}${mSig(s)}${m.a ? `<div class="ctl">${m.a.map((a, j) => `<button class="p" onclick="act(${V.mo},${j})">${a[0]}</button>`).join('')}</div>` : ''}${
           reps(m).length
             ? `<div class="mu" style="margin-top:10px">↩️ Répondre :</div><div class="ctl">${reps(m)
                 .map(([l, k]) => `<button onclick="reply(${V.mo},'${k}')">${l}</button>`)
@@ -19938,7 +19981,7 @@ function menuView() {
   const au = slotMeta('gmauto'),
     has = !!S;
   const nw = V.nw
-    ? `<div class="mo" onclick="V.nw=0;render()"><div class="card" style="max-width:480px;width:100%;max-height:90vh;overflow:auto" onclick="event.stopPropagation()"><b style="font-size:18px">✨ Les nouveautés</b><div class="mu" style="margin:2px 0 8px">Version ${GV}</div><ul style="line-height:1.45;margin:0 0 12px;padding-left:18px"><li><b>Galactik Cup au Genesis Stadium</b> : tous les matchs de la Galactik Cup se jouent au Genesis Stadium, sur terrain neutre : plus d’avantage pour l’équipe qui reçoit et plus de recette de billetterie. Le calendrier, l’Aperçu et les fiches adverses affichent « Genesis Stadium ».</li><li><b>But en or et tirs au but</b> : en phase finale de la Galactik Cup, un nul à la fin du temps réglementaire mène à une prolongation de 2 × 10 minutes avec but en or. Sans but, une séance de tirs au but jouable commence : visez une zone du but, arrêtez la jauge de puissance, puis choisissez le plongeon de votre gardien.</li><li><b>Défis de Clamp</b> : nouvel onglet facultatif après Entraînement : trois mini-jeux de 30 secondes par semaine (slalom, tirs cadrés, réflexes du gardien), une tentative chacun. Bronze, argent ou or : progression (+8 %, +15 % ou +25 % du prochain niveau) et moral (+3, +5 ou +8) pour le joueur choisi, et 10 succès dans la Galerie.</li><li><b>Enchères en direct</b> : quand vous faites une offre pour un joueur très convoité (niveau 78 ou plus, personnage de la série ou carte prismatique), un club rival peut surenchérir pendant 20 secondes. Une offre dans les dernières secondes relance le chrono à 4 s. Le gagnant obtient l’accord du club vendeur au prix final.</li><li><b>Agenda des événements</b> : les offres, sponsors, ouvertures du marché et éditions du journal tombent sur des jours sans match, sans remplir toutes les journées libres. Dans le calendrier, un point jaune signale un jour où un événement est prévu.</li><li><b>Arcadia News</b> : chaque semaine, une édition du journal arrive par mail (« Lire le journal ») : gros titre sur votre dernier match, joueur de la semaine, classement, rumeur et brèves.</li><li><b>Vie du vestiaire</b> : avant certains matchs, une petite scène de vestiaire vous demande de trancher (qui tire les coups francs, un joueur qui réclame du temps de jeu…). Votre choix joue sur le moral et crée des binômes ou des rivalités : chaque binôme aligné donne +2 % de force, chaque rivalité −2 % (±6 % au maximum). Tout se suit dans Équipe > Vestiaire.</li><li><b>Tifo des supporters</b> : avant un derby, un classico, une demi-finale ou une finale, composez la bannière des supporters (6 motifs, couleurs du club, slogan au choix ou personnalisé). Elle est déployée dans la tribune pendant le match et donne Moral +3 à tout l’effectif. C’est facultatif.</li><li><b>Hall of Fame</b> : nouvelle section de la Galerie. Un joueur qui prend sa retraite au club après 5 saisons, ou avec 60 buts + passes décisives, ou 2 titres individuels, devient une légende. Retirez son numéro (plus personne ne le portera) ou érigez sa statue pour 300 crédits : billetterie +3 % à domicile par statue, 3 statues au maximum.</li><li><b>Corrections de l’Aperçu</b> : en Galactik Cup, cliquer sur votre sélection ou sur l’adversaire ouvre bien sa composition ; une journée où votre équipe est exemptée est indiquée clairement, sans conférence de presse.</li></ul><button class="p" onclick="V.nw=0;render()">Fermer</button></div></div>`
+    ? `<div class="mo" onclick="V.nw=0;render()"><div class="card" style="max-width:480px;width:100%;max-height:90vh;overflow:auto" onclick="event.stopPropagation()"><b style="font-size:18px">✨ Les nouveautés</b><div class="mu" style="margin:2px 0 8px">Version ${GV}</div><ul style="line-height:1.45;margin:0 0 12px;padding-left:18px"><li><b>Comptes rendus de match</b> : après chacun de vos matchs, Brenn Castellan, l’entraîneur adjoint, vous envoie un mail : le joueur qui a brillé, sa note, votre place au classement et votre série. En pièces jointes : le score avec les buteurs, les stats du match en barres face à face, les joueurs clés en étoiles et des raccourcis vers le rapport complet et l’effectif. Désactivable dans Paramètres › Notifications.</li><li><b>Le jeu en anglais</b> : tout le jeu est traduit en anglais. Choisissez la langue dans Paramètres › Affichage ou avec le bouton 🌐 du menu principal.</li><li><b>L’hymne au lancement</b> : à chaque démarrage, la première musique est toujours « Galactik Football Anthem » de CallMeYusu, puis la lecture reprend vos réglages (ordre ou aléatoire).</li><li><b>Nouveau look des cadres</b> : les cadres, boutons et cartes ont des coins plus doux et plus modernes (sur les navigateurs compatibles). Les jauges, notes et pastilles restent bien rondes, comme les notifications.</li><li><b>Application PC</b> : Galactik Manager existe maintenant en vraie application Windows, à télécharger dans les Releases du dépôt GitHub du jeu : sa propre fenêtre, une icône dans le menu Démarrer, sans navigateur.</li><li><b>Galactik Cup au Genesis Stadium</b> : tous les matchs de la Galactik Cup se jouent au Genesis Stadium, sur terrain neutre : plus d’avantage pour l’équipe qui reçoit et plus de recette de billetterie. Le calendrier, l’Aperçu et les fiches adverses affichent « Genesis Stadium ».</li><li><b>But en or et tirs au but</b> : en phase finale de la Galactik Cup, un nul à la fin du temps réglementaire mène à une prolongation de 2 × 10 minutes avec but en or. Sans but, une séance de tirs au but jouable commence : visez une zone du but, arrêtez la jauge de puissance, puis choisissez le plongeon de votre gardien.</li><li><b>Défis de Clamp</b> : nouvel onglet facultatif après Entraînement : trois mini-jeux de 30 secondes par semaine (slalom, tirs cadrés, réflexes du gardien), une tentative chacun. Bronze, argent ou or : progression (+8 %, +15 % ou +25 % du prochain niveau) et moral (+3, +5 ou +8) pour le joueur choisi, et 10 succès dans la Galerie.</li><li><b>Enchères en direct</b> : quand vous faites une offre pour un joueur très convoité (niveau 78 ou plus, personnage de la série ou carte prismatique), un club rival peut surenchérir pendant 20 secondes. Une offre dans les dernières secondes relance le chrono à 4 s. Le gagnant obtient l’accord du club vendeur au prix final.</li><li><b>Agenda des événements</b> : les offres, sponsors, ouvertures du marché et éditions du journal tombent sur des jours sans match, sans remplir toutes les journées libres. Dans le calendrier, un point jaune signale un jour où un événement est prévu.</li><li><b>Arcadia News</b> : chaque semaine, une édition du journal arrive par mail (« Lire le journal ») : gros titre sur votre dernier match, joueur de la semaine, classement, rumeur et brèves.</li><li><b>Vie du vestiaire</b> : avant certains matchs, une petite scène de vestiaire vous demande de trancher (qui tire les coups francs, un joueur qui réclame du temps de jeu…). Votre choix joue sur le moral et crée des binômes ou des rivalités : chaque binôme aligné donne +2 % de force, chaque rivalité −2 % (±6 % au maximum). Tout se suit dans Équipe > Vestiaire.</li><li><b>Tifo des supporters</b> : avant un derby, un classico, une demi-finale ou une finale, composez la bannière des supporters (6 motifs, couleurs du club, slogan au choix ou personnalisé). Elle est déployée dans la tribune pendant le match et donne Moral +3 à tout l’effectif. C’est facultatif.</li><li><b>Hall of Fame</b> : nouvelle section de la Galerie. Un joueur qui prend sa retraite au club après 5 saisons, ou avec 60 buts + passes décisives, ou 2 titres individuels, devient une légende. Retirez son numéro (plus personne ne le portera) ou érigez sa statue pour 300 crédits : billetterie +3 % à domicile par statue, 3 statues au maximum.</li><li><b>Corrections de l’Aperçu</b> : en Galactik Cup, cliquer sur votre sélection ou sur l’adversaire ouvre bien sa composition ; une journée où votre équipe est exemptée est indiquée clairement, sans conférence de presse.</li></ul><button class="p" onclick="V.nw=0;render()">Fermer</button></div></div>`
     : '';
   const ins = V.ins
     ? `<div class="mo" onclick="V.ins=0;render()"><div class="card" style="max-width:460px;width:100%" onclick="event.stopPropagation()"><b style="font-size:18px">📥 Télécharger et installer sur PC</b><p class="mu">Deux façons de jouer hors du navigateur par défaut :</p><p><b>1. Télécharger</b> : un dossier à extraire, avec un lanceur Windows.</p><div class="ctl"><button class="p" onclick="pcDl()">⬇ Télécharger pour PC (.zip)</button>${PWA ? '<button onclick="pwaI();V.ins=0;render()">Installer maintenant</button>' : ''}</div><p class="mu">${V.pcm || 'Le dossier contient le jeu et un lanceur Windows qui l’ouvre dans sa propre fenêtre (Edge ou Chrome), sans toucher à votre navigateur par défaut.'}</p><p><b>2. Installer comme application</b> :</p><ol style="line-height:1.5;padding-left:20px"><li>Ouvrez le jeu dans <b>Chrome</b> ou <b>Edge</b>, directement depuis son lien.</li><li>Cliquez sur l’icône d’installation à droite de la barre d’adresse, ou sur le menu ⋮ puis <b>« Installer Galactik Manager »</b>.</li></ol><p class="mu">Si l’option n’apparaît pas, le navigateur ne la propose pas pour cette page. Firefox et Safari ne permettent pas cette installation sur PC.</p><button onclick="V.ins=0;V.pcm='';render()">Fermer</button></div></div>`
@@ -19965,7 +20008,7 @@ function menuView() {
       : au
         ? T('m c1', `${teamPh(au.t)}<span class="bd">▶</span>`, 'Reprendre la sauvegarde auto', `${au.t} · saison ${au.sn} · journée ${au.md + 1} · ${au.dt}`, "slotAct('l',0)", 'm_cont')
         : T('m c1 off', `${PH}<span class="bd">–</span>`, 'Continuer la carrière', 'Aucune partie en cours. Lancez une nouvelle carrière.', '', 'm_cont');
-  return `<div class="mm"><div class="mbg"></div><div class="mw gx gxa2"><div class="mh"><h1>GFM</h1><small class="gv">${GV}</small><span class="gxi">${[['V.nw=1', '✨', 'Les nouveautés', 'm_news'], ['V.rm=1', '🚀', 'Roadmap', 'm_road'], ...(PWAS() ? [] : [['V.mob=1', '📲', 'Installer sur mobile / tablette', 'm_mob']]), ['V.fb=1', '💬', 'Signaler un bug / une idée', 'm_fb'], ...(PWAS() || !PCON ? [] : [['pwaI()', '📥', 'Télécharger / installer sur PC', 'm_inst']]), ['V.stp=1', '⚙️', 'Paramètres', 'm_pref'], ['quit()', '⏻', 'Quitter', 'm_quit']].map(([f, ic, t, k]) => `<button class="gxb" onclick="${f};render()" title="${t}" aria-label="${t}">${ic}<span>${t}</span></button>`).join('')}</span></div><div class="mtg">${cont}${T('m c2', `${PH}<span class="bd">+</span>`, 'Nouvelle carrière', mkU() ? '15 clubs · 15 planètes' : '14 clubs · 14 planètes', 'menuNew()', 'm_new')}${T('m ch', '', 'Charger une partie', '5 emplacements et sauvegarde automatique', "V.sv=1;V.sn='';render()", 'm_load')}${T('n md', '', 'Éditeur de mods', 'Équipes, joueurs, Fluides, couleurs', 'V.menu=0;V.ed=1;V.et=null;render()', 'm_ed')}${T('n tu', '', 'Tutoriel', 'Effectif, tactique, Fluides, finances', 'V.hv=1;V.menu=0;render()', 'm_tuto')}${T('n v', '', 'Visite guidée', TOURL().length + ' étapes avec Clamp', 'menuTour()', 'm_tour')}${O('▶', 'Découvrir la série', 'Vidéo de @andsboy · 14 min · YouTube', "window.open('https://www.youtube.com/watch?v=3w1j_jVfzYE','_blank','noopener')", 'm_vid')}${O('⚙️', 'Paramètres', '', 'V.stp=1;render()', 'm_pref')}${O('⏻', 'Quitter', '', 'quit()', 'm_quit')}</div><div class="gxz"><div class="gxc"><span>${mkU() ? 15 : 14} clubs</span><span>${mkU() ? 15 : 14} planètes</span><span>2 compétitions</span><span>7 contre 7</span></div><div class="gxw"><b>Projet de fans non officiel</b> · gratuit et sans aucun but lucratif · non affilié aux ayants droit de « Galactik Football ».</div><div class="gxf">${legLinks()}</div></div></div>${nw}${rmb}${mob}${ins}${bye}</div>`;
+  return `<div class="mm"><div class="mbg"></div><div class="mw gx gxa2"><div class="mh"><h1>GFM</h1><small class="gv">${GV}</small><span class="gxi">${[['V.nw=1', '✨', 'Les nouveautés', 'm_news'], ['V.rm=1', '🚀', 'Roadmap', 'm_road'], ...(PWAS() ? [] : [['V.mob=1', '📲', 'Installer sur mobile / tablette', 'm_mob']]), ['V.fb=1', '💬', 'Signaler un bug / une idée', 'm_fb'], ...(PWAS() || !PCON ? [] : [['pwaI()', '📥', 'Télécharger / installer sur PC', 'm_inst']]), ['V.stp=1', '⚙️', 'Paramètres', 'm_pref'], ...(LANGOK() ? [[`setLang('${LANG() == 'en' ? 'fr' : 'en'}')`, '🌐', LANG() == 'en' ? 'Français' : 'English', 'm_lang']] : []), ['quit()', '⏻', 'Quitter', 'm_quit']].map(([f, ic, t, k]) => `<button class="gxb" onclick="${f};render()" title="${t}" aria-label="${t}">${ic}<span>${t}</span></button>`).join('')}</span></div><div class="mtg">${cont}${T('m c2', `${PH}<span class="bd">+</span>`, 'Nouvelle carrière', mkU() ? '15 clubs · 15 planètes' : '14 clubs · 14 planètes', 'menuNew()', 'm_new')}${T('m ch', '', 'Charger une partie', '5 emplacements et sauvegarde automatique', "V.sv=1;V.sn='';render()", 'm_load')}${T('n md', '', 'Éditeur de mods', 'Équipes, joueurs, Fluides, couleurs', 'V.menu=0;V.ed=1;V.et=null;render()', 'm_ed')}${T('n tu', '', 'Tutoriel', 'Effectif, tactique, Fluides, finances', 'V.hv=1;V.menu=0;render()', 'm_tuto')}${T('n v', '', 'Visite guidée', TOURL().length + ' étapes avec Clamp', 'menuTour()', 'm_tour')}${O('▶', 'Découvrir la série', 'Vidéo de @andsboy · 14 min · YouTube', "window.open('https://www.youtube.com/watch?v=3w1j_jVfzYE','_blank','noopener')", 'm_vid')}${O('⚙️', 'Paramètres', '', 'V.stp=1;render()', 'm_pref')}${O('⏻', 'Quitter', '', 'quit()', 'm_quit')}</div><div class="gxz"><div class="gxc"><span>${mkU() ? 15 : 14} clubs</span><span>${mkU() ? 15 : 14} planètes</span><span>2 compétitions</span><span>7 contre 7</span></div><div class="gxw"><b>Projet de fans non officiel</b> · gratuit et sans aucun but lucratif · non affilié aux ayants droit de « Galactik Football ».</div><div class="gxf">${legLinks()}</div></div></div>${nw}${rmb}${mob}${ins}${bye}</div>`;
 }
 // Bouton « Quitter » : sauvegarde automatique puis message d'au revoir.
 function quit() {
