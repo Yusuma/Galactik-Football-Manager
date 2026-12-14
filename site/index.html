@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Galactik Manager · jeu de gestion de football galactique</title>
+<meta name="claude:search" content="Site de présentation d’une page pour le jeu de gestion Galactik Manager. Grande illustration d’équipes de football spatial, boutons pour jouer dans le navigateur ou télécharger la version PC Windows, captures du jeu et liste des fonctionnalités. Landing page de jeu vidéo.">
+<meta name="description" content="Galactik Manager : dirigez un club de la Ligue Galactique. Jouez gratuitement dans votre navigateur ou téléchargez la version PC.">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#080a1c;        /* espace profond */
+  --night:#121538;      /* fond des blocs */
+  --fluide:#8d77ff;     /* violet Fluide, couleur du jeu */
+  --comet:#5ee0ff;      /* cyan comète */
+  --star:#f1efff;       /* texte */
+  --dim:#a9a6cc;        /* texte secondaire */
+  --gold:#ffd23f;       /* trophées */
+  --play:"Russo One",system-ui,sans-serif;
+  --body:"Montserrat",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:var(--star);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+a{color:var(--comet)}
+:focus-visible{outline:3px solid var(--comet);outline-offset:3px;border-radius:6px}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+
+/* ---------- Bouton ---------- */
+.btn{display:inline-flex;flex-direction:column;justify-content:center;gap:2px;min-height:64px;padding:12px 26px;border-radius:16px;text-decoration:none;font:600 18px/1.2 var(--body);color:var(--star);border:2px solid rgba(241,239,255,.35);background:rgba(8,10,28,.55);backdrop-filter:blur(6px);transition:transform .15s,border-color .15s,background .15s}
+.btn small{font-weight:500;font-size:13px;color:var(--dim)}
+.btn:hover{transform:translateY(-2px);border-color:var(--star)}
+.btn.p{background:var(--fluide);border-color:var(--fluide);color:#fff;box-shadow:0 10px 40px -10px rgba(141,119,255,.9)}
+.btn.p small{color:#e8e3ff}
+.btn.p:hover{background:#9d8aff}
+.btns{display:flex;flex-wrap:wrap;gap:14px}
+
+/* ---------- Héros ---------- */
+.hero{position:relative;min-height:100svh;display:grid;align-items:end;overflow:hidden;isolation:isolate}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 30%;z-index:-2}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,10,28,.92) 0%,rgba(8,10,28,.7) 38%,rgba(8,10,28,.1) 70%),linear-gradient(0deg,var(--ink) 0%,rgba(8,10,28,0) 35%)}
+.hero .wrap{padding:120px 0 72px}
+.logo{display:flex;align-items:center;gap:10px;position:absolute;top:24px;left:max(20px,calc((100% - 1120px)/2));font:15px var(--play);color:var(--star);text-decoration:none}
+.logo img{width:40px;height:40px;border-radius:10px}
+h1{font:clamp(54px,10vw,128px)/.88 var(--play);margin:0 0 22px;letter-spacing:-.01em;max-width:9ch;padding-bottom:.1em;
+  background:linear-gradient(100deg,var(--star) 0 40%,#fff 45%,var(--comet) 50%,var(--star) 56% 100%);background-size:300% 100%;background-position:100% 0;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:sweep 2.4s .4s cubic-bezier(.3,.6,.2,1) both;filter:drop-shadow(0 0 28px rgba(141,119,255,.45))}
+@keyframes sweep{from{background-position:100% 0}to{background-position:0 0}}
+.lead{font-size:clamp(18px,2.2vw,22px);max-width:34ch;margin:0 0 34px;color:#e2dfff}
+.hero .note{margin:18px 0 0;font-size:14px;color:var(--dim)}
+
+/* ---------- Sections ---------- */
+section{padding:96px 0}
+h2{font:clamp(32px,4.4vw,50px)/1.05 var(--play);margin:0 0 20px}
+.intro{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
+.intro p{color:#d9d6f5;max-width:60ch;margin:0 0 16px}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:28px 0 0;padding:0;list-style:none}
+.facts li{font-size:15px;color:var(--dim)}
+.facts b{display:block;font:34px/1 var(--play);color:var(--star)}
+.intro figure{margin:0;border-radius:20px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(94,224,255,.35)}
+
+/* Captures : une grande, deux petites */
+.shots{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:auto auto;gap:18px}
+.shots figure{margin:0;background:var(--night);border-radius:18px;overflow:hidden;border:1px solid rgba(141,119,255,.25)}
+.shots figure:first-child{grid-row:span 2}
+.shots img{width:100%;height:auto}
+.shots figure:first-child img{height:100%;object-fit:cover;object-position:left top}
+.shots figcaption{padding:12px 16px;font-size:14px;color:var(--dim)}
+.shots figcaption b{color:var(--star);font-weight:600}
+
+/* Fonctionnalités : liste à filet violet */
+.feat{display:grid;grid-template-columns:repeat(2,1fr);gap:34px 56px;margin:40px 0 0;padding:0;list-style:none}
+.feat li{border-left:3px solid var(--fluide);padding:2px 0 2px 20px}
+.feat h3{font:22px/1.2 var(--play);margin:0 0 6px}
+.feat p{margin:0;color:#cfcbef;font-size:16px}
+
+/* Plateformes */
+.plat{background:radial-gradient(120% 140% at 85% 0%,#2b1f6e 0%,var(--night) 55%);border-radius:28px;padding:56px;display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center}
+.plat p{margin:0;color:#d9d6f5;max-width:52ch}
+.plat ul{margin:16px 0 0;padding-left:20px;color:#cfcbef}
+.plat .btns{flex-direction:column}
+
+footer{padding:40px 0 56px;color:var(--dim);font-size:14px;border-top:1px solid rgba(169,166,204,.18)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}
+footer p{margin:0;max-width:70ch}
+
+@media (max-width:860px){
+  .intro,.plat{grid-template-columns:1fr}
+  .shots{grid-template-columns:1fr}
+  .shots figure:first-child{grid-row:auto}
+  .feat{grid-template-columns:1fr}
+  .plat{padding:32px 24px}
+  .hero::after{background:linear-gradient(0deg,var(--ink) 8%,rgba(8,10,28,.75) 55%,rgba(8,10,28,.3) 100%)}
+  .btn{width:100%}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}h1{background-position:0 0}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <img src="img/key-art.jpg" alt="Les personnages de Galactik Manager devant un vaisseau-stade dans l’espace" fetchpriority="high">
+  <a class="logo" href="#top" aria-label="Galactik Manager"><img src="img/icon.png" alt="">Galactik Manager</a>
+  <div class="wrap" id="top">
+    <h1>Galactik Manager</h1>
+    <p class="lead">Prenez les commandes d’un club de la Ligue Galactique : recrutez, réglez la tactique, maîtrisez les Fluides et menez votre équipe jusqu’au titre.</p>
+    <div class="btns">
+      <a class="btn p" href="https://yusuma.github.io/Galactik-Football-Manager/jeu.html">Jouer dans le navigateur<small>Gratuit, sans installation</small></a>
+      <a class="btn dl" href="https://github.com/Yusuma/Galactik-Football-Manager/releases/latest">Télécharger pour PC<small class="dlv">Application Windows</small></a>
+    </div>
+    <p class="note">Fonctionne aussi sur tablette et sur mobile. Disponible en français et en anglais.</p>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="wrap intro">
+      <div>
+        <h2>Le football, version galactique</h2>
+        <p>Galactik Manager est un jeu de gestion inspiré de la série <i>Galactik Football</i>. Vous choisissez un club parmi quatorze planètes, puis vous gérez tout : l’effectif, l’entraînement, les transferts, les finances et le stade.</p>
+        <p>Chaque match se joue à 7 contre 7 et se suit en direct. Chaque équipe possède son propre Fluide, un pouvoir qui peut renverser une rencontre au bon moment.</p>
+        <ul class="facts">
+          <li><b>14</b>clubs</li>
+          <li><b>14</b>planètes</li>
+          <li><b>7 contre 7</b>sur le terrain</li>
+          <li><b>2</b>compétitions</li>
+        </ul>
+      </div>
+      <figure><img src="img/vaisseau.jpg" alt="Un vaisseau-stade en orbite au-dessus d’une planète" loading="lazy"></figure>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="wrap">
+      <h2>Aperçu du jeu</h2>
+      <div class="shots">
+        <figure><img src="img/apercu.jpg" alt="Écran d’aperçu : boîte de réception, prochain match, classement et finances" loading="lazy"><figcaption><b>L’Aperçu</b> : courrier du club, prochain match, classement, manager et installations, tout sur un seul écran.</figcaption></figure>
+        <figure><img src="img/tactique.jpg" alt="Écran de tactique avec le terrain et les cartes des joueurs" loading="lazy"><figcaption><b>La tactique</b> : sept formations, placement joueur par joueur, consignes et rôles.</figcaption></figure>
+        <figure><img src="img/menu.jpg" alt="Menu principal du jeu" loading="lazy"><figcaption><b>Le menu principal</b> : carrière, sauvegardes, tutoriel, visite guidée et éditeur de mods.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="wrap">
+      <h2>Ce qui vous attend</h2>
+      <ul class="feat">
+        <li><h3>Une vraie carrière de manager</h3><p>Un objectif fixé par le conseil chaque saison, sa confiance à garder, de l’expérience et un arbre de compétences pour votre manager.</p></li>
+        <li><h3>Des matchs en direct</h3><p>Suivez la rencontre en plein écran, changez la mentalité, l’usage du Fluide et faites vos remplacements au bon moment.</p></li>
+        <li><h3>La Galactik Cup</h3><p>Phase de poules puis élimination directe au Genesis Stadium, avec but en or et séance de tirs au but que vous jouez vous-même.</p></li>
+        <li><h3>Mercato et enchères</h3><p>Négociez transferts, prêts et contrats. Sur les joueurs les plus convoités, un club rival peut surenchérir en direct.</p></li>
+        <li><h3>Galactik Cartes</h3><p>Un jeu de cartes à collectionner intégré : un booster après chaque match, des decks à construire et des duels contre l’IA.</p></li>
+        <li><h3>Les Défis de Clamp</h3><p>Trois mini-jeux par semaine (slalom, tirs cadrés, réflexes du gardien) pour faire progresser vos joueurs.</p></li>
+        <li><h3>La vie du club</h3><p>Le journal Arcadia News chaque semaine, les décisions de vestiaire, le tifo des supporters et le Hall of Fame de vos légendes.</p></li>
+        <li><h3>Vos propres équipes</h3><p>L’éditeur de mods crée des clubs complets (couleurs, Fluide, joueurs) à utiliser dans une nouvelle carrière.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="wrap plat">
+      <div>
+        <h2>Jouez où vous voulez</h2>
+        <p>Le jeu est gratuit et se lance en un clic. Votre progression est sauvegardée automatiquement.</p>
+        <ul>
+          <li><b>Navigateur</b> : sur ordinateur, tablette ou mobile, sans rien installer.</li>
+          <li><b>Mobile et tablette</b> : ajoutez le jeu à l’écran d’accueil depuis le menu principal pour jouer en plein écran.</li>
+          <li><b>PC Windows</b> : une application avec sa propre fenêtre et une icône dans le menu Démarrer.</li>
+        </ul>
+      </div>
+      <div class="btns">
+        <a class="btn p" href="https://yusuma.github.io/Galactik-Football-Manager/jeu.html">Jouer dans le navigateur<small>Gratuit, sans installation</small></a>
+        <a class="btn dl" href="https://github.com/Yusuma/Galactik-Football-Manager/releases/latest">Télécharger pour PC<small class="dlv">Application Windows</small></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Projet de fans non officiel, gratuit et sans aucun but lucratif, non affilié aux ayants droit de « Galactik Football ». Musiques originales de CallMeYusu.</p>
+    <p><a href="https://github.com/Yusuma/Galactik-Football-Manager">Code source sur GitHub</a></p>
+  </div>
+</footer>
+
+<script>
+// Bouton « Télécharger pour PC » : pointe directement vers l’installateur de la dernière version.
+// Sans réponse de GitHub, le bouton garde le lien vers la page des téléchargements.
+fetch('https://api.github.com/repos/Yusuma/Galactik-Football-Manager/releases/latest')
+  .then(function (r) { return r.ok ? r.json() : null; })
+  .then(function (j) {
+    if (!j) return;
+    var a = (j.assets || []).find(function (x) { return /setup\.exe$/i.test(x.name); });
+    if (!a) return;
+    var mo = Math.round(a.size / 1048576), v = String(j.tag_name || '').replace(/^v/, '');
+    document.querySelectorAll('a.dl').forEach(function (b) {
+      b.href = a.browser_download_url;
+      b.querySelector('.dlv').textContent = 'Windows · version ' + v + ' · ' + mo + ' Mo';
+    });
+  })
+  .catch(function () {});
+</script>
+</body>
+</html>

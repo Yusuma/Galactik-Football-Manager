@@ -3,11 +3,11 @@
 Jeu de gestion **7 contre 7** inspiré de *Galactik Football*. Dirigez un club de la Galactik League, la sélection d’une planète dans la Galactik Cup, ou les deux.
 
 > **Projet de fan, gratuit et sans but lucratif.** Non affilié aux ayants droit de la série.
-> Version actuelle : **1.51.1.0 (bêta)**
+> Version actuelle : **1.51.1.1 (bêta)**
 
 > **Avertissement** : Galactik Manager est un **projet de fans non officiel**, entièrement **gratuit et sans aucun but lucratif**. Il n’est ni affilié, ni approuvé, ni sponsorisé par les ayants droit de « Galactik Football », dont les noms, personnages et univers restent la propriété de leurs titulaires. Pour toute demande de modification ou de retrait, contactez l’auteur.
 
-Le jeu tient dans **une seule page web** (`index.html`) : aucune installation, aucun serveur, aucun compte, aucune publicité.
+Le jeu tient dans **une seule page web** (`jeu.html`) : aucune installation, aucun serveur, aucun compte, aucune publicité.
 
 ## Jouer
 
@@ -58,7 +58,7 @@ Consultable dans le jeu (bouton Roadmap) : logos personnalisés pour toutes les 
 
 ## Hébergement (pour le mainteneur)
 
-Fichiers du dépôt : `index.html` (page), `css/` (apparence), `js/` (le jeu), `img/`, `music/`, `mods/` (équipes supplémentaires, voir mods/LISEZ-MOI.txt), `version.json`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`, `.nojekyll`.
+Fichiers du dépôt : `index.html` (redirige vers le site de présentation), `site/` (site de présentation : https://yusuma.github.io/Galactik-Football-Manager/), `jeu.html` (le jeu), `css/` (apparence), `js/` (le jeu), `img/`, `music/`, `mods/` (équipes supplémentaires, voir mods/LISEZ-MOI.txt), `version.json`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`, `.nojekyll`.
 1. *Settings → Pages* → source : branche `main`, dossier `/ (root)`.
 2. Pour mettre à jour : remplacer les fichiers modifiés (en gardant les dossiers) et valider (*commit*). Le dossier `music/` est géré à part.
 3. Après une mise à jour, un rechargement forcé (Ctrl+F5) peut être nécessaire pour voir la nouvelle version.
@@ -82,4 +82,4 @@ Le jeu est découpé en fichiers indépendants, **commentés en français** :
 - `js/app.js` : toute la logique. Un en-tête en haut explique la structure ; des grands titres (lignes de `=`) séparent les parties ; chaque fonction a un commentaire. Cherche avec Ctrl+F : `PAL` (couleurs des équipes), `HELP` (bulles « ? »), `RMP` (roadmap), `price` (prix des joueurs), `MER` (boutique), `TH` (décors de match).
 - `css/style.css` : l'apparence. `css/donnees.css` et `js/images.js` contiennent des images intégrées : ne pas les modifier à la main.
 - `music/playlist.js` : la liste des musiques.
-- Après une modification, mets à jour le numéro de version (`GV` dans `js/app.js`, les `?v=` dans `index.html`, `version.json`) pour que les navigateurs rechargent les fichiers.
+- Après une modification, mets à jour le numéro de version (`GV` dans `js/app.js`, les `?v=` dans `jeu.html`, `version.json`) pour que les navigateurs rechargent les fichiers.

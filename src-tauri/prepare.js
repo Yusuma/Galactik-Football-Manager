@@ -6,13 +6,15 @@
 //    (secrets TAURI_SIGNING_PRIVATE_KEY et TAURI_UPDATER_PUBKEY du dépôt).
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), dist = path.join(root, 'dist');
-const KEEP = ['index.html', 'version.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'css', 'js', 'img', 'mods', 'music'];
+const KEEP = ['jeu.html', 'version.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'css', 'js', 'img', 'mods', 'music'];
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist);
 for (const f of KEEP) {
   const s = path.join(root, f);
   if (fs.existsSync(s)) fs.cpSync(s, path.join(dist, f), { recursive: true });
 }
+// Dans l'application, la page du jeu (jeu.html) devient la page d'accueil.
+fs.renameSync(path.join(dist, 'jeu.html'), path.join(dist, 'index.html'));
 const gv = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8')).version;
 const p = gv.split('.').map(Number);
 const sv = `${p[0] || 0}.${p[1] || 0}.${(p[2] || 0) * 1000 + (p[3] || 0)}`;
