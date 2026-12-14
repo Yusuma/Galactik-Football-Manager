@@ -1,0 +1,61 @@
+# Compile l'application PC (Windows) avec Tauri et la publie dans les Releases du dépôt.
+# Se lance tout seul quand version.json change (donc à chaque patch),
+# ou à la main : onglet Actions > Application PC > Run workflow.
+name: Application PC
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'version.json'
+      - 'src-tauri/**'
+      - '.github/workflows/application-pc.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: application-pc
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Préparer le jeu
+        id: v
+        shell: bash
+        run: node src-tauri/prepare.js >> "$GITHUB_OUTPUT"
+
+      - name: Créer les icônes
+        shell: bash
+        run: npx --yes @tauri-apps/cli@2 icon src-tauri/app-icon.png
+
+      - name: Compiler et publier
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tauriScript: npx --yes @tauri-apps/cli@2
+          tagName: v${{ steps.v.outputs.gv }}
+          releaseName: Galactik Manager ${{ steps.v.outputs.gv }}
+          releaseBody: |
+            Application PC de Galactik Manager, version ${{ steps.v.outputs.gv }}.
+            Téléchargez le fichier « …_x64-setup.exe » ci-dessous, puis lancez-le.
+            Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur » :
+            cliquez sur « Informations complémentaires », puis « Exécuter quand même ».
+          releaseDraft: false
+          prerelease: false
