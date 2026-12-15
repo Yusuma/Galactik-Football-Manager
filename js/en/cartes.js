@@ -16,6 +16,10 @@ function tcgOn() {
 }
 // Les 14 clubs de base de la carrière (en Galactik Cup, ils sont dans la seconde compétition).
 function tcgClubs() {
+  return tcgPairs().map((x) => x[1]);
+}
+// Paires [équipe historique du jeu de cartes, club de Ligue qui la représente].
+function tcgPairs() {
   const all = [...(S.teams || []), ...((S.alt && S.alt.teams) || [])].filter((t) => !t.nat),
     used = new Set();
   // Ligue à divisions : chaque équipe historique est représentée par le meilleur club de Ligue de sa
@@ -27,19 +31,21 @@ function tcgClubs() {
         .filter((x) => !used.has(x) && planet(x.name) == planet(n) && x.name != 'Tigres Rouges')
         .sort((a, b) => (a.dv || 6) - (b.dv || 6))[0];
     if (t) used.add(t);
-    return t;
+    return t ? [n, t] : null;
   }).filter(Boolean);
 }
 // Photo de liste des cartes : figée au moment de l'activation, pour que les cartes ne changent pas pendant la carrière.
 // [nom, poste, club, planète d'origine, note, 'c' chromatique / 'p' prismatique, club d'origine, visage, planche]
 function tcgRoster() {
   const rows = [];
-  tcgClubs().forEach((t) =>
+  // Les cartes gardent le nom de l'équipe historique (Snow Kids, Shadows…) : decks de départ, effets
+  // des gardiens et couleurs du jeu de cartes en dépendent.
+  tcgPairs().forEach(([n, t]) =>
     t.sq.forEach((p) => {
       try {
         phUrl(p);
       } catch (e) {}
-      rows.push([p.n, p.p, t.name, planet(p.og || t.name), p.o, p.c ? 'c' : p.pr ? 'p' : '', p.og || t.name, p.fk == null ? null : p.fk, p.fp || null]);
+      rows.push([p.n, p.p, n, planet(p.og || t.name), p.o, p.c ? 'c' : p.pr ? 'p' : '', p.og == t.name || !p.og ? n : p.og, p.fk == null ? null : p.fk, p.fp || null]);
     }),
   );
   return rows;
@@ -53,6 +59,17 @@ function tcgSt() {
   t.coll = t.coll || {};
   t.decks = t.decks || [];
   if (!t.roster || !t.roster.length) t.roster = tcgRoster();
+  // Correctif 1.51.2.3 : les listes figées avec les noms des clubs de Ligue reprennent le nom de
+  // l'équipe historique (sinon le deck de départ ne proposait que les Tigres Rouges).
+  if (!t.rfix) {
+    const M = {};
+    tcgPairs().forEach(([n, c]) => (M[c.name] = n));
+    t.roster.forEach((r) => {
+      if (M[r[2]]) r[2] = M[r[2]];
+      if (M[r[6]]) r[6] = M[r[6]];
+    });
+    t.rfix = 1;
+  }
   return t;
 }
 // Nombre de boosters à ouvrir (pastille de l'onglet).
@@ -155,7 +172,8 @@ window.TCGH = {
   // Logo d'un club (écusson du jeu, ou écusson créé dans l'éditeur)
   logo: (tm) => {
     try {
-      const t = [...(S.teams || []), ...((S.alt && S.alt.teams) || [])].find((x) => x.name == tm);
+      const pr = tcgPairs().find((x) => x[0] == tm),
+        t = pr ? pr[1] : [...(S.teams || []), ...((S.alt && S.alt.teams) || [])].find((x) => x.name == tm);
       const em = (t && t.em) || ((typeof T != 'undefined' && T.find((x) => x[0] == tm)) || [])[2] || '';
       const m = /⟦([a-z]{2})⟧/.exec(em);
       if (m) return lgU(m[1]);
@@ -171,6 +189,7 @@ window.TCGH = {
       // Prix contrôlé : un nombre positif, entre 1 et 100 000 (jamais négatif pour créer de l'argent).
       if (!S || !Number.isFinite(price) || price < 1 || price > 1e5 || S.cash < price) return false;
       tx('Galactik Cards', -price);
+      if (typeof uxOk == 'function') uxOk('booster', true);
       ntf({ i: 'cards', l: 'Galactik Cards', t: what + ' bought', s: '−' + money(price) + ' · club budget', tp: 'u', d: 4200 });
       save();
       // Met à jour le budget affiché en haut de l'écran.
@@ -238,7 +257,10 @@ function tcgFrame() {
   TCGF.title = 'Galactik Cards';
   TCGF.style.display = 'none';
   document.body.appendChild(TCGF);
-  if (window.TCG_PAGE) TCGF.srcdoc = TCG_PAGE;
+  // Galactik Cartes est chargé à la demande (js/ux.js) : la page arrive dès que son fichier est prêt.
+  const f = TCGF;
+  if (window.TCG_PAGE) f.srcdoc = TCG_PAGE;
+  else if (typeof uxLoad == 'function') uxLoad('tcg', () => window.TCG_PAGE && TCGF === f && (f.srcdoc = TCG_PAGE));
   else TCGF.src = 'cartes.html';
   return TCGF;
 }

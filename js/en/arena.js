@@ -74,7 +74,9 @@ function arFrame() {
   ARF.style.display = 'none';
   ARF.setAttribute('allow', 'gamepad *; autoplay *');
   document.body.appendChild(ARF);
-  if (window.AR_PAGE) ARF.srcdoc = AR_PAGE;
+  const f = ARF;
+  if (window.AR_PAGE) f.srcdoc = AR_PAGE;
+  else if (typeof uxLoad == 'function') uxLoad('ar', () => window.AR_PAGE && ARF === f && (f.srcdoc = AR_PAGE));
   else ARF.src = 'arena.html';
   return ARF;
 }
