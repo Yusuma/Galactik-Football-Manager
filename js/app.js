@@ -92,6 +92,7 @@ const STD = {
   sm: 1,
   sn: 1,
   kb: 1,
+  uxa: 1, // animations de l'interface (js/ux.js)
   hpb: 1,
   sbm: 0, // menu latéral : 0 = classique, 1 = tiroir réduit (icônes seulement)
   as: 1,
@@ -2055,6 +2056,7 @@ function setView() {
     sec(
       '🎮',
       'Contrôles',
+      stSw('uxa', 'Animations de l’interface', 'Retour visible quand une action réussit, budget qui défile, transitions, rebond en bas de page. Désactivé : l’écran change sans animation.') +
       stSw(
         'kb',
         'Raccourcis clavier',
@@ -2578,7 +2580,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.2.3';
+  GV = '1.51.2.4';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -14717,10 +14719,10 @@ const HELP = {
     'Sauvegarde automatiquement la partie en cours puis affiche un message d’au revoir (vous pouvez ensuite fermer l’onglet).',
   mbox: 'Messagerie du club. Chaque message vient d’une entité avec son adresse (conseil, service médical, presse, clubs, sponsors…). Dossiers : tous, non lus, suivis (⭐) et « à traiter » (messages qui attendent une réponse). Utilisez la recherche et les flèches pour parcourir.',
   orig: 'Fluide (Fl) = puissance du pouvoir spécial du joueur, liée à sa planète d’origine. Endurance = capacité physique à encaisser les matchs (attribut). Énergie = fraîcheur du moment (barre). Compatibilité = à quel point un joueur s’accorde à un Fluide : 100 % pour celui de son origine (et pour tous les Fluides si le joueur vient de Paradisia, qui a le multifluide ; les Pirates n’ont aucun Fluide), moins pour les autres, et d’autant plus difficile que l’équipe est forte. En changeant d’équipe, il peut rejeter le nouveau Fluide : léger malaise (🤢) quelques matchs si la compatibilité est d’au moins 30 %. En dessous de 30 %, le rejet devient sévère et progressif : le joueur peut être incapable de jouer plusieurs matchs, jusqu’à une saison entière vers 5 %.',
-  chc: 'Le budget du club, en millions (M) et en milliers (k). Gagné à chaque match (droits TV, billetterie, primes, sponsors, boutique, selon la division), dépensé en salaires, transferts, staff et travaux. Détail dans Finances.',
+  chc: 'Le budget du club, en millions (M) et en milliers (k). Gagné à chaque match (droits TV, billetterie, primes, sponsors, boutique, selon la division), dépensé en salaires, transferts, staff et travaux. Détail dans Finances. Quand il change, le montant gagné ou dépensé s’affiche juste en dessous.',
   chf: 'Confiance du conseil d’administration (0 à 100 %). Elle monte avec les victoires et les objectifs réussis, baisse avec les défaites et les objectifs manqués. Très basse, elle mène au licenciement. Détail dans Manager.',
   chd: 'Date du jeu. Les matchs ont lieu environ une fois par semaine : entre deux, « Continuer » fait passer un jour par clic.',
-  go: 'Fait avancer le jeu jusqu’au prochain événement : le jour du match il devient « Jouer le match », sinon il avance les jours et s’arrête si une offre arrive.',
+  go: 'Fait avancer le jeu jusqu’au prochain événement : le jour du match il devient « Jouer le match », sinon il avance les jours et s’arrête si une offre arrive. Sur tablette et mobile, il est en bas de l’écran.',
   w_mail: 'Vos 6 derniers messages. Touchez-en un pour le lire dans la boîte de réception.',
   w_club: 'Le prochain match du championnat avec sa date, ou votre joueur le plus fort.',
   w_table: 'Extrait du classement autour de votre club. Le bouton › ouvre le classement complet et la Coupe.',
@@ -14938,7 +14940,7 @@ const TU = [
   ],
   [
     'Jouer une journée',
-    'Dans Club, cliquez sur « Jouer la journée ». Les autres rencontres sont simulées, et votre match se lance en direct dans l’onglet Match. Appuyez sur « Coup d’envoi ». Le match dure environ 2 à 3 minutes et s’arrête à la mi-temps pour vous laisser changer de tactique ou de joueurs ; vous pouvez aussi le mettre en pause à tout moment.',
+    'Dans Club, cliquez sur « Jouer la journée ». Les autres rencontres sont simulées, et votre match se lance en direct dans l’onglet Match. Appuyez sur « Coup d’envoi ». Le match dure environ 2 à 3 minutes et s’arrête à la mi-temps pour vous laisser changer de tactique ou de joueurs ; vous pouvez aussi le mettre en pause à tout moment. Sur tablette et mobile, le bouton principal (« Continuer », « Jouer le match ») est un gros bouton en bas de l’écran, sous le pouce.',
   ],
   [
     'L’effectif et les joueurs',
@@ -15034,7 +15036,7 @@ const TU = [
   ],
   [
     'Sauvegardes',
-    'Le bouton « Sauvegardes » (onglet Club ou écran de départ) ouvre 5 emplacements manuels et une sauvegarde automatique, mise à jour après chaque match. Sauvegarder sur un emplacement déjà utilisé demande confirmation. Les sauvegardes restent dans ce navigateur ; exportez-les pour jouer sur un autre appareil. Une sauvegarde qui contient une équipe de mod ne se recharge que si cette équipe est toujours disponible (équipe créée dans l’éditeur ou fichier du dossier « mods »).',
+    'Le bouton « Sauvegardes » (onglet Club ou écran de départ) ouvre 5 emplacements manuels et une sauvegarde automatique, mise à jour après chaque match. Sauvegarder sur un emplacement déjà utilisé demande confirmation. Les sauvegardes restent dans ce navigateur ; exportez-les pour jouer sur un autre appareil. Une sauvegarde qui contient une équipe de mod ne se recharge que si cette équipe est toujours disponible (équipe créée dans l’éditeur ou fichier du dossier « mods »). Par sécurité, une sauvegarde importée depuis un fichier (.json, 8 Mo au plus) est vérifiée : tout contenu suspect est retiré et le jeu vous le signale. Les sauvegardes créées avant la Ligue à divisions ne sont plus compatibles.',
   ],
   [
     'Gestion et finances',
@@ -15054,7 +15056,7 @@ const TU = [
   ],
   [
     'Accessibilité et confort',
-    'Dans le menu de gauche, « Texte » agrandit toute l’interface de 15 % et « Contraste » rend les textes secondaires et les bordures plus visibles (activé par défaut). Vos choix sont retenus dans ce navigateur. Les informations importantes ne reposent jamais sur la couleur seule : chaque poste a son sigle, chaque jauge a sa valeur chiffrée au survol et un état faible est signalé en rouge ET dans l’infobulle. Les « ? » sont plus faciles à toucher sur mobile, et le clavier (Tab, Entrée) fonctionne avec un contour de focus visible.',
+    'Dans le menu de gauche, « Texte » agrandit toute l’interface de 15 % et « Contraste » rend les textes secondaires et les bordures plus visibles (activé par défaut). Vos choix sont retenus dans ce navigateur. Les informations importantes ne reposent jamais sur la couleur seule : chaque poste a son sigle, chaque jauge a sa valeur chiffrée au survol et un état faible est signalé en rouge ET dans l’infobulle. Les « ? » sont plus faciles à toucher sur mobile, et le clavier (Tab, Entrée) fonctionne avec un contour de focus visible. Le jeu montre chaque action réussie (un ✓ sur le bouton touché, le budget qui défile avec le montant gagné ou dépensé) et anime ce qui change au lieu de le remplacer d’un coup. Le réglage « Animations de l’interface » (Paramètres, Contrôles) ou l’option « réduire les animations » de votre appareil les désactive.',
   ],
   [
     'Langue et musique',
@@ -15171,7 +15173,7 @@ const TOUR = [
   [
     'ov',
     'Lancer un match',
-    'Le bouton « Continuer », en haut, fait avancer le calendrier ; quand un match est prévu, il devient « Jouer le match ». L’Aperçu précise si tu joues à domicile ou à l’extérieur. Avant le coup d’envoi, la journaliste Callie Mystic, d’Arcadia News, peut te réserver une conférence de presse : tes réponses influencent le moral et la confiance du conseil. Les autres matchs de la journée sont simulés en même temps.',
+    'Le bouton « Continuer », en haut, fait avancer le calendrier ; quand un match est prévu, il devient « Jouer le match ». L’Aperçu précise si tu joues à domicile ou à l’extérieur. Avant le coup d’envoi, la journaliste Callie Mystic, d’Arcadia News, peut te réserver une conférence de presse : tes réponses influencent le moral et la confiance du conseil. Les autres matchs de la journée sont simulés en même temps. Sur tablette, ce bouton est le gros bouton en bas à droite de l’écran.',
   ],
   [
     'ov',
@@ -20222,7 +20224,7 @@ function menuView() {
     au = au0 && (au0.dv || 0) >= 2 ? au0 : null,
     has = !!S;
   const nw = V.nw
-    ? `<div class="mo" onclick="V.nw=0;render()"><div class="card" style="max-width:480px;width:100%;max-height:90vh;overflow:auto" onclick="event.stopPropagation()"><b style="font-size:18px">✨ Les nouveautés</b><div class="mu" style="margin:2px 0 8px">Version ${GV}</div><div style="border:1px solid #e0457b;background:#e0457b1a;border-radius:10px;padding:8px 10px;margin:0 0 10px;line-height:1.4"><b>⚠ Anciennes sauvegardes</b><br>Les parties créées avant la Ligue à divisions ne sont plus compatibles avec cette version du jeu. Lancez une nouvelle carrière pour profiter des nouveautés.</div><ul style="line-height:1.45;margin:0 0 12px;padding-left:18px"><li><b>Ligue à divisions</b> : 60 clubs en 6 divisions, de la Ligue Académie à la Supernova League.</li><li><b>Montées et descentes</b> : les 3 premiers montent s’ils ont la licence (stade et budget), les 3 derniers descendent.</li><li><b>Quota d’étrangers</b> : de 1 à 6 joueurs d’autres planètes selon la division ; les autres vont en réserve.</li><li><b>Sélections nationales</b> : les Snow Kids, Lightnings, Xenons… jouent désormais la Galactik Cup.</li><li><b>Économie en millions</b> : revenus selon la division, stade jusqu’au niveau 8 ; budget négatif en fin de saison = partie perdue.</li><li><b>Nouveaux boosters</b> : The Myths à acheter, The Legends en fin de saison, et des noms pour tous les boosters.</li><li><b>Application PC</b> : mise à jour automatique au lancement.</li><li><b>Site du jeu</b> : une page de présentation avec les boutons Jouer et Télécharger.</li><li><b>Comptes rendus de match</b> : un mail de l’entraîneur adjoint après chaque match.</li><li><b>Le jeu en anglais</b> : choisissez la langue dans Paramètres ou avec le bouton 🌐.</li></ul><button class="p" onclick="V.nw=0;render()">Fermer</button></div></div>`
+    ? `<div class="mo" onclick="V.nw=0;render()"><div class="card" style="max-width:480px;width:100%;max-height:90vh;overflow:auto" onclick="event.stopPropagation()"><b style="font-size:18px">✨ Les nouveautés</b><div class="mu" style="margin:2px 0 8px">Version ${GV}</div><div style="border:1px solid #e0457b;background:#e0457b1a;border-radius:10px;padding:8px 10px;margin:0 0 10px;line-height:1.4"><b>⚠ Anciennes sauvegardes</b><br>Les parties créées avant la Ligue à divisions ne sont plus compatibles avec cette version du jeu. Lancez une nouvelle carrière pour profiter des nouveautés.</div><ul style="line-height:1.45;margin:0 0 12px;padding-left:18px"><li><b>Le jeu réagit à vos actions</b> : un ✓ sur le bouton touché, le budget qui défile avec le montant gagné ou dépensé, une vibration sur mobile pour les achats.</li><li><b>Des transitions fluides</b> : la fiche d’un joueur grandit depuis sa ligne, les clubs glissent à leur nouvelle place au classement, les icônes se transforment, les fenêtres glissent à l’écran.</li><li><b>Rebond en bas de page</b> : la page résiste un peu puis revient, au lieu de bloquer net.</li><li><b>Gros bouton sur tablette et mobile</b> : « Continuer » et « Jouer le match » en bas de l’écran, sous le pouce.</li><li><b>Démarrage plus rapide</b> : Galactik Cartes se charge en arrière-plan.</li><li><b>Deck de départ corrigé</b> : les 14 équipes de la série sont de nouveau proposées dans Galactik Cartes.</li><li><b>Sécurité renforcée</b> : sauvegardes importées vérifiées, prix des boosters contrôlés.</li><li><b>Réglage « Animations de l’interface »</b> : dans Paramètres, Contrôles, pour tout désactiver.</li><li><b>Rappel : la Ligue à divisions</b> : 60 clubs en 6 divisions, montées et descentes, licence et quota d’étrangers.</li></ul><button class="p" onclick="V.nw=0;render()">Fermer</button></div></div>`
     : '';
   const ins = V.ins
     ? `<div class="mo" onclick="V.ins=0;render()"><div class="card" style="max-width:460px;width:100%" onclick="event.stopPropagation()"><b style="font-size:18px">📥 Télécharger et installer sur PC</b><p class="mu">Deux façons de jouer hors du navigateur par défaut :</p><p><b>1. Télécharger</b> : un dossier à extraire, avec un lanceur Windows.</p><div class="ctl"><button class="p" onclick="pcDl()">⬇ Télécharger pour PC (.zip)</button>${PWA ? '<button onclick="pwaI();V.ins=0;render()">Installer maintenant</button>' : ''}</div><p class="mu">${V.pcm || 'Le dossier contient le jeu et un lanceur Windows qui l’ouvre dans sa propre fenêtre (Edge ou Chrome), sans toucher à votre navigateur par défaut.'}</p><p><b>2. Installer comme application</b> :</p><ol style="line-height:1.5;padding-left:20px"><li>Ouvrez le jeu dans <b>Chrome</b> ou <b>Edge</b>, directement depuis son lien.</li><li>Cliquez sur l’icône d’installation à droite de la barre d’adresse, ou sur le menu ⋮ puis <b>« Installer Galactik Manager »</b>.</li></ol><p class="mu">Si l’option n’apparaît pas, le navigateur ne la propose pas pour cette page. Firefox et Safari ne permettent pas cette installation sur PC.</p><button onclick="V.ins=0;V.pcm='';render()">Fermer</button></div></div>`

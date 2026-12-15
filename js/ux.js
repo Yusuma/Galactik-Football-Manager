@@ -8,7 +8,7 @@
 //   • data-ic="état" : icône d'un élément suivi ; si l'état change, passage avec un petit flou.
 //   • fenêtres (.mo, .pfm) : elles glissent à l'écran la première fois seulement.
 // Règles : retour visible quand une action réussit (uxOk), une seule mise en avant à la fois
-// (uxSpot), animations longues réservées aux premières fois (uxSeen), réglage « Animations » et
+// (uxSpot), animations longues réservées aux premières fois (uxSeen), réglage « Animations de l'interface » et
 // « réduire les animations » de l'appareil toujours respectés.
 // ======================================================================
 const UXMO = '#app .mo > *, #app .pfm > .pfc, #app [style*="inset:0"] > .card';
@@ -16,7 +16,7 @@ const UX = { snap: null, mods: null, cash: null, S: null, last: null, n: 0 };
 // Vrai si les animations sont permises (réglage du jeu + réglage de l'appareil).
 function uxOn() {
   try {
-    if (typeof ST != 'undefined' && ST.an === 0) return false;
+    if (typeof ST != 'undefined' && ST.uxa === 0) return false; // Paramètres > Contrôles > Animations de l'interface
     return !matchMedia('(prefers-reduced-motion: reduce)').matches;
   } catch (e) {
     return false;

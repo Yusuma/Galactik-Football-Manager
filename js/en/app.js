@@ -92,6 +92,7 @@ const STD = {
   sm: 1,
   sn: 1,
   kb: 1,
+  uxa: 1, // animations de l'interface (js/ux.js)
   hpb: 1,
   sbm: 0, // menu latéral : 0 = classique, 1 = tiroir réduit (icônes seulement)
   as: 1,
@@ -2055,6 +2056,7 @@ function setView() {
     sec(
       '🎮',
       'Controls',
+      stSw('uxa', 'Interface animations', 'Visible feedback when an action succeeds, rolling budget, transitions, bounce at the bottom of the page. Off: the screen changes without animation.') +
       stSw(
         'kb',
         'Keyboard shortcuts',
@@ -2578,7 +2580,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.2.3';
+  GV = '1.51.2.4';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -14717,10 +14719,10 @@ const HELP = {
     'Automatically saves the current game then shows a goodbye message (you can then close the tab).',
   mbox: 'The club\'s messages. Each message comes from an entity with its address (board, medical department, press, clubs, sponsors…). Folders: all, unread, followed (⭐) and “to handle” (messages waiting for a reply). Use the search and the arrows to browse.',
   orig: 'Flux (Fl) = strength of the player\'s special power, tied to his planet of origin. Stamina = physical capacity to cope with matches (attribute). Energy = current freshness (bar). Compatibility = how well a player matches a Flux: 100% for the one from his origin (and for every Flux if the player comes from Paradisia, which has the multiflux; the Pirates have no Flux), less for the others, and harder the stronger the team is. When changing team, he may reject the new Flux: mild discomfort (🤢) for a few matches if compatibility is at least 30%. Below 30%, the rejection becomes severe and gradual: the player may be unable to play for several matches, up to a whole season at around 5%.',
-  chc: 'The club budget, in millions (M) and thousands (k). Earned every match (TV rights, ticketing, bonuses, sponsors, shop, depending on the division), spent on wages, transfers, staff and works. Details in Finances.',
+  chc: 'The club budget, in millions (M) and thousands (k). Earned every match (TV rights, ticketing, bonuses, sponsors, shop, depending on the division), spent on wages, transfers, staff and works. Details in Finances. When it changes, the amount earned or spent appears just below.',
   chf: 'Board confidence (0 to 100%). It rises with wins and objectives achieved, drops with defeats and missed objectives. Very low, it leads to dismissal. Details in Manager.',
   chd: 'The game date. Matches take place about once a week: in between, “Continue” moves forward one day per click.',
-  go: 'Moves the game forward to the next event: on match day it becomes “Play the match”, otherwise it moves forward day by day and stops if an offer arrives.',
+  go: 'Moves the game forward to the next event: on match day it becomes “Play the match”, otherwise it moves forward day by day and stops if an offer arrives. On tablet and mobile, it is at the bottom of the screen.',
   w_mail: 'Your last 6 messages. Tap one to read it in the inbox.',
   w_club: 'The next league match with its date, or your strongest player.',
   w_table: 'Extract of the table around your club. The › button opens the full table and the Cup.',
@@ -14938,7 +14940,7 @@ const TU = [
   ],
   [
     'Play a matchday',
-    'In Club, click “Play the matchday”. The other fixtures are simulated, and your match starts live in the Match tab. Press “Kick-off”. The match lasts about 2 to 3 minutes and stops at half-time so you can change tactics or players; you can also pause it at any time.',
+    'In Club, click “Play the matchday”. The other fixtures are simulated, and your match starts live in the Match tab. Press “Kick-off”. The match lasts about 2 to 3 minutes and stops at half-time so you can change tactics or players; you can also pause it at any time. On tablet and mobile, the main button (“Continue”, “Play the match”) is a big button at the bottom of the screen, under your thumb.',
   ],
   [
     'The squad and the players',
@@ -15034,7 +15036,7 @@ const TU = [
   ],
   [
     'Saves',
-    'The “Saves” button (Club tab or start screen) opens 5 manual slots and an autosave, updated after each match. Saving over a slot already in use asks for confirmation. Saves stay in this browser; export them to play on another device. A save that contains a mod team only loads if that team is still available (team created in the editor or a file in the “mods” folder).',
+    'The “Saves” button (Club tab or start screen) opens 5 manual slots and an autosave, updated after each match. Saving over a slot already in use asks for confirmation. Saves stay in this browser; export them to play on another device. A save that contains a mod team only loads if that team is still available (team created in the editor or a file in the “mods” folder). For security, a save imported from a file (.json, 8 MB maximum) is checked: any suspicious content is removed and the game tells you. Saves created before the League with divisions are no longer compatible.',
   ],
   [
     'Management and finances',
@@ -15054,7 +15056,7 @@ const TU = [
   ],
   [
     'Accessibility and comfort',
-    'In the left-hand menu, “Text” enlarges the whole interface by 15% and “Contrast” makes secondary text and borders more visible (on by default). Your choices are remembered in this browser. Important information never relies on colour alone: each position has its abbreviation, each gauge shows its value on hover and a weak state is marked in red AND in the tooltip. The “?” bubbles are easier to tap on mobile, and the keyboard (Tab, Enter) works with a visible focus outline.',
+    'In the left-hand menu, “Text” enlarges the whole interface by 15% and “Contrast” makes secondary text and borders more visible (on by default). Your choices are remembered in this browser. Important information never relies on colour alone: each position has its abbreviation, each gauge shows its value on hover and a weak state is marked in red AND in the tooltip. The “?” bubbles are easier to tap on mobile, and the keyboard (Tab, Enter) works with a visible focus outline. The game shows every successful action (a ✓ on the button you touched, the budget rolling with the amount earned or spent) and animates what changes instead of replacing it at once. The “Interface animations” setting (Settings, Controls) or your device’s “reduce motion” option turns them off.',
   ],
   [
     'Language and music',
@@ -15171,7 +15173,7 @@ const TOUR = [
   [
     'ov',
     'Starting a match',
-    'The “Continue” button, at the top, moves the calendar forward; when a match is due, it becomes “Play the match”. The Overview tells you whether you\'re playing at home or away. Before kick-off, journalist Callie Mystic, from Arcadia News, may hold a press conference with you: your answers affect morale and board confidence. The other matches of the matchday are simulated at the same time.',
+    'The “Continue” button, at the top, moves the calendar forward; when a match is due, it becomes “Play the match”. The Overview tells you whether you\'re playing at home or away. Before kick-off, journalist Callie Mystic, from Arcadia News, may hold a press conference with you: your answers affect morale and board confidence. The other matches of the matchday are simulated at the same time. On a tablet, this button is the big one at the bottom right of the screen.',
   ],
   [
     'ov',
@@ -20222,7 +20224,7 @@ function menuView() {
     au = au0 && (au0.dv || 0) >= 2 ? au0 : null,
     has = !!S;
   const nw = V.nw
-    ? `<div class="mo" onclick="V.nw=0;render()"><div class="card" style="max-width:480px;width:100%;max-height:90vh;overflow:auto" onclick="event.stopPropagation()"><b style="font-size:18px">✨ What's new</b><div class="mu" style="margin:2px 0 8px">Version ${GV}</div><div style="border:1px solid #e0457b;background:#e0457b1a;border-radius:10px;padding:8px 10px;margin:0 0 10px;line-height:1.4"><b>⚠ Old saves</b><br>Games created before the League with divisions are no longer compatible with this version of the game. Start a new career to enjoy the new features.</div><ul style="line-height:1.45;margin:0 0 12px;padding-left:18px"><li><b>League with divisions</b>: 60 clubs in 6 divisions, from the Academy League to the Supernova League.</li><li><b>Promotions and relegations</b>: the top 3 go up if they have the licence (stadium and budget), the bottom 3 go down.</li><li><b>Foreign player quota</b>: 1 to 6 players from other planets depending on the division; the rest go to the reserves.</li><li><b>National teams</b>: the Snow Kids, Lightnings, Xenons… now play the Galactik Cup.</li><li><b>Economy in millions</b>: income depends on the division, stadium up to level 8; negative budget at the end of the season = game over.</li><li><b>New boosters</b>: The Myths to buy, The Legends at the end of each season, and names for all boosters.</li><li><b>PC application</b>: automatic update at launch.</li><li><b>Game website</b>: a presentation page with Play and Download buttons.</li><li><b>Match reports</b>: a mail from the assistant coach after each match.</li><li><b>The game in English</b>: choose the language in Settings or with the 🌐 button.</li></ul><button class="p" onclick="V.nw=0;render()">Close</button></div></div>`
+    ? `<div class="mo" onclick="V.nw=0;render()"><div class="card" style="max-width:480px;width:100%;max-height:90vh;overflow:auto" onclick="event.stopPropagation()"><b style="font-size:18px">✨ What's new</b><div class="mu" style="margin:2px 0 8px">Version ${GV}</div><div style="border:1px solid #e0457b;background:#e0457b1a;border-radius:10px;padding:8px 10px;margin:0 0 10px;line-height:1.4"><b>⚠ Old saves</b><br>Games created before the League with divisions are no longer compatible with this version of the game. Start a new career to enjoy the new features.</div><ul style="line-height:1.45;margin:0 0 12px;padding-left:18px"><li><b>The game reacts to your actions</b>: a ✓ on the button you touched, the budget rolling with the amount earned or spent, a vibration on mobile for purchases.</li><li><b>Smooth transitions</b>: a player’s card grows from his row, clubs slide to their new place in the table, icons transform, windows slide onto the screen.</li><li><b>Bounce at the bottom of the page</b>: the page resists a little then comes back, instead of stopping dead.</li><li><b>Big button on tablet and mobile</b>: “Continue” and “Play the match” at the bottom of the screen, under your thumb.</li><li><b>Faster start</b>: Galactik Cartes loads in the background.</li><li><b>Starter deck fixed</b>: the 14 teams of the series are offered again in Galactik Cartes.</li><li><b>Stronger security</b>: imported saves are checked, booster prices are controlled.</li><li><b>“Interface animations” setting</b>: in Settings, Controls, to turn everything off.</li><li><b>Reminder: the League with divisions</b>: 60 clubs in 6 divisions, promotions and relegations, licence and foreign player quota.</li></ul><button class="p" onclick="V.nw=0;render()">Close</button></div></div>`
     : '';
   const ins = V.ins
     ? `<div class="mo" onclick="V.ins=0;render()"><div class="card" style="max-width:460px;width:100%" onclick="event.stopPropagation()"><b style="font-size:18px">📥 Download and install on PC</b><p class="mu">Two ways to play outside your default browser:</p><p><b>1. Download</b>: a folder to extract, with a Windows launcher.</p><div class="ctl"><button class="p" onclick="pcDl()">⬇ Download for PC (.zip)</button>${PWA ? '<button onclick="pwaI();V.ins=0;render()">Install now</button>' : ''}</div><p class="mu">${V.pcm || 'The folder contains the game and a Windows launcher that opens it in its own window (Edge or Chrome), without touching your default browser.'}</p><p><b>2. Install as an app</b>:</p><ol style="line-height:1.5;padding-left:20px"><li>Open the game in <b>Chrome</b> or <b>Edge</b>, straight from its link.</li><li>Click the install icon to the right of the address bar, or the ⋮ menu then <b>“Install Galactik Manager”</b>.</li></ol><p class="mu">If the option doesn't appear, the browser doesn't offer it for this page. Firefox and Safari don't allow this installation on PC.</p><button onclick="V.ins=0;V.pcm='';render()">Close</button></div></div>`
