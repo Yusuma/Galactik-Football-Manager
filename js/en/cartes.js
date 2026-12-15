@@ -6,7 +6,7 @@
      dans un cadre isolé (cartes.html), qui lit et écrit l'état S.tcg de la partie.
    ============================================================ */
 const TCG_BASE = ['Snow Kids', 'Shadows', 'Team Paradisia', 'Lightnings', 'Wambas', 'Rykers', 'Xenons', 'Tigres Rouges', 'Pirates', 'Elektras', 'Cyclopes', 'Vortex', 'Technodroids', 'Comet'];
-const TCG_BN = { V: 'Win', N: 'Draw', D: 'Defeat' };
+const TCG_BN = { V: 'The Victory', N: 'The Match', D: 'The Lose', M: 'The Myths', L: 'The Legends' };
 // Le mode est-il actif dans la partie en cours ?
 function tcgOn() {
   return !!(S && S.tcg && S.tcg.on);
@@ -34,6 +34,8 @@ function tcgRoster() {
 function tcgSt() {
   const t = S.tcg;
   t.stock = t.stock || { V: 0, N: 0, D: 0 };
+  t.stock.L = t.stock.L || 0;
+  t.stock.M = t.stock.M || 0;
   t.coll = t.coll || {};
   t.decks = t.decks || [];
   if (!t.roster || !t.roster.length) t.roster = tcgRoster();
@@ -43,7 +45,7 @@ function tcgSt() {
 function tcgN() {
   if (!tcgOn()) return 0;
   const s = S.tcg.stock || {};
-  return (s.V || 0) + (s.N || 0) + (s.D || 0);
+  return (s.V || 0) + (s.N || 0) + (s.D || 0) + (s.L || 0) + (s.M || 0);
 }
 // Fin d'un match du club : un booster selon le résultat, avec notification.
 function tcgAward(g, c) {
@@ -53,6 +55,17 @@ function tcgAward(g, c) {
   st.stock[ty] = (st.stock[ty] || 0) + 1;
   try {
     ntf({ i: 'cards', l: 'Galactik Cards', t: 'Booster ' + TCG_BN[ty] + ' won', s: tcgN() + ' booster' + (tcgN() > 1 ? 's' : '') + ' to open · Cards tab', tp: 'u', go: 'tcg', d: 5200 });
+  } catch (e) {}
+}
+// Fin de saison : un booster The Legends (1 carte, uniquement des personnages de la série).
+function tcgSeason() {
+  if (!tcgOn()) return;
+  const st = tcgSt();
+  if (st.lgs === S.season) return;
+  st.lgs = S.season;
+  st.stock.L = (st.stock.L || 0) + 1;
+  try {
+    ntf({ i: 'cards', l: 'Galactik Cards', t: 'The Legends booster earned', s: 'End of season: one card of a character from the series · Cards tab', tp: 'u', go: 'tcg', d: 6000 });
   } catch (e) {}
 }
 // Cartes Légende d'événement : personnages de la série (joueurs rares du marché) débloqués par des exploits de la carrière.
@@ -138,6 +151,24 @@ window.TCGH = {
   },
   club: () => (S && me() ? me().name : ''),
   cash: () => (S ? S.cash : 0),
+  // Achat d'un booster avec le budget du club (refusé si les crédits manquent).
+  buy: (price, what) => {
+    try {
+      if (!S || S.cash < price) return false;
+      tx('Galactik Cards', -price);
+      ntf({ i: 'cards', l: 'Galactik Cards', t: what + ' bought', s: '−' + price + ' credits · club budget', tp: 'u', d: 4200 });
+      save();
+      // Met à jour le budget affiché en haut de l'écran.
+      setTimeout(() => {
+        try {
+          render();
+        } catch (e) {}
+      }, 0);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
   // Revente de doublons : l'argent va dans le budget du club.
   sell: (amount, what) => {
     try {

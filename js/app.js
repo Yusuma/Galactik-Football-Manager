@@ -2597,7 +2597,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 1,
-  GV = '1.51.1.1';
+  GV = '1.51.1.7';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -10040,6 +10040,8 @@ function report(M) {
 // FIN DE SAISON : vieillissement, contrats, titres, objectifs, nouvelle saison.
 function seasonEnd() {
   skXp(40);
+  // Galactik Cartes : booster The Legends de fin de saison.
+  if (typeof tcgSeason == 'function') tcgSeason();
   [S.teams, S.alt && S.alt.teams].forEach((a) =>
     (a || []).forEach((t) =>
       t.sq.forEach((p) => {
