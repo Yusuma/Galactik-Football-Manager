@@ -1,4 +1,4 @@
-// Prépare le jeu pour l'application PC (lancé par GitHub Actions avant la compilation).
+// Prépare le jeu pour l’application PC (lancé par GitHub Actions avant la compilation).
 // 1) Copie les fichiers du jeu dans dist/ (sans sw.js : pas de service worker dans l'application).
 // 2) Reporte la version du jeu (version.json) dans tauri.conf.json.
 //    Le format du jeu (1.51.1.9) a 4 nombres ; l'installateur en veut 3 : 1.51.1.9 -> 1.51.1009.
