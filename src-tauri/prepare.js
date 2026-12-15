@@ -28,6 +28,19 @@ const clean = (x) => String(x || '').replace(/[\s"']/g, '');
 const key = clean(process.env.GFM_KEY),
   pub = clean(process.env.GFM_PUBKEY),
   up = !!(key && pub);
+// Vérification de la clé privée (sans jamais l'afficher) : base64 d'un texte minisign
+// « untrusted comment: … » suivi d'une ligne base64.
+if (up) {
+  const t = Buffer.from(key, 'base64').toString('utf8'),
+    L = t.split(/\r?\n/).filter(Boolean),
+    ok = /^untrusted comment:/.test(L[0] || '') && L[1] && L[1].length % 4 == 0 && /^[A-Za-z0-9+/=]+$/.test(L[1]);
+  console.error(`Clé privée : ${key.length} caractères, ${L.length} ligne(s) décodée(s), en-tête « ${(L[0] || '').slice(0, 45)} », ligne 2 : ${L[1] ? L[1].length : 0} caractères.`);
+  console.error(`Clé publique : ${pub.length} caractères, en-tête « ${Buffer.from(pub, 'base64').toString('utf8').split(/\r?\n/)[0].slice(0, 45)} ».`);
+  if (!ok) {
+    console.error('ERREUR : le secret TAURI_SIGNING_PRIVATE_KEY ne contient pas une clé privée Tauri complète. Recopiez tout le contenu du fichier galactik-manager.key.');
+    process.exit(1);
+  }
+}
 if (up && process.env.GITHUB_ENV) {
   fs.appendFileSync(process.env.GITHUB_ENV, `TAURI_SIGNING_PRIVATE_KEY=${key}\n`);
   fs.appendFileSync(process.env.GITHUB_ENV, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD=${String(process.env.GFM_KEY_PASSWORD || '').replace(/[\r\n]+$/, '')}\n`);
