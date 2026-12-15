@@ -1,0 +1,12 @@
+# Mises à jour de sécurité automatiques : Dependabot propose une mise à jour (pull request)
+# dès qu'une dépendance de l'application PC ou une action GitHub a une version corrigée.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: cargo
+    directory: /src-tauri
+    schedule:
+      interval: weekly

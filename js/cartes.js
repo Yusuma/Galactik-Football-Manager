@@ -168,7 +168,8 @@ window.TCGH = {
   // Achat d'un booster avec le budget du club (refusé si les crédits manquent).
   buy: (price, what) => {
     try {
-      if (!S || S.cash < price) return false;
+      // Prix contrôlé : un nombre positif, entre 1 et 100 000 (jamais négatif pour créer de l'argent).
+      if (!S || !Number.isFinite(price) || price < 1 || price > 1e5 || S.cash < price) return false;
       tx('Galactik Cartes', -price);
       ntf({ i: 'cards', l: 'Galactik Cartes', t: what + ' acheté', s: '−' + money(price) + ' · budget du club', tp: 'u', d: 4200 });
       save();
@@ -186,6 +187,9 @@ window.TCGH = {
   // Revente de doublons : l'argent va dans le budget du club.
   sell: (amount, what) => {
     try {
+      // Montant contrôlé : un nombre positif plafonné (pas de vente qui retire ou invente de l'argent).
+      amount = Number.isFinite(+amount) ? Math.max(0, Math.min(1e5, Math.round(+amount))) : 0;
+      if (!amount) return;
       tx('Vente de cartes', amount);
       ntf({ i: 'coin', l: 'Galactik Cartes', t: '+' + money(amount) + '', s: what || 'Vente de doublons', tp: 'u' });
     } catch (e) {}

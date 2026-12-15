@@ -34,8 +34,7 @@ if (up) {
   const t = Buffer.from(key, 'base64').toString('utf8'),
     L = t.split(/\r?\n/).filter(Boolean),
     ok = /^untrusted comment:/.test(L[0] || '') && L[1] && L[1].length % 4 == 0 && /^[A-Za-z0-9+/=]+$/.test(L[1]);
-  console.error(`Clé privée : ${key.length} caractères, ${L.length} ligne(s) décodée(s), en-tête « ${(L[0] || '').slice(0, 45)} », ligne 2 : ${L[1] ? L[1].length : 0} caractères.`);
-  console.error(`Clé publique : ${pub.length} caractères, en-tête « ${Buffer.from(pub, 'base64').toString('utf8').split(/\r?\n/)[0].slice(0, 45)} ».`);
+  // (Plus aucune information tirée des clés n'est affichée dans le journal de compilation.)
   if (!ok) {
     console.error('ERREUR : le secret TAURI_SIGNING_PRIVATE_KEY ne contient pas une clé privée Tauri complète. Recopiez tout le contenu du fichier galactik-manager.key.');
     process.exit(1);

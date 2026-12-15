@@ -1,0 +1,28 @@
+# Vérifie la sécurité du dépôt : secrets, fichiers sensibles, protections du jeu, historique Git.
+# Se lance à chaque push, chaque lundi matin, ou à la main (onglet Actions > Sécurité > Run workflow).
+# En cas de problème grave, le workflow échoue et GitHub vous envoie un e-mail.
+name: Sécurité
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Audit de sécurité (fichiers et historique Git)
+        run: node .github/securite/audit.js --historique

@@ -2578,7 +2578,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.2.1';
+  GV = '1.51.2.2';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -3749,6 +3749,7 @@ function modImp(el) {
     render();
   };
   if (f.size > 1e6) return end('Fichier trop volumineux.');
+  if (!/\.json$/i.test(f.name || '')) return end('Fichier refusé : choisissez un fichier d’équipes .json.');
   const rd = new FileReader();
   rd.onload = (e) => {
     let j;
@@ -5895,6 +5896,19 @@ const RMP = [
 ];
 
 /* ===== Console de debug (admin) ===== */
+// Verrou : la console n'existe qu'en développement (fichier local, localhost) ou sur un appareil où
+// le mode développeur a été activé en ouvrant une fois le jeu avec #dev à la fin de l'adresse
+// (#nodev le désactive). Dans l'application PC, elle est désactivée.
+function dbgOk() {
+  try {
+    if (location.hash == '#dev') localStorage.setItem('gmdev', '1');
+    if (location.hash == '#nodev') localStorage.removeItem('gmdev');
+    if (window.__TAURI__) return false;
+    return location.protocol == 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || localStorage.getItem('gmdev') == '1';
+  } catch (e) {
+    return false;
+  }
+}
 // Historique de la console de débogage.
 let DBGH = [],
   DBGI = 0;
@@ -6413,6 +6427,7 @@ addEventListener(
   'keydown',
   (e) => {
     if (
+      dbgOk() &&
       (e.key == '²' || e.key == '`' || (e.ctrlKey && e.shiftKey && e.key.toLowerCase() == 'd')) &&
       !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')
     ) {
@@ -16225,17 +16240,70 @@ function svExp(i) {
     render();
   }
 }
+// SÉCURITÉ : nettoie une sauvegarde importée depuis un fichier (qui a pu être modifiée par quelqu'un d'autre).
+// Chaque texte perd les balises HTML et les caractères qui permettraient d'injecter du code dans la page
+// (guillemets, antislash, accent grave, entités &…;). Seule l'image d'avatar des mails, au format exact
+// du jeu, est gardée. Les champs qui sont des nombres dans le jeu (argent, saison…) redeviennent des nombres.
+const GFS_NUM = new Set(["_og", "ab", "ach", "age", "ar", "ast", "atr", "ax", "bl_cc", "bl_win", "bu", "capT", "cash", "coll", "conf", "cp", "cpt", "cro", "cs", "ct", "cur", "day", "df", "dir", "dl", "done", "drb", "dt", "dtr", "dv", "dw", "ec", "eng", "evg", "fa", "fee", "fk", "fn", "fx", "ga", "gf", "gk", "hc", "hm", "hmn", "inj", "l", "lastY", "lgs", "lmm", "lod", "lsn", "lu", "m", "ma", "md", "me", "mer", "mm", "mo", "mp", "mu", "nj", "no", "npN", "num", "obj", "on", "ot", "pa", "pat", "pd", "pf", "pl", "pmd", "po", "pr", "prev", "pt", "pts", "rare", "rkh", "rn", "rq", "rs", "sc", "se", "season", "sh", "sk", "sn", "staff", "star", "stock", "sty", "ti", "tk", "tmp", "tp", "u", "uk", "w", "wid", "wm", "ws", "wst", "xp", "ys", "yt", "z"]),
+  GFS_IMG = /^<img class="[\w -]{1,40}" src="img\/[\w.\/-]{1,80}" alt="[^"<>&\\`'$]{0,60}">$/;
+let GFS_N = 0;
+function gfsTx(v) {
+  if (GFS_IMG.test(v)) return v;
+  const o = v
+    .replace(/<[^>]*>?/g, '')
+    .replace(/[<>\\`]/g, '')
+    .replace(/"/g, '”')
+    .replace(/'/g, '’')
+    .replace(/&/g, '＆')
+    .replace(/\$\{/g, '$ {')
+    .slice(0, 5000);
+  if (o != v) GFS_N++;
+  return o;
+}
+function gfSafe(v, k, d) {
+  if ((d || 0) > 40) return null;
+  if (typeof v == 'string') {
+    if (k && GFS_NUM.has(k) && !/^[\w\s.,:’%-]*$/.test(v)) {
+      GFS_N++;
+      return +v.replace(/[^\d.-]/g, '') || 0;
+    }
+    return gfsTx(v);
+  }
+  if (typeof v == 'number') return Number.isFinite(v) ? v : 0;
+  if (v === null || typeof v == 'boolean') return v;
+  if (Array.isArray(v)) return v.slice(0, 20000).map((x) => gfSafe(x, k, (d || 0) + 1));
+  if (typeof v == 'object') {
+    const o = {};
+    Object.keys(v)
+      .slice(0, 5000)
+      .forEach((x) => {
+        const c = gfsTx(x);
+        if (c == '__proto__' || c == 'constructor' || c == 'prototype') return void GFS_N++;
+        o[c] = gfSafe(v[x], c, (d || 0) + 1);
+      });
+    return o;
+  }
+  return null;
+}
 // Importe une sauvegarde depuis un fichier.
 function svImp(inp) {
   const f = inp.files && inp.files[0];
+  inp.value = '';
   if (!f) return;
+  // Taille et type du fichier : une sauvegarde fait moins de 8 Mo et se termine par .json.
+  if (f.size > 8e6 || !/\.json$/i.test(f.name || '')) {
+    V.sn = f.size > 8e6 ? 'Fichier refusé : trop volumineux pour une sauvegarde (8 Mo au maximum).' : 'Fichier refusé : choisissez un fichier de sauvegarde .json.';
+    render();
+    return;
+  }
   const i = V.isl || 1,
     r = new FileReader();
   r.onload = () => {
     try {
       const d = JSON.parse(r.result);
-      if (d.gfm !== 1 || typeof d.save != 'string') throw 0;
-      const t = JSON.parse(d.save);
+      if (!d || d.gfm !== 1 || typeof d.save != 'string') throw 0;
+      GFS_N = 0;
+      const t = gfSafe(JSON.parse(d.save));
       if (!t || !Array.isArray(t.teams)) throw 0;
       if ((t.dv || 0) > DV) {
         V.sn =
@@ -16250,16 +16318,20 @@ function svImp(inp) {
         c: t.cash || 0,
         dt: new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }),
       };
-      localStorage.setItem(SL[i], d.save);
-      localStorage.setItem(SL[i] + 'm', JSON.stringify(m));
+      localStorage.setItem(SL[i], JSON.stringify(t));
+      localStorage.setItem(SL[i] + 'm', JSON.stringify(gfSafe(m)));
       let x = '';
       try {
-        if (d.mod && !localStorage.getItem('gmmod')) {
-          localStorage.setItem('gmmod', d.mod);
+        const md = d.mod && typeof d.mod == 'string' ? JSON.parse(d.mod) : null,
+          mt = md && Array.isArray(md.teams) ? md.teams.map((x) => fmClean(x)).filter(Boolean).slice(0, 60) : [];
+        if (mt.length && !localStorage.getItem('gmmod')) {
+          mt.forEach((x) => delete x._f);
+          localStorage.setItem('gmmod', JSON.stringify({ teams: mt }));
           x = ' Mods personnalisés inclus : rechargez la page pour les appliquer.';
         }
       } catch (e) {}
-      V.sn = 'Partie importée dans l’emplacement ' + i + '. Appuyez sur « Charger ».' + x;
+      V.sn = 'Partie importée dans l’emplacement ' + i + '. Appuyez sur « Charger ».' + x + (GFS_N ? ' Sécurité : ' + GFS_N + ' élément' + (GFS_N > 1 ? 's' : '') + ' suspect' + (GFS_N > 1 ? 's' : '') + ' retiré' + (GFS_N > 1 ? 's' : '') + ' du fichier.' : '');
+      if (GFS_N) console.warn('[GFM sécurité] Sauvegarde importée : ' + GFS_N + ' élément(s) suspect(s) neutralisé(s).');
     } catch (e) {
       V.sn = 'Fichier invalide : ce n’est pas une sauvegarde GFM.';
     }
@@ -20204,7 +20276,11 @@ try {
 } catch (e) {}
 try {
   MOD = JSON.parse(localStorage.getItem('gmmod')) || MOD;
-} catch (e) {}
+  // Sécurité : les équipes enregistrées repassent par le même filtre qu'à l'import.
+  MOD = { teams: (Array.isArray(MOD.teams) ? MOD.teams : []).map((t) => fmClean(t)).filter(Boolean).slice(0, 60).map((t) => (delete t._f, t)) };
+} catch (e) {
+  MOD = { teams: [] };
+}
 lgInherit();
 applyMod();
 try {

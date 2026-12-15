@@ -2,3 +2,12 @@ dist/
 src-tauri/target/
 src-tauri/gen/
 src-tauri/capabilities/
+# Sécurité : ne jamais publier de clé ni de fichier de secrets.
+*.key
+*.key.pub
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+node_modules/
