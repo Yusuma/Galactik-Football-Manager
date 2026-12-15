@@ -63,7 +63,10 @@ if (process.argv.includes('--historique')) {
       for (const m of h.matchAll(g)) {
         const ligne = h.slice(Math.max(0, h.lastIndexOf('\n', m.index) + 1), m.index + 60);
         if (/untrusted comment:/.test(m[0]) && /prepare\.js|test\(|L\[0\]|\/\^untrusted/.test(ligne)) continue;
-        if (/^[-+]\s*\/\//.test(ligne) || ligne.includes('audit.js')) continue;
+        // Fichier du diff où se trouve la ligne : l'outil lui-même contient les motifs recherchés.
+        const hd = h.lastIndexOf('\n+++ b/', m.index),
+          fic = hd >= 0 ? h.slice(hd + 7, h.indexOf('\n', hd + 7)) : '';
+        if (/^[-+]\s*\/\//.test(ligne) || fic == '.github/securite/audit.js') continue;
         trouve++;
         add('grave', `${nom} trouvé dans l'historique Git : « ${ligne.slice(0, 90)}… » — révoquez cette clé puis réécrivez l'historique.`);
       }
