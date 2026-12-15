@@ -30,26 +30,12 @@
 // ======================================================================
 // Liste des équipes de la ligue : [nom, niveau (1 à 20), icône]. Le niveau influence la force des
 // joueurs créés pour l'équipe.
-let T = [
-  ['Snow Kids', 13, '⟦sk⟧'],
-  ['Shadows', 15, '⟦sh⟧'],
-  ['Team Paradisia', 15, '⟦pa⟧'],
-  ['Lightnings', 16, '⟦lt⟧'],
-  ['Wambas', 10, '⟦wa⟧'],
-  ['Rykers', 12, '⟦ry⟧'],
-  ['Xenons', 14, '⟦xe⟧'],
-  ['Tigres Rouges', 10, '⟦ti⟧'],
-  ['Pirates', 9, '⟦pi⟧'],
-  ['Elektras', 11, '⟦el⟧'],
-  ['Cyclopes', 10, '⟦cy⟧'],
-  ['Vortex', 14, '⟦kd⟧'],
-  ['Technodroids', 14, '⟦te⟧'],
-  ['Comet', 11, '⟦vg⟧'],
-];
+// La Ligue compte 60 clubs (voir js/ligue.js) ; les équipes historiques sont les sélections de la Cup.
+let T = LG_CLUBS.map((c) => [c.n, c.l, c.em]);
 // Joueurs célèbres de la série, placés dans leur équipe d'origine : [nom, poste (GK/DEF/MID/ATT),
 // note générale].
 const C = {
-  'Snow Kids': [
+  'Snow Kids FC': [
     ['D’Jok', 'ATT', 84],
     ['Micro-Ice', 'ATT', 80],
     ['Sinedd', 'ATT', 82],
@@ -59,15 +45,15 @@ const C = {
     ['Thran', 'DEF', 72],
     ['Ahito', 'GK', 76],
   ],
-  Lightnings: [
+  'Xzion Thunder': [
     ['Warren', 'ATT', 80],
     ['Sarlight', 'DEF', 74],
     ['Nitro', 'MID', 76],
   ],
-  Xenons: [['Luur', 'ATT', 85]],
-  Rykers: [['Kernor', 'GK', 78]],
-  Wambas: [['Lune-Zeara', 'DEF', 72]],
-  Pirates: [['Stevens', 'DEF', 70]],
+  'Xenon Tide': [['Luur', 'ATT', 85]],
+  'Forge United': [['Kernor', 'GK', 78]],
+  'Ibo Warriors': [['Lune-Zeara', 'DEF', 72]],
+  'Black Comets': [['Stevens', 'DEF', 70]],
 };
 // Petites aides affichées une seule fois (astuces déjà vues) : mémorisé dans le navigateur.
 let A = {};
@@ -1165,7 +1151,7 @@ function fwBox() {
             .map((q) => `<button class="p" onclick="fwDo('${q}')">${NS[q][0]} +1</button>`)
             .join(
               '',
-            )}</div><div class="mu" style="font-size:12px">Each coach raises the chosen area by one level (3 coaches max, 12 credits per match each).</div>`
+            )}</div><div class="mu" style="font-size:12px">Each coach raises the chosen area by one level (3 coaches max, 12 k per match each).</div>`
     }<div class="ctl" style="justify-content:center;margin-top:10px"><button onclick="fwDo('go')">Let him go</button></div></div></div>`;
   } catch (e) {
     return '';
@@ -1217,7 +1203,7 @@ const stBonus = (k) => (S && S.coaches ? S.coaches.filter((c) => c.k == k).lengt
 // Affiche la carte « Coachs » (anciens joueurs devenus coachs).
 function coachCard() {
   const C = S.coaches || [];
-  return `<h2>Coaches</h2><div class="card">${C.length ? C.map((c, i) => `<div class="row"><span class="nm">${c.n} <span class="mu">former ${(RTP[c.p] || 'player').toLowerCase()} · ${NS[c.k][0]} +1</span></span><button onclick="coachOff(${i})">Release</button></div>`).join('') : '<div class="mu">No coach. Players who retire can stay at the club as coaches: +1 level in one staff area (3 coaches max, 12 credits per match each).</div>'}</div>`;
+  return `<h2>Coaches</h2><div class="card">${C.length ? C.map((c, i) => `<div class="row"><span class="nm">${c.n} <span class="mu">former ${(RTP[c.p] || 'player').toLowerCase()} · ${NS[c.k][0]} +1</span></span><button onclick="coachOff(${i})">Release</button></div>`).join('') : '<div class="mu">No coach. Players who retire can stay at the club as coaches: +1 level in one staff area (3 coaches max, 12 k per match each).</div>'}</div>`;
 }
 /* --- Titres d'équipe, fiche joueur, galerie --- */
 // Fenêtre de choix du titre d'équipe affiché sous le nom du club.
@@ -2324,32 +2310,27 @@ const LGL = IMGS.i0,
 // ======================================================================
 // Les sélections de la Cup : [planète, niveau, icône, équipe d'origine].
 const TN0 = [
-  ['Akillian', 13, '⟦sk⟧', 'Snow Kids'],
-  ['Ombra', 15, '⟦sh⟧', 'Shadows'],
-  ['Paradisia', 15, '⟦pa⟧', 'Team Paradisia'],
-  ['Xzion', 16, '⟦lt⟧', 'Lightnings'],
-  ['Wamba Prime', 10, '⟦wa⟧', 'Wambas'],
-  ['Unadar', 12, '⟦ry⟧', 'Rykers'],
-  ['Xenon Archipelago', 14, '⟦xe⟧', 'Xenons'],
-  ['Pirates', 9, '⟦pi⟧', 'Pirates'],
-  ['Hektonïa', 11, '⟦el⟧', 'Elektras'],
-  ['Cyclopia', 10, '⟦cy⟧', 'Cyclopes'],
-  ['Technoïd', 14, '⟦te⟧', 'Technodroids'],
-  ['Vega', 11, '⟦vg⟧', 'Comet'],
-  ['Kaldor', 14, '⟦kd⟧', 'Vortex'],
-  ['Ysolde', 12, '🪐', null],
+  ['Snow Kids', 13, '⟦sk⟧'],
+  ['Shadows', 15, '⟦sh⟧'],
+  ['Team Paradisia', 15, '⟦pa⟧'],
+  ['Lightnings', 16, '⟦lt⟧'],
+  ['Wambas', 10, '⟦wa⟧'],
+  ['Rykers', 12, '⟦ry⟧'],
+  ['Xenons', 14, '⟦xe⟧'],
+  ['Pirates', 9, '⟦pi⟧'],
+  ['Elektras', 11, '⟦el⟧'],
+  ['Cyclopes', 10, '⟦cy⟧'],
+  ['Technodroids', 14, '⟦te⟧'],
+  ['Comet', 11, '⟦vg⟧'],
+  ['Vortex', 14, '⟦kd⟧'],
+  ['Ysolde', 12, '🪐'],
 ];
 // Liste courante des sélections (version courte de TN0).
 let TN = TN0.map((x) => x.slice(0, 3));
 // Donne aux sélections les mêmes pouvoirs spéciaux que l'équipe de club dont elles sont issues.
 function addNatFX() {
-  TN0.forEach(([n, l, e, src]) => {
-    if (src && FX[src]) {
-      if (n != src) {
-        FX[n] = { ...FX[src] };
-        if (PAL[src]) PAL[n] = PAL[src];
-        if (ACC[src]) ACC[n] = ACC[src];
-      }
+  TN0.forEach(([n]) => {
+    if (FX[n]) {
     } else {
       FX[n] = { t: 'd', k: 'block', n: 'Dawn veil', d: 'Deflects an opposing attack at the last moment.' };
       PAL[n] = ['#1fb4d9', '#f2c6e8'];
@@ -2394,7 +2375,7 @@ function schedG(tm) {
   return R;
 }
 // Renvoie le groupe d'une équipe de la Cup.
-const grpOf = (t) => (S.ctx == 'C' ? S.teams.filter((x) => x.g === t.g) : S.teams);
+const grpOf = (t) => (S.ctx == 'C' ? S.teams.filter((x) => x.g === t.g) : S.teams.filter((x) => !x.nat && dvOf(x) == dvOf(t)));
 // Classe des équipes : points, puis différence de buts, puis buts marqués.
 const stdg = (a) => a.slice().sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf);
 // Lettres des groupes de la Cup.
@@ -2500,7 +2481,7 @@ function natFill(pl) {
             .map((p) => p.n),
         ),
     ),
-    lv = (TN.find((x) => x[0] == pl) || [0, 12])[1],
+    lv = (TN.find((x) => planet(x[0]) == pl) || [0, 12])[1],
     ps = [0, 1, 1, 2, 2, 2, 3, 3, 1, 2, 3, 0];
   for (let i = 0; i < need; i++)
     f.push({
@@ -2514,10 +2495,10 @@ function natFill(pl) {
     });
 }
 // Remplit toutes les sélections.
-const natFillAll = () => TN.forEach((n) => natFill(n[0]));
+const natFillAll = () => TN.forEach((n) => natFill(planet(n[0])));
 // Reconstruit l'équipe d'une sélection à partir des meilleurs joueurs de la planète.
 function natSync(t, fresh) {
-  const pl = t.name;
+  const pl = planet(t.name);
   if (natPool(pl).length < 12) natFill(pl);
   const pool = natPool(pl),
     by = new Map(pool.map((p) => [p.n, p]));
@@ -2596,8 +2577,8 @@ function buildNat(ni) {
 // ======================================================================
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
-const DV = 1,
-  GV = '1.51.1.7';
+const DV = 2,
+  GV = '1.51.1.9';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -2713,6 +2694,12 @@ const hyd = (s) => {
       e.newer = 1;
       throw e;
     }
+    if (d < 2) {
+      // Avant la version à divisions : la Ligue a changé de fond en comble, la sauvegarde n'est plus jouable.
+      const e = new Error('old');
+      e.old = 1;
+      throw e;
+    }
     if (d < DV) {
       MG = { n: 0 };
       s.dv = DV;
@@ -2729,7 +2716,7 @@ function natMkt() {
     inR = new Set(t.ros);
   NAV = pool.filter((p) => !inR.has(p.n)).sort((a, b) => b.o - a.o);
   return (
-    `<div class="card"><b>💰 ${S.cash} credits</b> <span class="mu">· ${t.ros.length}/16 players called up (11 minimum)</span> ${vwBtn()}</div><div class="card mu">For ${pl}, you can only call up players born on your planet, whatever their club. Their fatigue and injuries carry over to their club.</div><h2>Called-up players</h2><div class="card"><div class="pg">` +
+    `<div class="card"><b>💰 ${money(S.cash)}</b> <span class="mu">· ${t.ros.length}/16 players called up (11 minimum)</span> ${vwBtn()}</div><div class="card mu">For ${pl}, you can only call up players born on your planet, whatever their club. Their fatigue and injuries carry over to their club.</div><h2>Called-up players</h2><div class="card"><div class="pg">` +
     t.sq
       .map((p, i) => [p, i])
       .filter(([p, i]) => !t.lu.includes(i))
@@ -2760,7 +2747,7 @@ function natMkt() {
           p,
           V.mk == 'rc' + i ? 'sel' : '',
           `nk('rc',${i})`,
-          `<div><b>${price(p) >> 1}</b> cr.${V.mk == 'rc' + i ? ' · confirm?' : ''}</div>`,
+          `<div><b>${money(price(p) >> 1)}</b>${V.mk == 'rc' + i ? ' · confirm?' : ''}</div>`,
         ),
       )
       .join('') +
@@ -3012,6 +2999,8 @@ function aiTac(t, r) {
   t.pr = st.pr;
 }
 function newTeams() {
+  // Toutes les équipes sont désormais dans la Ligue dès la saison 1 (divisions).
+  return false;
   if (S.ctx == 'C') return false;
   const miss = NEWT.filter((x) => !S.teams.some((t) => t.name == x.n)),
     d = [-2, 0, 2][S.df ?? 1];
@@ -3023,6 +3012,8 @@ function newTeams() {
 function resetC() {
   mkJoin();
   const nw = newTeams();
+  // Ligue : montées et descentes décidées en fin de saison.
+  if (S.ctx != 'C') lgApply();
   
   S.teams.forEach((t) => {
     t.pts = t.pl = t.gf = t.ga = t.w = t.d = t.l = 0;
@@ -3071,7 +3062,7 @@ function resetC() {
   if (S.ctx == 'C') {
     assignG(S.teams);
     S.fx = schedG(S.teams);
-  } else S.fx = sched(S.teams.length);
+  } else S.fx = lgSched();
 }
 // Prépare tout ce qu'il faut pour démarrer une nouvelle saison.
 function newSeason0() {
@@ -3803,6 +3794,8 @@ function applyMod() {
       X[m.name] = m.pl.map((p) => ({ n: p.n, p: p.p, o: p.o, f: p.f || 50, g: 0, c: 0, og: p.og || m.name }));
   });
   addNatFX();
+  // Clubs de la Ligue à divisions : Fluide, couleurs, ballon et police hérités de leur planète.
+  lgInherit();
   useT();
 }
 // Renvoie la liste des postes d'une formation (ex. 2-3-1 → DEF, DEF, MID, MID, MID, ATT).
@@ -3889,16 +3882,34 @@ function init(ti, mode, ni) {
     fh: [],
     hist: [],
     form: '',
-    fx: sched(T.length),
+    fx: [],
     teams: T.map(([name, l, em]) => {
+      // Clubs déjà dessinés à la main (Quasars, Nocturnes…) : effectif fixe.
+      const nw = NEWT.find((x) => x.n == name);
+      if (nw) {
+        const t = mkNewTeam(nw, 0);
+        delete t.fr;
+        return t;
+      }
+      const lc = LGI[name],
+        dv = lc ? lc.dv : DVN,
+        q = DVQ[dv];
       let base = 48 + l * 1.4,
         sq = [],
         c = (C[name] || []).slice();
+      // Composition selon la formation du club : 2 gardiens, puis défenseurs, milieux et attaquants.
+      const fm = FORM[(lc && lc.f) || '2-3-1'] || [1, 2, 3, 1],
+        nb = [2, fm[1] + 1, fm[2] + 1, fm[3] + 1];
+      nb[1 + [fm[1], fm[2], fm[3]].indexOf(Math.max(fm[1], fm[2], fm[3]))]++;
+      // Étrangers : au plus le quota de la division (joueurs venus de clubs d'autres planètes).
+      const others = LG_CLUBS.filter((x) => lc && x.pl != lc.pl),
+        nf = Math.floor(r() * (q + 1));
+      let fi = 0;
       [
-        ['GK', 2],
-        ['DEF', 3],
-        ['MID', 4],
-        ['ATT', 3],
+        ['GK', nb[0]],
+        ['DEF', nb[1]],
+        ['MID', nb[2]],
+        ['ATT', nb[3]],
       ].forEach(([p, k]) => {
         for (let j = 0; j < k; j++) {
           const ci = c.findIndex((x) => x[1] == p);
@@ -3912,8 +3923,11 @@ function init(ti, mode, ni) {
               f: (70 + r() * 30) | 0,
               g: 0,
               c: 1,
+              og: name,
             });
-          } else
+          } else {
+            const fo = fi < nf && others.length && r() < 0.35 ? others[(r() * others.length) | 0].n : null;
+            if (fo) fi++;
             sq.push({
               n: nm(),
               p,
@@ -3921,32 +3935,56 @@ function init(ti, mode, ni) {
               e: 100,
               f: (30 + r() * 60) | 0,
               g: 0,
+              og: fo || name,
             });
+          }
         }
       });
       if (X[name] && X[name].length >= 11) sq = X[name].map((p) => ({ ...p, e: 100 }));
-      const t = { name, em, sq, form: '2-3-1', m: 1, lu: [], pts: 0, pl: 0, gf: 0, ga: 0, w: 0, d: 0, l: 0 };
+      const t = { name, em, sq, form: (lc && lc.f) || '2-3-1', m: 1, lu: [], pts: 0, pl: 0, gf: 0, ga: 0, w: 0, d: 0, l: 0 };
       autoLU(t);
       return t;
     }),
   };
+  // Divisions, licences des clubs IA, quotas d'étrangers des effectifs dessinés à la main.
+  S.teams.forEach((t) => {
+    const lc = LGI[t.name];
+    t.dv = lc ? lc.dv : DVN;
+    lgAiInit(t);
+    let ex = lgFgN(t) - lgQuota(t);
+    if (ex > 0)
+      t.sq.forEach((p) => {
+        if (ex > 0 && lgFor(p, t)) {
+          p.og = t.name;
+          ex--;
+        }
+      });
+  });
   // Chaque équipe démarre avec sa propre formation (mélange fixe, réparties sur les 7 formations).
   {
     const ks = Object.keys(FORM),
       rr = rng((Math.random() * 1e9) | 0),
       o = ks.slice().sort(() => rr() - 0.5);
     S.teams.forEach((t, i) => {
-      t.form = o[i % o.length];
+      const lc = LGI[t.name];
+      t.form = (lc && lc.f) || o[i % o.length];
       autoLU(t);
-      if (i !== ti) aiTac(t, rr);
+      if (i !== ti) {
+        aiTac(t, rr);
+        // Style de jeu propre au club (pour varier les adversaires).
+        if (lc && lc.s && TSTY[lc.s]) {
+          const st = TSTY[lc.s];
+          t.sty = lc.s;
+          t.ti = Object.assign({}, st.s);
+          t.m = st.m;
+          t.pr = st.pr;
+        }
+      }
     });
   }
-  if (NJ >= 0) {
-    const t = mkNewTeam(NEWT[NJ], 0);
-    t.fr = 0;
-    S.teams.push(t);
-    S.fx = sched(S.teams.length);
-  }
+  // Point de départ : division du club, ou Ligue Académie si le joueur repart d'en bas.
+  if (V.dv0 == 'bas') lgStartLow(ti);
+  S.fx = lgSched();
   S.teams.forEach((t) =>
     t.sq.forEach((p) => {
       if (!p.og) {
@@ -3978,7 +4016,7 @@ function init(ti, mode, ni) {
           ? ni
           : Math.max(
               0,
-              TN.findIndex((x) => x[0] == planet((T[ti] || [S.teams[ti].name])[0])),
+              TN.findIndex((x) => planet(x[0]) == planet((T[ti] || [S.teams[ti].name])[0])),
             ),
       NC = buildNat(n2);
     if (S.mode == 'D') {
@@ -3986,7 +4024,7 @@ function init(ti, mode, ni) {
       mail(
         'National team: ' + TN[n2][0],
         'On top of your club, the federation of ' +
-          TN[n2][0] +
+          planet(TN[n2][0]) +
           ' entrusts you with its national team for the Galactik Cup (groups, then knockout stage; goal: top 2 of your group). Switch between your two teams with the “Go to the Cup” button in the menu.',
       );
     } else {
@@ -4629,12 +4667,14 @@ function fin(M) {
         tcgEvents(g, c, M.t[j].name);
         if (S.coaches && S.coaches.length) tx('Coaches\' wages', -12 * S.coaches.length);
       } catch (e) {}
-      tx('TV rights', 80);
+      // Revenus de match : plus la division est haute, plus ils sont élevés (droits TV, public, sponsors…).
+      const dm = S.ctx == 'C' ? 1 : DVM[dvOf(t)];
+      tx('TV rights', Math.round(80 * dm));
       // Pas de billetterie en Galactik Cup : le Genesis Stadium n'appartient à aucune équipe.
       tx('Ticketing', i == 0 && S.ctx != 'C' ? Math.round(gate() * (M.dby == 'C' ? 1.4 : M.dby ? 1.2 : 1)) : 0);
-      tx('Win bonuses', g > c ? 150 : 0);
-      tx('Sponsors', spons());
-      tx('Shop', shop());
+      tx('Win bonuses', g > c ? Math.round(150 * dm) : 0);
+      tx('Sponsors', Math.round(spons() * dm));
+      tx('Shop', Math.round(shop() * dm));
       tx('Wages', t.nat ? 0 : -t.sq.reduce((s, p) => s + sal(p), 0));
     }
     t.gf += g;
@@ -4698,6 +4738,11 @@ function startMD0() {
   const sk = S.season + ':' + S.ctx + ':' + S.md,
     again = S.simd == sk;
   if (!again) {
+  // Ligue : rappel des conditions de licence à la mi-saison.
+  if (S.ctx != 'C' && S.md == Math.floor(S.fx.length / 2) && S.lmm != S.season) {
+    S.lmm = S.season;
+    lgMidMail();
+  }
   S.res = [];
   S.teams.concat(S.ctx == 'C' && S.mode == 'C' && S.alt ? S.alt.teams : []).forEach((t) =>
     t.sq.forEach((p) => {
@@ -5431,6 +5476,7 @@ function fromRv(i) {
   let e = '';
   if (rvLive()) e = 'Not possible during a match.';
   else if (sqN(t) >= 15) e = 'Squad full (15 players): swap him with a squad player.';
+  else if (!lgCan(t, p)) e = lgNo(p);
   if (e) {
     V.pn = e;
     return render();
@@ -5546,8 +5592,12 @@ function rkMv(n) {
 }
 // Page complète du championnat.
 function champView() {
+  // Division affichée : celle du club, ou une autre choisie avec les onglets.
+  const dv = V.dvv && V.dvv >= 1 && V.dvv <= DVN ? V.dvv : dvOf(me()),
+    dvn = S.teams.filter((t) => !t.nat && dvOf(t) == dv).length;
   const o = S.teams
       .map((t, i) => [t, i])
+      .filter(([t]) => !t.nat && dvOf(t) == dv)
       .sort((a, b) => b[0].pts - a[0].pts || b[0].gf - b[0].ga - (a[0].gf - a[0].ga) || b[0].gf - a[0].gf),
     my = me(),
     pos = o.findIndex(([t]) => t == my) + 1,
@@ -5556,7 +5606,7 @@ function champView() {
     mine = [];
   S.teams.forEach((t) =>
     (t.sq || []).filter(Boolean).forEach((p) => {
-      all.push([p, t]);
+      if (!t.nat && dvOf(t) == dv) all.push([p, t]);
       if (t == my) mine.push([p, t]);
     }),
   );
@@ -5566,12 +5616,17 @@ function champView() {
   } catch (e) {}
   const rows = o
       .map(([t, i], k) => {
-        const z = k == 0 ? 'ch1' : obj && k + 1 <= obj ? 'cho' : '';
-        return `<tr class="${i == S.t ? 'me' : ''}"><td><span class="chk ${z}" title="${k == 0 ? 'Leader' : z ? 'Within the board\'s target' : ''}">${k + 1}</span></td><td class="chc"${i == S.t ? '' : ` data-n="${mkEsc(t.name)}" onclick="opOpen(this.dataset.n)" style="cursor:pointer" title="View the club's profile"`}>${t.em} <b>${t.name}</b>${ft(t.name)}${rkMv(t.name)}</td><td>${t.pl}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf}</td><td>${t.ga}</td><td>${t.gf - t.ga > 0 ? '+' : ''}${t.gf - t.ga}</td><td class="chpt">${t.pts}</td><td class="chfc">${chForm(t)}</td></tr>`;
+        // Zones : montée possible (3 premiers, sauf en Supernova League), descente (3 derniers, sauf en Ligue Académie).
+        const zu = dv > 1 && k < DVUP,
+          zd = dv < DVN && k >= dvn - DVDN,
+          z = zu ? 'chu' : zd ? 'chd' : k == 0 ? 'ch1' : '',
+          zt = zu ? 'Promotion zone (licence required)' : zd ? 'Relegation zone' : k == 0 ? 'Leader' : '';
+        return `<tr class="${i == S.t ? 'me' : ''}"><td><span class="chk ${z}${dv == dvOf(my) && obj && k + 1 <= obj ? ' chob' : ''}" title="${zt}${dv == dvOf(my) && obj && k + 1 <= obj ? (zt ? ' · ' : '') + 'Board objective' : ''}">${k + 1}</span></td><td class="chc"${i == S.t ? '' : ` data-n="${mkEsc(t.name)}" onclick="opOpen(this.dataset.n)" style="cursor:pointer" title="View the club's profile"`}>${t.em} <b>${t.name}</b>${ft(t.name)}${rkMv(t.name)}</td><td>${t.pl}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf}</td><td>${t.ga}</td><td>${t.gf - t.ga > 0 ? '+' : ''}${t.gf - t.ga}</td><td class="chpt">${t.pts}</td><td class="chfc">${chForm(t)}</td></tr>`;
       })
       .join(''),
     cards = (k) => mine.reduce((a, [p]) => a + rkV(p, k), 0),
-    left = `<div class="card chm"><div class="chmh"><img class="tl" src="${LGL}" alt="Galactik League"><b>Table</b>${hp('chm')}<span class="chlg"><i class="ch1"></i>Leader<i class="cho"></i>Board target (top ${obj})</span></div><div class="chtw"><table class="cht"><tr><th>#</th><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>${rows}</table></div></div>`,
+    dtabs = `<div class="dvtb" role="tablist">${[1, 2, 3, 4, 5, 6].map((d) => `<button role="tab" aria-selected="${d == dv}" class="${d == dv ? 'on' : ''}${d == dvOf(my) ? ' me' : ''}" onclick="V.dvv=${d};render()">${DIVS[d][0]}</button>`).join('')}</div>`,
+    left = `<div class="card chm">${dtabs}<div class="chmh"><img class="tl" src="${LGL}" alt="Galactik League"><b>${dvName(dv)}</b>${hp('chm')}<span class="chlg">${dv > 1 ? '<i class="chu"></i>Promotion (licence required)' : ''}${dv < DVN ? '<i class="chd"></i>Relegation' : ''}${dv == dvOf(my) ? `<i class="cho"></i>Board objective (top ${obj})` : ''}</span></div><div class="chtw"><table class="cht"><tr><th>#</th><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>${rows}</table></div></div>`,
     ap = `<div class="card chs"><b>League overview</b><div class="chap"><div><span>Position</span><b>${pos}${pos == 1 ? 'er' : 'e'}</b></div><div><span>Pts</span><b>${my.pts}</b></div><div><span>DB</span><b>${my.gf - my.ga > 0 ? '+' : ''}${my.gf - my.ga}</b></div><div class="chap2"><span>Recent form</span>${chForm(my)}</div></div>${
       nx
         ? `<div class="chnx"><span>Next match</span><b>${nx.opp.em} ${nx.opp.name}</b><span class="mu">${fmtDay(nx.day)} · ${nx.c == 'C' ? GEN : nx.h ? 'Home' : 'Away'}</span></div>`
@@ -5836,12 +5891,7 @@ function pwaI() {
 // (bêta) » ou « À venir ». Modifier ici pour mettre la feuille de route à jour.
 const RMP = [
   ['Club artwork on the menu', 'A picture for each club on the “Continue career” tile: 12 of 14 clubs are ready, Vortex and Comet are still to come.', 'In progress'],
-  [
-    '1-vs-1 multiplayer mode',
-    'Face another player in a 1-vs-1 match: your saved team against the team from another player\'s save.',
-    'Coming soon',
-  ],
-  ['Twitch integration', 'Link the game to Twitch (details to come).', 'Coming soon'],
+  ['New licence conditions', 'More requirements to go up a division, added over time (on top of the stadium and budget).', 'Coming soon'],
 ];
 
 /* ===== Console de debug (admin) ===== */
@@ -5901,7 +5951,7 @@ const DBGC = {
     d: 'Game state',
     f: () =>
       S
-        ? `${me().name} · season ${S.season} · matchday ${S.md}/${S.fx.length} · ${S.cash} credits · confidence ${S.conf}% · squad ${me().sq.length} · version ${GV}${S.dbgInf ? ' · infinite money' : ''}`
+        ? `${me().name} · season ${S.season} · matchday ${S.md}/${S.fx.length} · ${money(S.cash)} · confidence ${S.conf}% · squad ${me().sq.length} · version ${GV}${S.dbgInf ? ' · infinite money' : ''}`
         : 'No game in progress.',
   },
   money: {
@@ -6825,7 +6875,7 @@ function eqCols(v, t) {
     ['pt', 'Potential', (p) => (p.pt && p.age <= PTA ? p.pt : 0), (p) => (p.pt && p.age <= PTA ? nbg(p.pt) : '<span class="mu">—</span>')],
     ['inf', 'Info', (p) => (p.inj || 0) + (p.sus || 0), (p) => eqInf(p)],
     ['age', 'Age', (p) => p.age, (p) => p.age],
-    ['val', 'Value', (p) => price(p), (p) => price(p) + ' cr.'],
+    ['val', 'Value', (p) => price(p), (p) => money(price(p))],
     ['e', 'Condition', (p) => p.e ?? 100, (p) => bar(p.e ?? 100)],
     ['xp', 'Exp.', (p) => (p.o >= ptCap(p) ? 100 : p.xp || 0), (p) => xpB(p) || '<span class="mu">—</span>'],
     ['mo', 'Morale', (p) => eqMo(p), (p) => mo(p)],
@@ -7101,8 +7151,8 @@ function eqRap(t) {
     ['Average rating', nbg(eqAvg(S0.map((p) => p.o)))],
     ['Squad size', S0.length],
     ['Average age', avgA],
-    ['Average value', eqAvg(S0.map(price)) + ' cr.'],
-    ['Total value', S0.reduce((s, p) => s + price(p), 0) + ' cr.'],
+    ['Average value', money(eqAvg(S0.map(price)))],
+    ['Total value', money(S0.reduce((s, p) => s + price(p), 0))],
   ]
     .map(([l, v]) => `<div class="eqk"><span>${l}</span><b>${v}</b></div>`)
     .join('')}</div>
@@ -7325,7 +7375,7 @@ function statView() {
       D = -e.filter(([, a]) => a < 0).reduce((a, x) => a + x[1], 0),
       sl = t.sq.reduce((a, p) => a + sal(p), 0);
     h +=
-      `<div class="stg2 wide">${stT('Cash', S.cash + ' cr.')}${stT('Income (season)', '+' + R)}${stT('Expenses (season)', '−' + D)}${stT('Result', (R - D >= 0 ? '+' : '') + (R - D))}${stT('Wage bill', sl + '/match')}${stT('Sponsors', spons() + '/match')}${stT('Ticketing', gate(), 'per home match')}${stT('Cash record', all.length ? Math.max(...all) : S.cash)}</div><div class="card"><b>Cash this season</b>${stSp(cs, { l0: 'MD1', l1: 'J' + cs.length })}</div><div class="card"><b>Cash since the start</b>${stSp(all, { l0: '1st match', l1: 'last match', c: '#d6891a' })}</div><div class="card"><b>Main items</b><table class="rkt">` +
+      `<div class="stg2 wide">${stT('Budget', money(S.cash))}${stT('Income (season)', '+' + money(R))}${stT('Expenses (season)', '−' + money(D))}${stT('Result', (R - D >= 0 ? '+' : '') + money(R - D))}${stT('Wage bill', sl + '/match')}${stT('Sponsors', spons() + '/match')}${stT('Ticketing', gate(), 'per home match')}${stT('Cash record', all.length ? Math.max(...all) : S.cash)}</div><div class="card"><b>Cash this season</b>${stSp(cs, { l0: 'MD1', l1: 'J' + cs.length })}</div><div class="card"><b>Cash since the start</b>${stSp(all, { l0: '1st match', l1: 'last match', c: '#d6891a' })}</div><div class="card"><b>Main items</b><table class="rkt">` +
       e
         .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
         .slice(0, 8)
@@ -7779,7 +7829,7 @@ function render() {
         ls = [...document.querySelectorAll('#app ' + LS.split(', ').join(', #app '))].map((e) => e.scrollTop),
         sk = V.tab + '|' + (V.mo ?? '') + '|' + (V.menu ? 'M' : '');
       $('app').innerHTML = lgR(
-        addHelp(v) + svBox() + fwBox() + ttBox() + ldBox() + pcBox() + opBox() + psoBox() + (typeof aucBox == 'function' ? aucBox() : '') + (typeof npBox == 'function' ? npBox() : '') + (typeof vesBox == 'function' ? vesBox() : '') + (typeof tifoBox == 'function' ? tifoBox() : '') + frBox() + mgBox() + fbBox() + legBox(),
+        addHelp(v) + svBox() + fwBox() + ttBox() + ldBox() + pcBox() + opBox() + psoBox() + (S && !V.menu && !V.cr ? (S.lost ? lgLostView() : lgOver() && !(V.m && !V.m.done) ? lgOverView() : '') : '') + (typeof aucBox == 'function' ? aucBox() : '') + (typeof npBox == 'function' ? npBox() : '') + (typeof vesBox == 'function' ? vesBox() : '') + (typeof tifoBox == 'function' ? tifoBox() : '') + frBox() + mgBox() + fbBox() + legBox(),
       );
       if (V._sk === sk) {
         const mn1 = document.querySelector('#app .mn');
@@ -8286,10 +8336,10 @@ function mkJoin() {
           ' joins the Galactik League this season. We have learned that you signed ' +
           MKD.b +
           ': he belongs to us, and we are taking him back.\n\nOur offer is not negotiable: ' +
-          g.toLocaleString('en-GB') +
-          ' credits, i.e. 2.5 times the ' +
-          k.pp.toLocaleString('en-GB') +
-          ' credits you paid. The sum is already in the club\'s account and ' +
+          money(g) +
+          ', i.e. 2.5 times the ' +
+          money(k.pp) +
+          ' you paid. The sum is already in the club\'s account and ' +
           MKD.b +
           ' has joined our squad.\n\nWe will meet again on the pitch.'
       : 'Manager,\n\n' +
@@ -8491,7 +8541,7 @@ function mkRows(A) {
       .map(([p, c]) => {
         const cp = compat(p, me().name),
           n = mkEsc(p.n).replace(/'/g, '&#39;');
-        return `<div class="mkr" data-n="${mkEsc(p.n)}" onclick="prof('nm',this.dataset.n)"><b class="mkp" style="color:${col(p.p)}">${p.p}</b><span class="mkn"><b>${p.c ? '★ ' : ''}${p.n}</b><small>${p.age || '—'} yrs</small></span><span class="mkc">${c}</span><span class="mkl2">${planet(p.og || c)}<small>${plFlu(p)}</small></span><span class="mkx ${cp >= 70 ? 'g' : cp >= 40 ? 'o' : 'r'}">${cp} %</span><span class="fvr ${p.o >= 70 ? 'g' : p.o >= 50 ? 'o' : 'r'}">${p.o}</span><b class="mkv" title="${mkEsc(prTip(p))}">${price(p)}</b><span class="mka"><button class="mtw ${wl.includes(p.n) ? 'on' : ''}" title="Follow" onclick="event.stopPropagation();wlN(this.closest('.mkr').dataset.n)"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></button><button class="p" onclick="event.stopPropagation();ofOpenN(this.closest('.mkr').dataset.n)">${act.has(p.n) ? 'Offer pending' : 'Offer'}</button></span></div>`;
+        return `<div class="mkr" data-n="${mkEsc(p.n)}" onclick="prof('nm',this.dataset.n)"><b class="mkp" style="color:${col(p.p)}">${p.p}</b><span class="mkn"><b>${p.c ? '★ ' : ''}${p.n}</b><small>${p.age || '—'} yrs</small></span><span class="mkc">${c}</span><span class="mkl2">${planet(p.og || c)}<small>${plFlu(p)}</small></span><span class="mkx ${cp >= 70 ? 'g' : cp >= 40 ? 'o' : 'r'}">${cp} %</span><span class="fvr ${p.o >= 70 ? 'g' : p.o >= 50 ? 'o' : 'r'}">${p.o}</span><b class="mkv" title="${mkEsc(prTip(p))}">${money(price(p))}</b><span class="mka"><button class="mtw ${wl.includes(p.n) ? 'on' : ''}" title="Follow" onclick="event.stopPropagation();wlN(this.closest('.mkr').dataset.n)"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></button><button class="p" onclick="event.stopPropagation();ofOpenN(this.closest('.mkr').dataset.n)">${act.has(p.n) ? 'Offer pending' : 'Offer'}</button></span></div>`;
       })
       .join('') || '<div class="mu" style="padding:10px">No player matches this search.</div>'
   );
@@ -8598,7 +8648,7 @@ function mktViewL() {
       }</div><div class="fvft"><span>Total</span><b>${sm(A)}</b></div></div>`,
     kpi = (l, v) => `<div class="fvk"><small>${l}</small><b>${v}</b></div>`,
     tb = [['ap', 'Overview'], ['rc', 'Search'], ['of', 'Offers (' + (S.no || []).filter(NEGACT).length + ')'], ['sv', 'Sale' + (slCnt() ? ' <span class="svd">' + slCnt() + '</span>' : '')], ['pr', 'Loans'], ['cv', 'Targets (' + wl.length + ')'], ['st', 'Staff']],
-    head = `<div class="fvw"><div class="fvk6 mtk">${kpi('Credits', S.cash)}${kpi('Squad', sqN(t) + '/15' + (rvN(t) ? ' +' + rvN(t) + ' res.' : ''))}${kpi('Available players', PO.length)}${kpi('Pending offers', (S.no || []).filter(NEGACT).length)}</div><div class="tvt mtt">${tb.map(([q, l]) => `<button class="${k == q ? 'on' : ''}" onclick="mtTab('${q}')">${l}</button>`).join('')}</div>`;
+    head = `<div class="fvw"><div class="fvk6 mtk">${kpi('Budget', money(S.cash))}${kpi('Squad', sqN(t) + '/15' + (rvN(t) ? ' +' + rvN(t) + ' res.' : ''))}${kpi('Available players', PO.length)}${kpi('Pending offers', (S.no || []).filter(NEGACT).length)}</div><div class="tvt mtt">${tb.map(([q, l]) => `<button class="${k == q ? 'on' : ''}" onclick="mtTab('${q}')">${l}</button>`).join('')}</div>`;
   let body = '';
   if (k == 'ap') {
     const best = PO.slice()
@@ -8613,7 +8663,7 @@ function mktViewL() {
     body = `<div class="fvg2c"><div class="card fvc fvgo" onclick="if(!event.target.closest('.hp'))mkRcFresh()"><div class="fvh"><b>Best available players</b>${hp('mt1')}<span class="mu">${PO.length} players</span></div><div class="mth"><span>Position</span><span>Player</span><span>Rating</span><span>Origin</span><span>Price</span><span></span></div><div class="fvtb" style="max-height:340px">${best
       .map(
         ([p, c]) =>
-          `<div class="mtr mtb" data-n="${mkEsc(p.n)}" onclick="mtGoP(this.dataset.n)"><b class="mtp" style="color:${col(p.p)}">${p.p}</b><span class="fvj">${p.n}</span>${chip(p.o)}<span class="fvcl">${c}</span><b>${price(p)}</b>${star(p.n)}</div>`,
+          `<div class="mtr mtb" data-n="${mkEsc(p.n)}" onclick="mtGoP(this.dataset.n)"><b class="mtp" style="color:${col(p.p)}">${p.p}</b><span class="fvj">${p.n}</span>${chip(p.o)}<span class="fvcl">${c}</span><b>${money(price(p))}</b>${star(p.n)}</div>`,
       )
       .join('')}</div><div class="ctl" style="margin-top:8px"><button class="p" onclick="mtTab('rc')">Open the search</button></div></div>
     <div class="card fvc fvgo" onclick="if(!event.target.closest('.hp'))mtTab('cv')"><div class="fvh"><b>Targeted players</b><span class="mu">${wl.length}</span></div><div class="fvtb" style="max-height:300px">${wr || '<div class="mu" style="padding:8px 2px">Tap a player\'s star to follow him here.</div>'}</div><div class="ctl" style="margin-top:8px"><button class="p" onclick="mtTab('cv')">Target list</button></div></div></div>
@@ -8626,7 +8676,7 @@ function mktViewL() {
         .join('') || '<div class="mu" style="padding:8px 2px">No transfers yet: League clubs trade players over the course of the season.</div>'
     }</div></div>
     <div class="fv3" style="margin-top:10px">${log(kk('in'), 'Arrivals', 0, 'fin2')}${log(kk('out'), 'Departures', 0)}${log(lns, 'Loans', 1)}</div>
-    <div class="card fvsum" style="margin-top:10px">${[['Movements', L.length], ['Total spent', spent], ['Total received', gain], ['Balance', (gain - spent > 0 ? '+' : '') + (gain - spent)], ['Most expensive', top ? top.n + ' (' + top.a + ')' : '—'], ['Next refresh', MKRC[mkRN()] != null ? MKRC[mkRN()] + ' cr.' : 'None']].map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>`;
+    <div class="card fvsum" style="margin-top:10px">${[['Movements', L.length], ['Total spent', money(spent)], ['Total received', money(gain)], ['Balance', (gain - spent > 0 ? '+' : '') + money(gain - spent)], ['Most expensive', top ? top.n + ' (' + money(top.a) + ')' : '—'], ['Next refresh', MKRC[mkRN()] != null ? money(MKRC[mkRN()]) : 'None']].map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>`;
   } else if (k == 'rc') {
     body = mkSearch();
   } else if (k == 'of') {
@@ -8646,7 +8696,7 @@ function mktViewL() {
             .map(([p]) => {
               const c = plOwner(p.n) ? plOwner(p.n).name : 'Free agent',
                 cp = compat(p, me().name);
-              return `<div class="mkr" data-n="${mkEsc(p.n)}" onclick="prof('nm',this.dataset.n)"><b class="mkp" style="color:${col(p.p)}">${p.p}</b><span class="mkn"><b>${p.n}</b><small>${p.age || '—'} yrs</small></span><span class="mkc">${c}</span><span class="mkl2">${planet(p.og || c)}<small>${plFlu(p)}</small></span><span class="mkx ${cp >= 70 ? 'g' : cp >= 40 ? 'o' : 'r'}">${cp} %</span>${chip(p.o)}<b class="mkv">${price(p)}</b><span class="mka">${star(p.n)}<button class="p" onclick="event.stopPropagation();ofOpenN(this.closest('.mkr').dataset.n)">Offer</button></span></div>`;
+              return `<div class="mkr" data-n="${mkEsc(p.n)}" onclick="prof('nm',this.dataset.n)"><b class="mkp" style="color:${col(p.p)}">${p.p}</b><span class="mkn"><b>${p.n}</b><small>${p.age || '—'} yrs</small></span><span class="mkc">${c}</span><span class="mkl2">${planet(p.og || c)}<small>${plFlu(p)}</small></span><span class="mkx ${cp >= 70 ? 'g' : cp >= 40 ? 'o' : 'r'}">${cp} %</span>${chip(p.o)}<b class="mkv">${money(price(p))}</b><span class="mka">${star(p.n)}<button class="p" onclick="event.stopPropagation();ofOpenN(this.closest('.mkr').dataset.n)">Offer</button></span></div>`;
             })
             .join('')
         : '<div class="mu">No players followed. In Search, tap a player\'s star to add him here.</div>'
@@ -8655,7 +8705,7 @@ function mktViewL() {
       .join('')}</div>`;
   } else {
     body =
-`<div class="card"><b>💰 ${S.cash} credits</b> <span class="mu">(+80 per match, +150 per win)</span></div><h2>Stadium</h2><div class="card"><div class="row"><span class="nm">Stadium lvl ${S.st} · ${2000 * S.st} seats <span class="mu">estimated home takings: ${gate()}</span></span><button onclick="upS()" ${S.st >= 5 || S.cash < S.st * 1000 + 500 ? 'disabled' : ''}>+ ${S.st * 1000 + 500}</button></div><div class="row"><span class="nm">Ticket price: ${S.tk} <span class="mu">(more expensive = fewer people)</span></span><button onclick="S.tk=Math.max(5,S.tk-1);save();render()">−</button><button onclick="S.tk=Math.min(25,S.tk+1);save();render()">+</button></div></div><h2>Staff</h2><div class="stfg">` +
+`<div class="card"><b>💰 ${money(S.cash)}</b> <span class="mu">(match income ×${DVM[dvOf(me())]} en ${dvName(dvOf(me()))})</span></div><h2>Stadium</h2><div class="card"><div class="row"><span class="nm">Stadium lvl ${S.st}/${STMAX} · ${stCap().toLocaleString('en-GB')} seats <span class="mu">estimated home takings: ${money(gate())}</span></span><button onclick="upS()" ${S.st >= STMAX || S.cash < stCost() ? 'disabled' : ''}>${S.st >= STMAX ? 'Max level' : '+ ' + money(stCost())}</button></div><div class="row"><span class="nm">Ticket price: ${S.tk} <span class="mu">(more expensive = fewer people)</span></span><button onclick="S.tk=Math.max(5,S.tk-1);save();render()">−</button><button onclick="S.tk=Math.min(25,S.tk+1);save();render()">+</button></div></div><h2>Staff</h2><div class="stfg">` +
     Object.keys(NS)
       .map(
         (k) =>
@@ -8667,7 +8717,7 @@ function mktViewL() {
   }
   return head + body + '</div>' + ofModal();
 }
-// Coût des actualisations du marché entre deux matchs : 50 crédits puis 100 (maximum 2).
+// Coût des actualisations du marché entre deux matchs : 50 k puis 100 (maximum 2).
 const MKRC = [50, 100];
 // Nombre d'actualisations déjà faites avant ce match.
 function mkRN() {
@@ -8675,7 +8725,7 @@ function mkRN() {
 }
 
 
-// Améliore un poste du staff (entraîneur, kiné, analyste…) : coûte 800 crédits × niveau.
+// Améliore un poste du staff (entraîneur, kiné, analyste…) : coûte 800 k × niveau.
 function up(k) {
   const c = S.staff[k] * 800;
   if (S.cash >= c && S.staff[k] < 5) {
@@ -8694,6 +8744,7 @@ const NEGACT = (x) => x.st == 'pend' || x.st == 'pl' || x.st == 'ctr' || x.st ==
 // Achat concret d'un joueur à un montant donné (vérifie l'argent et la place dans l'effectif).
 function buyAt(np, fee) {
   const t = me();
+  if (!lgCan(t, np)) return lgToast(np), false;
   if (S.cash < fee || sqN(t) >= 15) return false;
   tx('Transfers', -fee);
   const ow = plOwner(np.n),
@@ -8734,6 +8785,8 @@ function ofDef(p) {
   return d;
 }
 function ofFrom(p, x, over) {
+  // Quota d'étrangers de la division : recrutement bloqué au-delà.
+  if (!lgCan(me(), p)) return lgToast(p);
   const d = ofDef(p);
   V.of = Object.assign({ n: p.n }, d, x ? { fee: x.fee, sb: x.sb, sw: x.sw, tb: x.tb || 0, ct: x.ct, num: x.num || d.num } : {}, over || {});
   render();
@@ -8848,9 +8901,15 @@ function ofSend() {
 }
 // Récapitulatif des conditions d'une offre.
 const ofTerms = (x, sw) =>
-  `Transfer <b>${x.fee}</b> cr. · signing bonus ${x.sb} cr. · wages <b>${sw || x.sw}</b> / match · title bonus ${x.tb || 0} cr. · ${x.ct} an${x.ct > 1 ? 's' : ''}`;
+  `Transfer <b>${money(x.fee)}</b> · signing bonus ${money(x.sb)} · wages <b>${sw || x.sw}</b> / match · title bonus ${money(x.tb || 0)} · ${x.ct} an${x.ct > 1 ? 's' : ''}`;
 // Conclut le transfert : paie le montant et la prime, applique salaire, prime de titre et durée.
 function ofSign(x, auto) {
+  if (x.p && !lgCan(me(), x.p)) {
+    x.st = 'exp';
+    x.note = lgNo(x.p);
+    mail('Transfer cancelled: ' + x.n, lgNo(x.p));
+    return false;
+  }
   if (S.cash < x.fee + x.sb || sqN(me()) >= 15) {
     if (auto) {
       x.st = 'exp';
@@ -8875,7 +8934,7 @@ function ofSign(x, auto) {
   np.ct = x.ct;
   x.st = 'acc';
   x.note = 'Transfer completed.';
-  mail('Transfer completed: ' + x.n, x.cl + ' confirms the departure of ' + x.n + ' to your club (' + x.fee + ' credits). ' + x.n + ' signs for ' + x.ct + ' an' + (x.ct > 1 ? 's' : '') + ', with wages of ' + x.sw + ' per match' + (x.sb ? ' and a signing bonus of ' + x.sb + ' credits' : '') + (x.tb ? '; title bonus: ' + x.tb + ' credits' : '') + '. He will wear no. ' + np.num + (np.num != x.num ? ' (no. ' + x.num + ' had been assigned in the meantime)' : '') + '. Welcome!');
+  mail('Transfer completed: ' + x.n, x.cl + ' confirms the departure of ' + x.n + ' to your club (' + money(x.fee) + '). ' + x.n + ' signs for ' + x.ct + ' an' + (x.ct > 1 ? 's' : '') + ', with wages of ' + x.sw + ' per match' + (x.sb ? ' and a signing bonus of ' + money(x.sb) + '' : '') + (x.tb ? '; title bonus: ' + money(x.tb) + '' : '') + '. He will wear no. ' + np.num + (np.num != x.num ? ' (no. ' + x.num + ' had been assigned in the meantime)' : '') + '. Welcome!');
   return true;
 }
 // Chaque jour : le club puis le joueur répondent aux offres arrivées à échéance ; les contre-offres expirent.
@@ -8888,16 +8947,16 @@ function negTick() {
         if (d[0] == 'acc') {
           x.st = 'pl';
           x.dr = h ? S.day : S.day + 1 + ((Math.random() * 2) | 0);
-          mail('Agreement from ' + x.cl + ' for ' + x.n, x.cl + ' accepts your offer of ' + x.fee + ' credits for ' + x.n + '. The player must now consider your personal terms: signing bonus, wages and title bonus.');
+          mail('Agreement from ' + x.cl + ' for ' + x.n, x.cl + ' accepts your offer of ' + money(x.fee) + ' for ' + x.n + '. The player must now consider your personal terms: signing bonus, wages and title bonus.');
         } else if (d[0] == 'ctr') {
           x.st = 'ctr';
           x.cf = Math.max(d[1], x.fee + 10);
           x.ex = S.day + 3;
-          mail('Counter-offer from ' + x.cl + ' for ' + x.n, x.cl + ' responds to your offer of ' + x.fee + ' credits for ' + x.n + ': the club asks for ' + x.cf + ' credits. You have 3 days to accept or decline (Transfers > Offers).');
+          mail('Counter-offer from ' + x.cl + ' for ' + x.n, x.cl + ' responds to your offer of ' + money(x.fee) + ' for ' + x.n + ': the club asks for ' + money(x.cf) + '. You have 3 days to accept or decline (Transfers > Offers).');
         } else {
           x.st = 'rej';
           x.note = d[1];
-          mail('Offer declined by ' + x.cl + ' : ' + x.n, x.cl + ' declines your offer of ' + x.fee + ' credits for ' + x.n + '. ' + d[1]);
+          mail('Offer declined by ' + x.cl + ' : ' + x.n, x.cl + ' declines your offer of ' + money(x.fee) + ' for ' + x.n + '. ' + d[1]);
         }
       }
       if (x.st == 'pl' && (h || S.day >= x.dr)) {
@@ -8965,7 +9024,7 @@ function ofModal() {
     tp = rp >= 1 ? ['The player will be won over', '#2fb36b'] : rp >= 0.85 ? ['He may ask for better wages', '#e0a526'] : rp >= 0.65 ? ['Insufficient: refusal likely', '#e8743b'] : ['Very insufficient: refusal almost certain', '#e5484d'],
     ex = (S.no || []).find((q) => q.n == p.n && NEGACT(q)),
     nuX = numUser(Math.round(+o.num || 0), p.n);
-  return `<div class="mo" onclick="V.of=null;render()"><div class="card ofm" onclick="event.stopPropagation()"><div class="ofh"><b>Make an offer</b><button class="pfx" onclick="V.of=null;render()" aria-label="Close">✕</button></div><div class="ofp"><div class="pg">${pc(p, '', 'void 0', '')}</div><div class="ofi"><b>${p.n}</b><div class="mu">${p.p} · ${p.age || '—'} yrs · rating ${p.o}</div><div class="ofk"><span>Estimated value</span><b>${pr}</b></div><div class="ofk"><span>Current wages</span><b>${sal(p)} / match</b></div><div class="ofk"><span>Your credits</span><b>${S.cash}</b></div></div></div>${ex ? `<div class="mu" style="margin:6px 0">A negotiation is already under way for this player: a new offer will replace it.</div>` : ''}<h3 class="ofh3">The selling club</h3>${ofRow('Transfer fee', 'fee', 10, 1, 'credits')}<div class="ctl" style="justify-content:center;margin:4px 0">${[[80, '80 %'], [100, 'Value'], [110, '110 %'], [125, '125 %']].map(([v, l]) => `<button onclick="ofSet(${v},'pct')">${l}</button>`).join('')}</div><div class="oft" style="color:${tone[1]}">${tone[0]}</div><h3 class="ofh3">The player</h3>${ofRow('Signing bonus', 'sb', 5, 0, 'paid on signing')}${ofRow('Wages', 'sw', 1, 1, 'per match')}${ofRow('Title bonus', 'tb', 10, 0, 'if you win the league (≈ ' + Math.round(titleP() * 100) + '% chance)')}<div class="ofg"><span>Contract length</span><div class="ofa2">${[1, 2, 3, 4].map((n) => `<button class="${o.ct == n ? 'p' : ''}" onclick="ofSet(${n},'abs','ct')">${n} an${n > 1 ? 's' : ''}</button>`).join('')}</div></div><div class="oft" style="color:${tp[1]}">${tp[0]}</div>${ofRow('Shirt number', 'num', 1, 1, '1 à 99')}${nuX ? `<div class="oft" style="color:#e5484d">No. ${o.num} is already worn by ${nuX.n}: choose another number.</div>` : `<div class="oft" style="color:#2fb36b">No. ${o.num} is free.</div>`}<div class="mu" style="text-align:center">The club replies within 2 to 4 days, then the player considers your terms. Nothing is paid before agreement: cost on signing <b>${fee + o.sb}</b> cr.</div>${full ? '<div class="oft" style="color:#e5484d">Squad full (15 players): sell a player first.</div>' : ''}${broke ? '<div class="oft" style="color:#e5484d">You don\'t have enough credits (transfer + bonus).</div>' : ''}<div class="ctl" style="justify-content:center;margin-top:8px"><button class="p" onclick="ofSend()" ${full || broke || nuX ? 'disabled' : ''}>Submit the offer</button><button onclick="V.of=null;render()">Cancel</button></div></div></div>`;
+  return `<div class="mo" onclick="V.of=null;render()"><div class="card ofm" onclick="event.stopPropagation()"><div class="ofh"><b>Make an offer</b><button class="pfx" onclick="V.of=null;render()" aria-label="Close">✕</button></div><div class="ofp"><div class="pg">${pc(p, '', 'void 0', '')}</div><div class="ofi"><b>${p.n}</b><div class="mu">${p.p} · ${p.age || '—'} yrs · rating ${p.o}</div><div class="ofk"><span>Estimated value</span><b>${pr}</b></div><div class="ofk"><span>Current wages</span><b>${sal(p)} / match</b></div><div class="ofk"><span>Your credits</span><b>${S.cash}</b></div></div></div>${ex ? `<div class="mu" style="margin:6px 0">A negotiation is already under way for this player: a new offer will replace it.</div>` : ''}<h3 class="ofh3">The selling club</h3>${ofRow('Transfer fee', 'fee', 10, 1, 'credits')}<div class="ctl" style="justify-content:center;margin:4px 0">${[[80, '80 %'], [100, 'Value'], [110, '110 %'], [125, '125 %']].map(([v, l]) => `<button onclick="ofSet(${v},'pct')">${l}</button>`).join('')}</div><div class="oft" style="color:${tone[1]}">${tone[0]}</div><h3 class="ofh3">The player</h3>${ofRow('Signing bonus', 'sb', 5, 0, 'paid on signing')}${ofRow('Wages', 'sw', 1, 1, 'per match')}${ofRow('Title bonus', 'tb', 10, 0, 'if you win the league (≈ ' + Math.round(titleP() * 100) + '% chance)')}<div class="ofg"><span>Contract length</span><div class="ofa2">${[1, 2, 3, 4].map((n) => `<button class="${o.ct == n ? 'p' : ''}" onclick="ofSet(${n},'abs','ct')">${n} an${n > 1 ? 's' : ''}</button>`).join('')}</div></div><div class="oft" style="color:${tp[1]}">${tp[0]}</div>${ofRow('Shirt number', 'num', 1, 1, '1 à 99')}${nuX ? `<div class="oft" style="color:#e5484d">No. ${o.num} is already worn by ${nuX.n}: choose another number.</div>` : `<div class="oft" style="color:#2fb36b">No. ${o.num} is free.</div>`}<div class="mu" style="text-align:center">The club replies within 2 to 4 days, then the player considers your terms. Nothing is paid before agreement: cost on signing <b>${money(fee + o.sb)}</b></div>${full ? '<div class="oft" style="color:#e5484d">Squad full (15 players): sell a player first.</div>' : ''}${broke ? '<div class="oft" style="color:#e5484d">You don\'t have enough credits (transfer + bonus).</div>' : ''}<div class="ctl" style="justify-content:center;margin-top:8px"><button class="p" onclick="ofSend()" ${full || broke || nuX ? 'disabled' : ''}>Submit the offer</button><button onclick="V.of=null;render()">Cancel</button></div></div></div>`;
 }
 // Onglet « Offres » : offres en attente, contre-propositions à traiter et historique.
 function ofView() {
@@ -8978,9 +9037,9 @@ function ofView() {
       let b;
       if (x.st == 'pend') b = `<span class="mu">${x.cl} will reply in ${Math.max(0, x.dr - S.day)} day${x.dr - S.day > 1 ? 's' : ''}</span><button onclick="negNo(${j})">Withdraw the offer</button>`;
       else if (x.st == 'pl') b = `<span class="mu">${x.cl} agrees; ${x.n} is considering your terms (reply in ${Math.max(0, x.dr - S.day)} day${x.dr - S.day > 1 ? 's' : ''})</span><button onclick="negNo(${j})">Withdraw the offer</button>`;
-      else if (x.st == 'ctr') b = `<span class="oft2">${x.cl} asks for <b>${x.cf}</b> cr. (instead of ${x.fee})</span><span class="mu">To handle before ${fmtDay(x.ex)}</span><button class="p" onclick="negAccept(${j})" ${S.cash < x.cf + x.sb || me().sq.length >= 15 ? 'disabled' : ''}>Accept (${x.cf} cr.)</button><button onclick="negNo(${j})">Decline</button><button onclick="ofRe(${j})">Negotiate</button>`;
+      else if (x.st == 'ctr') b = `<span class="oft2">${x.cl} asks for <b>${money(x.cf)}</b> (instead of ${x.fee})</span><span class="mu">To handle before ${fmtDay(x.ex)}</span><button class="p" onclick="negAccept(${j})" ${S.cash < x.cf + x.sb || me().sq.length >= 15 ? 'disabled' : ''}>Accept (${money(x.cf)})</button><button onclick="negNo(${j})">Decline</button><button onclick="ofRe(${j})">Negotiate</button>`;
       else b = `<span class="oft2">${x.n} asks for wages of <b>${x.pc.sw}</b> / match (instead of ${x.sw})</span><span class="mu">To handle before ${fmtDay(x.ex)}</span><button class="p" onclick="negAccept(${j})" ${cant ? 'disabled' : ''}>Accept</button><button onclick="negNo(${j})">Decline</button><button onclick="ofRe(${j})">Negotiate</button>`;
-      return `<div class="ofr"><div class="ofc"><b>${x.n}</b><span class="mu">${x.p.p} · rating ${x.p.o} · value ${price(x.p)} · ${x.cl}</span><span class="mu ofct">${ofTerms(x)}</span></div><div class="ofs">${b}</div></div>`;
+      return `<div class="ofr"><div class="ofc"><b>${x.n}</b><span class="mu">${x.p.p} · rating ${x.p.o} · value ${money(price(x.p))} · ${x.cl}</span><span class="mu ofct">${ofTerms(x)}</span></div><div class="ofs">${b}</div></div>`;
     };
   return `<h2>Transfer offers ${hp('mt3')}</h2><div class="card">${A.map(row).join('') || '<div class="mu">No negotiations under way. In Search, tap a player to submit an offer.</div>'}</div><h2>History</h2><div class="card hscr">${H.map(([x]) => `<div class="ofr"><div class="ofc"><b>${x.n}</b><span class="mu">${x.cl || ''} · ${ofTerms(x)}</span>${x.note ? `<span class="mu">${x.note}</span>` : ''}</div><div class="ofs"><span class="ofb ${x.st}">${sT[x.st] || ''}</span></div></div>`).join('') || '<div class="mu">No history.</div>'}</div>`;
 }
@@ -9012,7 +9071,7 @@ function tbPay(w) {
     const n = me().sq.reduce((a, p) => a + (p.tb || 0), 0);
     if (n > 0) {
       tx('Bonuses', -n);
-      mail('Title bonuses paid', 'You have won ' + w + ' : ' + n + ' credits in bonuses are paid to the players concerned.');
+      mail('Title bonuses paid', 'You have won ' + w + ' : ' + money(n) + ' in bonuses are paid to the players concerned.');
     }
   } catch (e) {}
 }
@@ -9058,7 +9117,7 @@ function svList() {
   const du = [15, 30, 45].includes(f.du) ? f.du : 30;
   S.sl.unshift({ n: p.n, ask: Math.max(1, Math.round(f.ask || price(p))), sb: Math.max(0, Math.round(f.sb || 0)), cp: f.cp ? 1 : 0, d0: S.day, ex: S.day + du, of: [] });
   V.vf = null;
-  mail('Up for sale: ' + p.n, p.n + ' is now on the transfer market, at ' + S.sl[0].ask + ' credits' + (S.sl[0].sb ? ' more ' + S.sl[0].sb + ' signing bonus' : '') + '. Interested clubs will send their offers: you will consider them in Transfers > Sale. The listing lasts ' + du + ' days.');
+  mail('Up for sale: ' + p.n, p.n + ' is now on the transfer market, at ' + money(S.sl[0].ask) + '' + (S.sl[0].sb ? ' more ' + S.sl[0].sb + ' signing bonus' : '') + '. Interested clubs will send their offers: you will consider them in Transfers > Sale. The listing lasts ' + du + ' days.');
   save();
   render();
 }
@@ -9092,7 +9151,7 @@ function svCt(li, oi, f) {
     o.sb = Math.round((o.sb || 0) * f);
     o.cn = 1;
     o.ex = Math.max(o.ex, S.day + 2);
-    mail('Counter-proposal accepted: ' + l.n, cn + ' agrees to raise its offer for ' + l.n + ' : ' + (o.fee + o.sb) + ' credits in total. It\'s up to you (Transfers > Sale).');
+    mail('Counter-proposal accepted: ' + l.n, cn + ' agrees to raise its offer for ' + l.n + ' : ' + money((o.fee + o.sb)) + ' in total. It\'s up to you (Transfers > Sale).');
   } else {
     slHist(l.n, cn, o.fee + (o.sb || 0), 'rej');
     l.of.splice(oi, 1);
@@ -9136,7 +9195,7 @@ function svAcc(li, oi) {
   autoLU(c);
   slHist(p.n, c.name, tot, 'sold');
   S.sl.splice(li, 1);
-  mail('Sale completed: ' + p.n, p.n + ' joins ' + c.name + ' for ' + tot + ' credits' + (tot > now ? ' : ' + now + ' paid now, ' + (tot - now) + ' in 30 days.' : '.'));
+  mail('Sale completed: ' + p.n, p.n + ' joins ' + c.name + ' for ' + money(tot) + '' + (tot > now ? ' : ' + now + ' paid now, ' + (tot - now) + ' in 30 days.' : '.'));
   save();
   render();
 }
@@ -9147,7 +9206,7 @@ function saleTick() {
     S.sp = (S.sp || []).filter((x) => {
       if (S.day < x.d) return true;
       tx('Transfers', x.a);
-      mail('Sale balance received', x.cn + ' pays the balance of ' + x.a + ' credits for ' + x.n + '.');
+      mail('Sale balance received', x.cn + ' pays the balance of ' + money(x.a) + ' for ' + x.n + '.');
       return false;
     });
     if (!(S.sl || []).length) return;
@@ -9176,7 +9235,7 @@ function saleTick() {
           const sb = Math.round((T * (l.sb || 0)) / D),
             o = { c: ci, fee: T - sb, sb, pay, ex: S.day + SOX };
           l.of.push(o);
-          mail('Offer from ' + S.teams[ci].name + ' for ' + p.n, S.teams[ci].name + ' offers ' + T + ' credits for ' + p.n + (sb ? ' (including ' + sb + ' signing bonus)' : '') + ' (value ' + price(p) + ', your price ' + D + ')' + (pay ? ', paid in two instalments' : '') + '. Consider the offer in Transfers > Sale: you have ' + SOX + ' days to reply.');
+          mail('Offer from ' + S.teams[ci].name + ' for ' + p.n, S.teams[ci].name + ' offers ' + money(T) + ' for ' + p.n + (sb ? ' (including ' + sb + ' signing bonus)' : '') + ' (value ' + price(p) + ', your price ' + D + ')' + (pay ? ', paid in two instalments' : '') + '. Consider the offer in Transfers > Sale: you have ' + SOX + ' days to reply.');
         }
       }
       return true;
@@ -9202,13 +9261,13 @@ function svView() {
     D = f ? f.ask + f.sb : 0,
     rt = sp ? slRat(D / price(sp)) : null,
     panel = sp
-      ? `<div class="card svp"><div class="svh"><span class="entpo" style="background:${cn[sp.p]}">${sp.p}</span><b>${sp.n}</b><span class="mu">niv. ${sp.o} · ${sp.age} yrs · value ${price(sp)} cr.</span></div>${st('ask', 'Asking price (cr.)', 50, 1)}${st('sb', 'Signing bonus (cr.)', 10, 0)}<div class="ofg"><span>Payment accepted</span><select onchange="svSet('cp',+this.value)"><option value="0" ${f.cp ? '' : 'selected'}>Cash or two instalments</option><option value="1" ${f.cp ? 'selected' : ''}>Cash only</option></select></div><div class="ofg"><span>Listing duration</span><select onchange="svSet('du',+this.value)">${[15, 30, 45].map((d) => `<option value="${d}" ${f.du == d ? 'selected' : ''}>${d} days</option>`).join('')}</select></div><div class="mu" style="margin:6px 0;color:${rt[1]}"><b>${rt[0]}</b>: you're asking ${D} cr. in total (${Math.round((100 * D) / price(sp))}% of value)${t.lu.includes(f.i) ? ' · ⚠ starter: his departure will weaken the team' : ''}${low ? ' · minimum squad reached (11 players)' : ''}</div><div class="mu">The bonus is always paid straight away; the price can be paid in two instalments (60% then the balance 30 days later) if you accept it.</div><div class="ctl" style="margin-top:8px"><button class="p" onclick="svList()" ${low ? 'disabled' : ''}>Put up for sale</button><button onclick="V.vf=null;render()">Cancel</button></div></div>`
+      ? `<div class="card svp"><div class="svh"><span class="entpo" style="background:${cn[sp.p]}">${sp.p}</span><b>${sp.n}</b><span class="mu">niv. ${sp.o} · ${sp.age} yrs · value ${money(price(sp))}</span></div>${st('ask', 'Asking price (cr.)', 50, 1)}${st('sb', 'Signing bonus (cr.)', 10, 0)}<div class="ofg"><span>Payment accepted</span><select onchange="svSet('cp',+this.value)"><option value="0" ${f.cp ? '' : 'selected'}>Cash or two instalments</option><option value="1" ${f.cp ? 'selected' : ''}>Cash only</option></select></div><div class="ofg"><span>Listing duration</span><select onchange="svSet('du',+this.value)">${[15, 30, 45].map((d) => `<option value="${d}" ${f.du == d ? 'selected' : ''}>${d} days</option>`).join('')}</select></div><div class="mu" style="margin:6px 0;color:${rt[1]}"><b>${rt[0]}</b>: you're asking ${money(D)} in total (${Math.round((100 * D) / price(sp))}% of value)${t.lu.includes(f.i) ? ' · ⚠ starter: his departure will weaken the team' : ''}${low ? ' · minimum squad reached (11 players)' : ''}</div><div class="mu">The bonus is always paid straight away; the price can be paid in two instalments (60% then the balance 30 days later) if you accept it.</div><div class="ctl" style="margin-top:8px"><button class="p" onclick="svList()" ${low ? 'disabled' : ''}>Put up for sale</button><button onclick="V.vf=null;render()">Cancel</button></div></div>`
       : '<div class="mu" style="margin-top:8px">Tap a player above to set the terms of his sale.</div>',
     form = `<div class="card"><b>Put a player up for sale</b>${hp('sv')}<div class="mu" style="margin:4px 0 8px">Choose a player, then set your terms. He appears on the market: interested clubs send their offers, which you consider here.</div><div class="pg" style="grid-template-columns:repeat(auto-fill,minmax(100px,1fr))">${all.map(tile).join('')}</div>${panel}</div>`,
     row = (l, li) => {
       const p = t.sq.find((q) => q.n == l.n) || { p: '', o: 0 },
         dl = Math.max(0, l.ex - S.day);
-      return `<div class="card svc"><div class="svh"><span class="entpo" style="background:${cn[p.p] || '#888'}">${p.p}</span><b>${l.n}</b><span class="mu">rating ${p.o} · value ${price(p)} · asking ${l.ask} cr.${l.sb ? ' + ' + l.sb + ' bonus' : ''}${l.cp ? ' · comptant' : ''} · ${dl > 0 ? 'still ' + dl + ' j' : 'last day'}</span>${l.of.length ? `<span class="svd" title="Offers to consider">${l.of.length} offer${l.of.length > 1 ? 's' : ''}</span>` : ''}<button onclick="svWd(${li})">Take off sale</button></div>${
+      return `<div class="card svc"><div class="svh"><span class="entpo" style="background:${cn[p.p] || '#888'}">${p.p}</span><b>${l.n}</b><span class="mu">rating ${p.o} · value ${money(price(p))} · asking ${money(l.ask)}${l.sb ? ' + ' + l.sb + ' bonus' : ''}${l.cp ? ' · comptant' : ''} · ${dl > 0 ? 'still ' + dl + ' j' : 'last day'}</span>${l.of.length ? `<span class="svd" title="Offers to consider">${l.of.length} offer${l.of.length > 1 ? 's' : ''}</span>` : ''}<button onclick="svWd(${li})">Take off sale</button></div>${
         l.of.length
           ? l.of
               .map((o, oi) => {
@@ -9216,13 +9275,13 @@ function svView() {
                   tot = o.fee + (o.sb || 0),
                   now = slNow(o),
                   ok = V.mk == 'sv' + li + '_' + oi;
-                return `<div class="ofr"><div class="ofc"><b>${c.name}</b><span class="mu">Total <b>${tot}</b> cr. (${Math.round((100 * tot) / price(p))}% of value): price ${o.fee}${o.sb ? ' + signing bonus ' + o.sb : ''}</span><span class="mu">${o.pay ? 'Paid in two instalments: ' + now + ' cr. now, ' + (tot - now) + ' cr. in 30 days' : 'Paid in cash'}</span><span class="mu">Reply before ${fmtDay(o.ex)}${o.cn ? ' · amount revised after your counter-proposal' : ''}</span></div><div class="ofs"><button class="p" onclick="svAcc(${li},${oi})">${ok ? 'Confirm?' : 'Accept'}</button>${o.cn ? '' : `<button onclick="svCt(${li},${oi},1.1)">Counter +10%</button><button onclick="svCt(${li},${oi},1.25)">Counter +25%</button>`}<button onclick="svNo(${li},${oi})">Decline</button></div></div>`;
+                return `<div class="ofr"><div class="ofc"><b>${c.name}</b><span class="mu">Total <b>${money(tot)}</b> (${Math.round((100 * tot) / price(p))}% of value): price ${o.fee}${o.sb ? ' + signing bonus ' + o.sb : ''}</span><span class="mu">${o.pay ? 'Paid in two instalments: ' + now + ' cr. now, ' + (tot - now) + ' cr. in 30 days' : 'Paid in cash'}</span><span class="mu">Reply before ${fmtDay(o.ex)}${o.cn ? ' · amount revised after your counter-proposal' : ''}</span></div><div class="ofs"><button class="p" onclick="svAcc(${li},${oi})">${ok ? 'Confirm?' : 'Accept'}</button>${o.cn ? '' : `<button onclick="svCt(${li},${oi},1.1)">Counter +10%</button><button onclick="svCt(${li},${oi},1.25)">Counter +25%</button>`}<button onclick="svNo(${li},${oi})">Decline</button></div></div>`;
               })
               .join('')
           : '<div class="mu" style="padding:6px 2px">No offers yet: the player is visible on the market.</div>'
       }</div>`;
     };
-  return `<h2>Player sales ${hp('sv2')}</h2>${V.svn ? `<div class="card" style="border-color:#e5484d">${V.svn}</div>` : ''}${L.length ? L.map(row).join('') : ''}${form}${(S.sp || []).length ? `<div class="card"><b>Upcoming payments</b>${S.sp.map((x) => `<div class="row"><span class="nm">${x.n} <span class="mu">${x.cn}</span></span><span class="mu">+${x.a} cr. on ${fmtDay(x.d)}</span></div>`).join('')}</div>` : ''}<h2>History</h2><div class="card">${H.map((x) => `<div class="row"><span class="nm">${x.n} <span class="mu">${x.cl || ''}</span></span><span class="mu">${stT[x.st]}${x.fee ? ' · ' + x.fee + ' cr.' : ''} · ${fmtDay(x.d)}</span></div>`).join('') || '<div class="mu">No sales yet.</div>'}</div>`;
+  return `<h2>Player sales ${hp('sv2')}</h2>${V.svn ? `<div class="card" style="border-color:#e5484d">${V.svn}</div>` : ''}${L.length ? L.map(row).join('') : ''}${form}${(S.sp || []).length ? `<div class="card"><b>Upcoming payments</b>${S.sp.map((x) => `<div class="row"><span class="nm">${x.n} <span class="mu">${x.cn}</span></span><span class="mu">+${money(x.a)} on ${fmtDay(x.d)}</span></div>`).join('')}</div>` : ''}<h2>History</h2><div class="card">${H.map((x) => `<div class="row"><span class="nm">${x.n} <span class="mu">${x.cl || ''}</span></span><span class="mu">${stT[x.st]}${x.fee ? ' · ' + x.fee + ' cr.' : ''} · ${fmtDay(x.d)}</span></div>`).join('') || '<div class="mu">No sales yet.</div>'}</div>`;
 }
 // Démarre la phase finale de la Cup.
 function cupStart() {
@@ -9238,14 +9297,8 @@ function cupStart() {
     save();
     return render();
   }
-  const o = S.teams
-    .map((_, i) => i)
-    .sort((a, b) => {
-      const x = S.teams[a],
-        y = S.teams[b];
-      return y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga);
-    });
-  S.cup = { q: o.slice(0, S.teams.length >= 8 ? 8 : 4), res: [], champ: null, next: [] };
+  const o = stdg(grpOf(me())).map((t) => S.teams.indexOf(t));
+  S.cup = { q: o.slice(0, o.length >= 8 ? 8 : 4), res: [], champ: null, next: [] };
   cupRound();
   save();
   render();
@@ -9817,18 +9870,21 @@ function rmP(t, p) {
 }
 // Mail de bienvenue du début de partie.
 function welcome(ti) {
-  const rk =
-    T.map((t) => t[1])
+  const u = S.teams[ti],
+    lvl = (t) => (T.find((x) => x[0] == t.name) || [0, 10])[1],
+    rk = grpOf(u)
+      .map(lvl)
       .sort((a, b) => b - a)
-      .indexOf((T[ti] || [0, (NEWT.find((x) => x.n == S.teams[ti].name) || { l: 14 }).l])[1]) + 1;
-  S.obj = Math.max(1, rk - 2);
+      .indexOf(lvl(u)) + 1;
+  // Objectif : selon la force du club dans sa division (jamais plus bas que la 7e place, hors zone de descente).
+  S.obj = Math.min(7, Math.max(2, rk + 1));
   mail(
     'Welcome as head of ' + S.teams[ti].name,
     'Odile Marchand, chair of the board, welcomes you.\n\nBoard objectives for this season:\n• League position: ' +
       obRk() +
-      ' (bonus of 1500 credits).' +
+      ' (bonus of 1.5 M).' +
       obTxt() +
-      '\n\nStarting budget: 5000 credits. Check Tactics, the Market and the Calendar.',
+      '\n\nStarting budget: 5.0 M. Check Tactics, the Market and the Calendar.',
   );
 }
 // Mail qui annonce de nouvelles offres de sponsors.
@@ -9923,7 +9979,7 @@ function actCdr(i, j) {
     C.acc = 1;
     m.b += `
 
-→ ${x.n} will make the draw. Bonus: morale +15 for ${x.n}, board confidence +3, image bonus of 500 credits.`;
+→ ${x.n} will make the draw. Bonus: morale +15 for ${x.n}, board confidence +3, image bonus of 500 k.`;
   } else {
     C.i = 1;
     C.st = 'dec';
@@ -10028,9 +10084,9 @@ function report(M) {
         fs == 2 ? 'Financial alert: negative cash' : 'Financial alert',
         fs == 2
           ? 'Manager,\n\nThe club\'s accounts are in the red (' +
-              S.cash.toLocaleString('en-GB') +
-              ' credits). Wages exceed income: sell players, renegotiate your sponsors or cut your spending before the board gets worried.'
-          : 'Cash is low (' + S.cash + ' credits).',
+              money(S.cash) +
+              '). Wages exceed income: sell players, renegotiate your sponsors or cut your spending before the board gets worried.'
+          : 'Cash is low (' + money(S.cash) + ').',
       );
     S.fa = fs;
   }
@@ -10039,6 +10095,12 @@ function report(M) {
 }
 // FIN DE SAISON : vieillissement, contrats, titres, objectifs, nouvelle saison.
 function seasonEnd() {
+  // Ligue : stade et budget mesurés juste après le dernier match (licence), partie perdue si budget négatif.
+  if (S.ctx != 'C') {
+    S.lsn = { st: S.st, cash: S.cash, sn: S.season };
+    if (S.cash < 0) S.lost = 1;
+    lgSeasonEnd();
+  }
   skXp(40);
   // Galactik Cartes : booster The Legends de fin de saison.
   if (typeof tcgSeason == 'function') tcgSeason();
@@ -10060,7 +10122,7 @@ function seasonEnd() {
       ' (objective: top ' +
       S.obj +
       '). ' +
-      (ok ? 'Objective achieved, bonus of 1500 credits.' : 'Objective missed: the board is disappointed.'),
+      (ok ? 'Objective achieved, bonus of 1.5 M.' : 'Objective missed: the board is disappointed.'),
   );
   if (ok) {
     tx('Bonuses', Math.round(1500 * (skV('r4') ? 1.25 : 1)));
@@ -14530,17 +14592,17 @@ function tfont(n) {
 }
 // RECETTE DE BILLETTERIE d'un match (selon confiance, prix du billet, stade).
 const gate = () => {
-  const f = Math.max(0.02, Math.min(1, 0.35 + S.conf / 150 - (S.tk - 10) * 0.035 - (S.st - 1) * 0.04));
+  const f = Math.max(0.02, Math.min(1, 0.35 + S.conf / 150 - (S.tk - 10) * 0.035 - (Math.min(S.st, 5) - 1) * 0.04));
   // Statues du Hall of Fame : billetterie +3 % chacune (js/club.js).
-  return Math.round(((2000 * S.st * f * S.tk) / 100) * (typeof hofGate == 'function' ? hofGate() : 1));
+  return Math.round(((stCap() * f * S.tk) / 100) * DVM[S.ctx == 'C' ? 3 : dvOf(me())] * (typeof hofGate == 'function' ? hofGate() : 1));
 };
-// Agrandit le stade (1 000 × niveau + 500 crédits).
+// Agrandit le stade (1 000 × niveau + 500 k).
 function upS() {
-  const c = S.st * 1000 + 500;
-  if (S.st < 5 && S.cash >= c) {
+  const c = stCost();
+  if (S.st < STMAX && S.cash >= c) {
     tx('Stadium', -c);
     S.st++;
-    mail('Stadium expanded', 'Your stadium moves up to level ' + S.st + ' : ' + 2000 * S.st + ' seats.');
+    mail('Stadium expanded', 'Your stadium moves up to level ' + S.st + ' : ' + stCap().toLocaleString('en-GB') + ' seats.');
     save();
     render();
   }
@@ -14576,7 +14638,7 @@ function fixLU(t) {
 // TEXTES DES BULLES D'AIDE « ? » : clé → texte. Pour modifier une aide, changer le texte ici. Les
 // clés sont reliées aux écrans par le tableau HP ci-dessous.
 const HELP = {
-  mkr: 'Draws a new list of available players. Maximum 2 refreshes between two matches: the first costs 50 credits, the second 100.',
+  mkr: 'Draws a new list of available players. Maximum 2 refreshes between two matches: the first costs 50 k, the second 100.',
   cap: 'The captain wears the armband. He gives the whole team a small bonus (the more experienced he is, the more he counts) and helps in tight matches late on. If he is injured, suspended or on the bench, the team loses a little cohesion. A new captain takes a few matches to settle in and the old one takes it badly. By default, it is the most experienced and highest-rated player.',
   kit: 'Choose the pattern and colours of your club\'s kit. It is shown on your players\' profiles with their number and name, and your colours are used on the pitch.',
   m_new: 'Starts a new game: choice of club, difficulty and events.',
@@ -14636,7 +14698,7 @@ const HELP = {
     'Automatically saves the current game then shows a goodbye message (you can then close the tab).',
   mbox: 'The club\'s messages. Each message comes from an entity with its address (board, medical department, press, clubs, sponsors…). Folders: all, unread, followed (⭐) and “to handle” (messages waiting for a reply). Use the search and the arrows to browse.',
   orig: 'Flux (Fl) = strength of the player\'s special power, tied to his planet of origin. Stamina = physical capacity to cope with matches (attribute). Energy = current freshness (bar). Compatibility = how well a player matches a Flux: 100% for the one from his origin (and for every Flux if the player comes from Paradisia, which has the multiflux; the Pirates have no Flux), less for the others, and harder the stronger the team is. When changing team, he may reject the new Flux: mild discomfort (🤢) for a few matches if compatibility is at least 30%. Below 30%, the rejection becomes severe and gradual: the player may be unable to play for several matches, up to a whole season at around 5%.',
-  chc: 'Your credits: the club\'s money. Earned every match (TV rights, ticketing, bonuses, sponsors, shop), spent on wages, transfers, staff and works. Details in Finances.',
+  chc: 'The club budget, in millions (M) and thousands (k). Earned every match (TV rights, ticketing, bonuses, sponsors, shop, depending on the division), spent on wages, transfers, staff and works. Details in Finances.',
   chf: 'Board confidence (0 to 100%). It rises with wins and objectives achieved, drops with defeats and missed objectives. Very low, it leads to dismissal. Details in Manager.',
   chd: 'The game date. Matches take place about once a week: in between, “Continue” moves forward one day per click.',
   go: 'Moves the game forward to the next event: on match day it becomes “Play the match”, otherwise it moves forward day by day and stops if an offer arrives.',
@@ -14696,14 +14758,14 @@ const HELP = {
   ves: 'Duos and rivalries in your squad, born from your choices in the dressing-room scenes. Each duo fielded in the starting line-up gives +2% strength, each rivalry −2% (±6% max).',
   auc: 'Live auction: the highest bidder at the end of the countdown gets the selling club\'s agreement. A bid in the last seconds resets the countdown to 4 s. Your bid plus the signing bonus must fit within your credits.',
   tifo: 'Supporters\' banner before a big match (derby, classico, semi-final, final). Once unfurled, it appears in the stand during the match and gives Morale +3 to the whole squad. Optional.',
-  hof: 'Club legends: players who retired with you after 5 seasons, or with 60 goals + assists, or 2 individual titles. Retired number: nobody will wear it again. Statue: 300 credits, home ticketing +3%, 3 max.',
+  hof: 'Club legends: players who retired with you after 5 seasons, or with 60 goals + assists, or 2 individual titles. Retired number: nobody will wear it again. Statue: 300 k, home ticketing +3%, 3 max.',
   pso: 'Penalty shootout: 5 kicks each, then sudden death. When shooting, tap a zone of the goal then stop the gauge in the green zone. When the opponent shoots, choose your goalkeeper\'s dive.',
   evt: 'Turns on or off the rare events inspired by the series (police raids, sabotage, meteorites…). This choice is set when the game is created.',
   spn: 'A sponsor pays credits every league match for the length of the contract (10 matches, 1 season or 2 seasons; the length of a season depends on the number of teams in the League, the list shows the matches remaining). Maximum 3 sponsors; offers change every matchday.',
   shp: 'Investing in the shop increases sales of shirts, scarves, mugs and posters every match. The income also depends on board confidence.',
   fin2: 'All your transfers and loans this season: player, rating, club involved, amount and date. The figures at the bottom sum up your spending and earnings.',
   mt2: 'Transfers between opposing clubs this season: player, rating, club left, club joined, amount and date.',
-  chm: 'The League table. The green dot marks the places within the board\'s target, the gold one the leader. “Form” gives the last 5 results (green = win, grey = draw, red = defeat). The arrow next to the position shows the change since the previous matchday: ▲ +N green, ▼ −N red, = orange.',
+  chm: 'The table of your division (one tab per division). Green: the top 3, who go up if they have the licence; red: the bottom 3, who go down; gold: the leader; gold line: places within the board’s target. “Form” gives the last 5 results. The arrow next to the position shows the change since the previous matchday: ▲ +N green, ▼ −N red, = orange.',
   chm2: 'The best players at your club this season. The average rating covers the last 5 matches.',
   rtn: 'Each starter gets a rating out of 10 at the end of the match, based on his goals, assists, saves, the team\'s result and goals conceded. The star marks the player of the match. The average rating of the last 5 matches appears on the player\'s profile.',
   mt3: 'An offer has two parts. The selling club first replies within 2 to 4 days about the transfer fee (agreement, refusal or counter-offer). Then the player considers his terms: signing bonus, wages per match, title bonus (paid if you win the league) and contract length. He may accept, refuse or ask for better wages; each counter-proposal must be handled within 3 days. Nothing is paid before the final agreement.',
@@ -14739,14 +14801,14 @@ const HELP = {
   fluide:
     'The Flux is your team\'s special power: it triggers at random during matches, more often if your players have a good Fl.',
   conf: 'Board confidence (0-100%). It rises with wins and drops with defeats.',
-  obj: 'Position to reach in the table at the end of the season. Objective achieved = bonus of 1500 credits.',
+  obj: 'Position to reach in the table at the end of the season. Objective achieved = bonus of 1.5 M.',
   spons: 'Credits earned every match thanks to a sponsor accepted by mail.',
-  cred: 'Credits are the club\'s money: earned every match (80 in TV rights, 150 per win, ticketing, sponsor), spent on transfers, staff and stadium.',
+  cred: 'The club budget, shown in millions (M) and thousands (k): earned every match (TV rights, win bonuses, ticketing, sponsors, shop, more so in higher divisions), spent on transfers, staff and stadium. It counts for the licence and must never be negative after the last match of the season.',
   pts: '3 points per win, 1 per draw, 0 per defeat. Ranking by points, then goal difference.',
   diff: 'Goals scored minus goals conceded. Used to break ties.',
   j: 'Number of matches played.',
   sub: '3 substitutions possible during a match: tap a starter then a substitute.',
-  cup: 'After the league, the top 8 teams play a knockout cup (penalties if level). The winner earns 2000 credits.',
+  cup: 'After the league, the top 8 teams play a knockout cup (penalties if level). The winner earns 2.0 M.',
   ed: 'Create your own teams, players and Fluxes. Changes apply to a new game.',
   start:
     'Choose the team you will run. The higher its level, the stronger it is, but the more demanding the board\'s objective will be.',
@@ -14814,7 +14876,7 @@ const HP = [
   ['Board confidence: ', 'conf'],
   ['Objective:', 'obj'],
   ['Sponsor: ', 'spons'],
-  [' credits</b>', 'cred'],
+  [' M</b>', 'cred'],
   ['<th>Pts', 'pts'],
   ['<th>GD', 'diff'],
   ['<th>P', 'j'],
@@ -14841,11 +14903,11 @@ const addHelp = (h) => {
 const TU = [
   [
     'Aim of the game',
-    'You run a club in the Galactic League: pick the team, choose the tactics, manage the money and aim for the objective set by the board. Every “?” in the game explains the element next to it: hover over it (or tap it on mobile).',
+    'You run a club in the Galactic League, split into 6 divisions from the Academy League to the Supernova League: pick the team, choose the tactics, manage the money and aim for the objective set by the board. Every “?” in the game explains the element next to it: hover over it (or tap it on mobile).',
   ],
   [
     'Create a new career',
-    'From the start screen, “New career” guides you through 5 steps, with a “Next” button at the bottom right. 1) Your manager: first name, last name and appearance (face visible in the frame). 2) His background: each background gives effects, summarised in the second frame. 3) The championship type: Galactik League, Galactik Cup or both, with a box to turn special events on or off. 4) The planet then the club: choose a planet on the left, then a club on the right; its presentation (bio, Flux, level) is shown in the frame, along with the difficulty. 5) The save slot: choose one of the 5 slots, then start the game. Teams from the mod editor appear in the list of clubs.',
+    'From the start screen, “New career” guides you through 5 steps, with a “Next” button at the bottom right. 1) Your manager: first name, last name and appearance (face visible in the frame). 2) His background: each background gives effects, summarised in the second frame. 3) The championship type: Galactik League, Galactik Cup or both, with a box to turn special events on or off. 4) The planet then the club: choose a planet on the left, then a club on the right; its presentation (bio, Flux, level, division) is shown in the frame, along with the difficulty. You can start in the club’s division or start again from the Academy League, at the very bottom. 5) The save slot: choose one of the 5 slots, then start the game. Teams from the mod editor appear in the list of clubs.',
   ],
   [
     'Install the game',
@@ -14877,7 +14939,19 @@ const TU = [
   ],
   [
     'Calendar and table',
-    'Each team plays every other team twice (home and away). Win = 3 points, draw = 1, defeat = 0. The calendar shows the other teams\' scores. In the League, an arrow shows each club\'s change since the previous matchday: ▲ +N in green when it climbs, ▼ −N in red when it drops, = in orange when it stays put. At the end of the season, click “New season” in the League. The calendar is laid out as a monthly grid: tap a day to see its details.',
+    'Each club plays the 9 other clubs in its division twice (home and away): 18 matchdays. Win = 3 points, draw = 1, defeat = 0. The calendar shows the other teams\' scores. In the League, one tab per division lets you follow every division. In the League, an arrow shows each club\'s change since the previous matchday: ▲ +N in green when it climbs, ▼ −N in red when it drops, = in orange when it stays put. At the end of the season, click “New season” in the League. The calendar is laid out as a monthly grid: tap a day to see its details.',
+  ],
+  [
+    'Divisions, promotions and relegations',
+    'The League has 60 clubs in 6 divisions of 10, from bottom to top: Academy League, Orbital Division, Stellar Division, Galactik League 2, Galactik League and Supernova League, the top division. At the end of the season, the top 3 in each division can go up if they obtain the licence for the division above (green zone of the table), and the bottom 3 go down (red zone). If a club near the top lacks the licence, it stays in its division and a club near the bottom of the division above is reprieved. A mail sums up the promotions and relegations of every division.',
+  ],
+  [
+    'Club licence',
+    'To go up, you need the licence for the target division: a stadium level and a minimum budget, checked right after your last match of the season (spending done afterwards does not count). Orbital Division: stadium 2 and 1 M; Stellar Division: stadium 3 and 3 M; Galactik League 2: stadium 4 and 6 M; Galactik League: stadium 5 and 12 M; Supernova League: stadium 6 and 25 M. A mail gives an update at mid-season. Beware: if the budget is negative after the last match, the board fires you and the game is lost.',
+  ],
+  [
+    'Foreign player quota',
+    'A player is foreign when his planet of origin is not your club’s (an Akillian player coming from another Akillian club does not count). The lower the division, the fewer you may have outside the reserves: 1 in the Academy League, 2 in the Orbital Division, 3 in the Stellar Division, 4 in Galactik League 2, 5 in the Galactik League and 6 in the Supernova League. Beyond that, signing is blocked. If your squad exceeds the quota (after a relegation, for example), a window makes you move foreign players to the reserves: they no longer play but can be sold or loaned. Computer clubs also respect the quota.',
   ],
   [
     'Messages (✉️)',
@@ -14885,11 +14959,11 @@ const TU = [
   ],
   [
     'Money, transfers and staff',
-    'Credits are used to sign players and improve the staff (coach, physio, analyst, academy). To sign someone, you submit an offer in Transfers: the selling club replies within 2 to 4 days, then the player considers your terms (signing bonus, wages, title bonus, length). Counter-proposals are handled in the Offers tab. To sell a player, use the Sale tab. Earn credits by playing, winning and through sponsors. The Player database tab in Transfers lets you search for any player in the game and view his profile, without being able to buy him.',
+    'The club’s money is shown in millions (M) and thousands (k). It is used to sign players and improve the staff (coach, physio, analyst, academy). To sign someone, you submit an offer in Transfers: the selling club replies within 2 to 4 days, then the player considers your terms (signing bonus, wages, title bonus, length). Counter-proposals are handled in the Offers tab. To sell a player, use the Sale tab. You earn money by playing, winning and through sponsors; the higher the division, the bigger the match income (×0.8 in the Academy League, up to ×3 in the Supernova League). The Player database tab in Transfers lets you search for any player in the game and view his profile, without being able to buy him.',
   ],
   [
     'The stadium',
-    'Upgrading the stadium increases the seats and so the home takings. The ticket price affects attendance: too expensive, and the stadium empties.',
+    'The stadium has 8 levels, from 2,000 to 50,000 seats: expanding it increases the home takings, and you need a big enough stadium to obtain the licence for the division above. The ticket price affects attendance: too expensive, and the stadium empties.',
   ],
   [
     'Injuries',
@@ -14897,7 +14971,7 @@ const TU = [
   ],
   [
     'The cup',
-    'Once the league is over, start the League Cup from the League tab: the top 8 teams face off in a knockout. The Galactik Cup is played like a World Cup: group stage, then quarter-finals, semi-finals and final. 7 days before it starts, the player most often named player of the match at the last Galactik Cup is invited to draw the groups: if he plays for your national team, you choose whether to send him (morale, board confidence and image bonus) or decline. All Galactik Cup matches are played at Genesis Stadium, on neutral ground: no home advantage and no ticketing income. In the knockout stage, a draw at the end of normal time leads to extra time of 2 × 10 minutes with golden goal, then a playable penalty shootout (aim, power gauge, goalkeeper\'s dive). 3 days before, Callie Mystic sends you the draw with your opponents and the date of your first match.',
+    'Once the league is over, start the League Cup from the League tab: the top 8 teams in your division face off in a knockout. The Galactik Cup brings together the national teams (Snow Kids, Shadows, Lightnings, Xenons…) and is played like a World Cup: group stage, then quarter-finals, semi-finals and final. 7 days before it starts, the player most often named player of the match at the last Galactik Cup is invited to draw the groups: if he plays for your national team, you choose whether to send him (morale, board confidence and image bonus) or decline. All Galactik Cup matches are played at Genesis Stadium, on neutral ground: no home advantage and no ticketing income. In the knockout stage, a draw at the end of normal time leads to extra time of 2 × 10 minutes with golden goal, then a playable penalty shootout (aim, power gauge, goalkeeper\'s dive). 3 days before, Callie Mystic sends you the draw with your opponents and the date of your first match.',
   ],
   [
     'Mod editor and team transfer',
@@ -14957,7 +15031,7 @@ const TU = [
   ],
   [
     'Series content and fictional content',
-    'The game mixes elements from Galactik Football with content invented for it. The ★ symbol marks a character from the series. The discreet ✦ symbol marks fictional content: a player, team (Vortex, Comet) or event imagined for the game. Hover over it as a reminder. Without a symbol, a team name comes from the series; statistics are always the game\'s adaptation.',
+    'The game mixes elements from Galactik Football with content invented for it. The ★ symbol marks a character from the series. The discreet ✦ symbol marks fictional content: a player, team (most League clubs, Vortex, Comet) or event imagined for the game. Hover over it as a reminder. Without a symbol, a team name comes from the series; statistics are always the game\'s adaptation.',
   ],
   [
     'Accessibility and comfort',
@@ -14981,7 +15055,7 @@ const TU = [
   ],
   [
     'The Gallery',
-    'The Gallery tab gathers all the career\'s rewards: club and player titles, achievements, kit decorations, bonus music, balls and, if the card game is on, its achievements, titles, the Collector and the Legend cards. Each reward is a tile: golden with 🏆 when earned, otherwise with a padlock 🔒, its condition and its progress. The counters at the top of the page take you straight to each section. Tap an unlocked kit decoration to use it, and choose the title shown under the club\'s name with “Choose the displayed title”. The Hall of Fame section gathers the club\'s legends (retired at the club after 5 seasons, or 60 goals + assists, or 2 individual titles): you can retire their number, or put up a statue of them (300 credits, home ticketing +3%, 3 max). It also shows your supporters\' latest tifo.',
+    'The Gallery tab gathers all the career\'s rewards: club and player titles, achievements, kit decorations, bonus music, balls and, if the card game is on, its achievements, titles, the Collector and the Legend cards. Each reward is a tile: golden with 🏆 when earned, otherwise with a padlock 🔒, its condition and its progress. The counters at the top of the page take you straight to each section. Tap an unlocked kit decoration to use it, and choose the title shown under the club\'s name with “Choose the displayed title”. The Hall of Fame section gathers the club\'s legends (retired at the club after 5 seasons, or 60 goals + assists, or 2 individual titles): you can retire their number, or put up a statue of them (300 k, home ticketing +3%, 3 max). It also shows your supporters\' latest tifo.',
   ],
   [
     'Galactik Cards: the card game',
@@ -14989,7 +15063,7 @@ const TU = [
   ],
   [
     'Galactik Cards: boosters and collection',
-    'Each of your club\'s matches earns a 3-card booster: Victory (the most Mythics), Draw or Defeat (the most Classics). Boosters pile up: open them whenever you like. The rarities: Classic (1 star), Chromatic (2, rainbow border and lightning watermark), Prismatic (3, pearly border and watermark), Mythic (4, golden). Characters from the series also carry an “original work” watermark. In Collection, “Sell duplicates” sells the extra copies for credits, keeping at least one copy and those used in your decks. Hover over a card (or long-press) to see it enlarged.',
+    'Each of your club\'s matches earns a 3-card booster: The Victory (the most Mythics), The Match or The Lose (the most Classics). The Myths costs 500 k from the club budget (3 cards including a guaranteed Chromatic, Prismatic or Legend) and The Legends is earned at the end of each season (1 card of a character from the series). Boosters pile up: open them whenever you like. The rarities: Classic (1 star), Chromatic (2, rainbow border and lightning watermark), Prismatic (3, pearly border and watermark), Mythic (4, golden). Characters from the series also carry an “original work” watermark. In Collection, “Sell duplicates” sells the extra copies for credits, keeping at least one copy and those used in your decks. Hover over a card (or long-press) to see it enlarged.',
   ],
   [
     'Galactik Cards: decks and duels',
@@ -15098,7 +15172,7 @@ const TOUR = [
   [
     'mkt',
     'Transfers',
-    'In the Transfers Overview, tap anywhere in a box (best available player, targeted player…) to go straight to the matching tab. In Search, tap a player to submit an offer: transfer fee, signing bonus, wages, title bonus and contract length. The selling club replies within a few days, then the player considers your terms; the Offers tab follows every negotiation. Nothing is paid before agreement. To sell, the Sale tab puts a player on the market and shows you the clubs\' offers. The Player database lets you view the profile of every player in the game, without buying. Watch out for highly sought-after players (rating 78 or more, characters from the series, prismatic cards): a rival club may outbid you. A 20-second auction then opens: raise your bid or give up, and beware, a bid in the last seconds restarts the clock!',
+    'In the Transfers Overview, tap anywhere in a box (best available player, targeted player…) to go straight to the matching tab. In Search, tap a player to submit an offer: transfer fee, signing bonus, wages, title bonus and contract length. The selling club replies within a few days, then the player considers your terms; the Offers tab follows every negotiation. Nothing is paid before agreement. To sell, the Sale tab puts a player on the market and shows you the clubs\' offers. The Player database lets you view the profile of every player in the game, without buying. Watch out for highly sought-after players (rating 78 or more, characters from the series, prismatic cards): a rival club may outbid you. A 20-second auction then opens: raise your bid or give up, and beware, a bid in the last seconds restarts the clock! And watch the foreign player quota: the lower your division, the fewer players from other planets you can field (just 1 in the Academy League).',
   ],
   [
     'ent',
@@ -15113,7 +15187,7 @@ const TOUR = [
   [
     'table',
     'League',
-    'The detailed table, with an arrow showing how many places each club has gained or lost since the last matchday, each team\'s recent form, the league leaders and tracking of your next opponents. Click a club to open its profile: line-up, tactics and its players\' cards.',
+    'The detailed table, with an arrow showing how many places each club has gained or lost since the last matchday, each team\'s recent form, the league leaders and tracking of your next opponents. Click a club to open its profile: line-up, tactics and its players\' cards. The League has 6 divisions: one tab for each. In green, the 3 places that can go up (if you have the licence); in red, the 3 that go down. At the very top, the Supernova League!',
   ],
   [
     'fin',
@@ -15123,7 +15197,7 @@ const TOUR = [
   [
     'gest',
     'Management, shop and stadium',
-    'Spend your credits wisely: expand the stadium, run the shop and the sponsors in Manage, and improve the staff (coach, physio, analyst, academy).',
+    'Spend your credits wisely: expand the stadium, run the shop and the sponsors in Manage, and improve the staff (coach, physio, analyst, academy). Think about the licence: to go up, you need a big enough stadium (up to level 8) and enough budget right after your last match. And above all, never end the season in the red: that would be the end of the adventure!',
   ],
   [
     'car',
@@ -15138,7 +15212,7 @@ const TOUR = [
   [
     'tcg',
     'Galactik Cards',
-    'And here\'s my little treat: Galactik Cards, the collectible card game! Each of your club\'s matches earns you a booster (Victory, Draw or Defeat) to open here. First choose your starter deck, then take on the AI in duels: 3 cards face down per turn, attack against defence, first to 3 goals wins. Collect the rarities, build your decks, and aim for the Legend cards: achievements, Collector… and even some feats in matches! The “Rules” button? That\'s me again, explaining everything.',
+    'And here\'s my little treat: Galactik Cards, the collectible card game! Each of your club\'s matches earns you a booster (The Victory, The Match or The Lose) to open here. You can also buy The Myths with your budget, and The Legends awaits you at the end of each season. First choose your starter deck, then take on the AI in duels: 3 cards face down per turn, attack against defence, first to 3 goals wins. Collect the rarities, build your decks, and aim for the Legend cards: achievements, Collector… and even some feats in matches! The “Rules” button? That\'s me again, explaining everything.',
   ],
   [
     'set',
@@ -15619,7 +15693,7 @@ function loanView() {
           p,
           V.mk == 'l' + i ? 'sel' : '',
           `mk2('l',${i})`,
-          `${cmp(p)}<div><b>${lfee(p, m)}</b> cr.${V.ln.o ? ' · opt. ' + lopt(p) : ''}${V.mk == 'l' + i ? ' · confirm?' : ''}</div>`,
+          `${cmp(p)}<div><b>${money(lfee(p, m))}</b>${V.ln.o ? ' · opt. ' + lopt(p) : ''}${V.mk == 'l' + i ? ' · confirm?' : ''}</div>`,
         ),
       )
       .join('') +
@@ -15636,6 +15710,7 @@ function mkBorrow(i) {
   if (!p) return;
   const m = Math.max(1, Math.min(V.ln.m, S.fx.length - S.md)),
     f = lfee(p, m);
+  if (!lgCan(t, p)) return lgToast(p);
   if (S.cash < f || sqN(t) >= 15) {
     mail('Loan not possible', 'Insufficient credits or squad full (15 players maximum).');
     return render();
@@ -15650,7 +15725,7 @@ function mkBorrow(i) {
   k.st = 'taken';
   k.p = null;
   S.mk = { b: S.season, pp: f, ln: 1 };
-  mail('Loan accepted', p.n + ' is loaned for ' + m + ' matches. Fees: ' + f + ' credits. He will return to his club at the latest at the end of the season.');
+  mail('Loan accepted', p.n + ' is loaned for ' + m + ' matches. Fees: ' + money(f) + '. He will return to his club at the latest at the end of the season.');
   save();
   render();
 }
@@ -15666,6 +15741,7 @@ function borrow(i) {
   const p = ow.sq[k],
     m = V.ln.m,
     f = lfee(p, m);
+  if (!lgCan(t, p)) return lgToast(p);
   if (S.cash < f || sqN(t) >= 15) {
     mail('Loan not possible', 'Insufficient credits or squad full (15 players maximum).');
     return render();
@@ -15687,8 +15763,8 @@ function borrow(i) {
       ') is loaned for ' +
       m +
       ' matches. Fees: ' +
-      f +
-      ' credits.' +
+      money(f) +
+      '.' +
       (p.ln.opt ? ' Purchase option: ' + p.ln.opt + '.' : ''),
   );
   save();
@@ -15703,7 +15779,7 @@ function lend(i) {
     V.pn = 'Not possible: starter, already on loan, or minimum squad reached.';
     return render();
   }
-  const c = S.teams.filter((x, j) => j != S.t && x.sq.length < 15);
+  const c = S.teams.filter((x, j) => j != S.t && x.sq.length < 15 && lgCan(x, p));
   if (!c.length || Math.random() > 0.35 + p.o / 150) {
     V.pn = 'No club accepted this offer.';
     return render();
@@ -15726,8 +15802,8 @@ function lend(i) {
       ' for ' +
       m +
       ' matches. You receive ' +
-      f +
-      ' credits.' +
+      money(f) +
+      '.' +
       (p.ln.opt ? ' Purchase option: ' + p.ln.opt + '.' : ''),
   );
   save();
@@ -15778,7 +15854,7 @@ function loans() {
           tx('Loans', was.opt);
           mail(
             'Purchase option taken up',
-            t.name + ' permanently buys ' + p.n + ' for ' + was.opt + ' credits.',
+            t.name + ' permanently buys ' + p.n + ' for ' + money(was.opt) + '.',
           );
           delete p.ln;
           t.sq.push(p);
@@ -15808,7 +15884,7 @@ const MER = {
     po: ['Posters', 4, 150],
   },
   // Nombre de matchs d'une équipe sur une saison (14 équipes = 26, 21 équipes = 40...).
-  seasonM = () => (S && S.ctx != 'C' && S.teams && S.teams.length > 2 ? (S.teams.length - 1) * 2 : 26),
+  seasonM = () => (S && S.ctx != 'C' && S.fx && S.fx.length ? S.fx.length : 26),
   dur = (m) => (m == seasonM() ? '1 season' : m == 2 * seasonM() ? '2 saisons' : m + ' matches'),
   spons = () => S.sps.reduce((a, s) => a + (s.left > 0 ? s.v : 0), 0),
   shop = () =>
@@ -15868,7 +15944,7 @@ function takeS(i) {
   }
   S.sps.push({ ...o });
   S.so.splice(i, 1);
-  mail('Sponsor signed', o.n + ' : ' + o.v + ' credits per match for ' + dur(o.m) + '.');
+  mail('Sponsor signed', o.n + ' : ' + money(o.v) + ' per match for ' + dur(o.m) + '.');
   save();
   render();
 }
@@ -15942,12 +16018,12 @@ function gestView() {
     u = emU(t.em),
     lum = (c) => (c && c[0] == '#' && c.length == 7 ? 0.299 * parseInt(c.slice(1, 3), 16) + 0.587 * parseInt(c.slice(3, 5), 16) + 0.114 * parseInt(c.slice(5, 7), 16) : 0),
     slug = t.name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
-    upS_ = S.st >= 5 || S.cash < S.st * 1000 + 500,
+    upS_ = S.st >= STMAX || S.cash < stCost(),
     mer = (k) => Math.round((1 + S.mer[k] * 0.5) * MER[k][2]);
-  return `<div class="wb"><div class="wbt"><span class="wbn">‹</span><span class="wbn">›</span><span class="wbu"><i></i>galactik.club/${slug}</span></div><div class="wbp"><div class="wbh" style="background:${K.a};color:${lum(K.a) > 150 ? '#0a0c22' : '#fff'}">${u ? `<img class="wbg" alt="" src="${u}">` : ''}<span class="wbl" style="background:${K.b};color:${lum(K.b) > 150 ? '#0a0c22' : '#fff'}">the club</span><span class="wbs">${t.name}</span><span class="wbv">${[['wb-m', 'Match'], ['wb-s', 'Sponsors'], ['wb-b', 'Shop']].map(([, l]) => `<a>${l}</a>`).join('')}</span><span class="wbk2">${S.cash} cr.</span></div><div class="wbm">
-<div class="wbc" id="wb-m"><h2 class="wbk">Match</h2><div class="wbg2">${gTile('st', 'stad', `Stadium lvl ${S.st} · ${2000 * S.st} places`, `estimated home takings: ${gate()}`, `<button onclick="upS()" ${upS_ ? 'disabled' : ''}>${S.st >= 5 ? 'Max' : '+ ' + (S.st * 1000 + 500)}</button>`)}${gTile('tk', 'tk', `Ticket price: ${S.tk}`, 'more expensive = fewer people, but more per spectator', `<span class="gtp"><button onclick="S.tk=Math.max(5,S.tk-1);save();render()" aria-label="Lower the price">−</button><button onclick="S.tk=Math.min(25,S.tk+1);save();render()" aria-label="Raise the price">+</button></span>`)}</div></div>
-<div class="wbc" id="wb-s"><h2 class="wbk">Sponsors</h2><div class="wbg2 wbs1"><div class="card gsp"><div class="gsh"><b>Selected</b>${hp('spn')}<span class="mu">(${S.sps.length}/3)</span></div>${S.sps.map((s) => `<div class="gsr">${spLogo(s.n, 38)}<b>${s.n}</b><span class="mu">${s.v}/match · ${Math.max(0, Math.min(s.left, s.m || s.left))} out of ${s.m || s.left} matches left</span></div>`).join('') || '<div class="mu">No sponsors.</div>'}</div><div class="card gsp"><div class="gsh"><b>Current offers</b><span class="mu">tap twice to sign</span></div><div class="gso">${S.so.map((o, i) => `<div class="pc ${V.mk == 'o' + i ? 'sel' : ''}" onclick="mk2('o',${i})">${spLogo(o.n, 40)}<div class="pn">${o.n}</div><div class="o">${o.v}</div><div class="mu">per match</div><div class="mu">${dur(o.m)}</div>${V.mk == 'o' + i ? '<div class="mu">confirmer ?</div>' : ''}</div>`).join('')}</div></div></div></div>
-<div class="wbc" id="wb-b"><h2 class="wbk">Shop <small>estimated income: ${shop()} credits per match ${hp('shp')}</small></h2><div class="wbg4">${Object.keys(MER).map((k) => gTile(k, 'shp', `${MER[k][0]} lvl ${S.mer[k]}/5`, `+${MER[k][1]} per level`, `<button onclick="upM('${k}')" ${S.mer[k] >= 5 || S.cash < mer(k) ? 'disabled' : ''}>${S.mer[k] >= 5 ? 'Max' : '+ ' + mer(k)}</button>`)).join('')}</div></div></div></div>`;
+  return `<div class="wb"><div class="wbt"><span class="wbn">‹</span><span class="wbn">›</span><span class="wbu"><i></i>galactik.club/${slug}</span></div><div class="wbp"><div class="wbh" style="background:${K.a};color:${lum(K.a) > 150 ? '#0a0c22' : '#fff'}">${u ? `<img class="wbg" alt="" src="${u}">` : ''}<span class="wbl" style="background:${K.b};color:${lum(K.b) > 150 ? '#0a0c22' : '#fff'}">the club</span><span class="wbs">${t.name}</span><span class="wbv">${[['wb-m', 'Match'], ['wb-s', 'Sponsors'], ['wb-b', 'Shop']].map(([, l]) => `<a>${l}</a>`).join('')}</span><span class="wbk2">${money(S.cash)}</span></div><div class="wbm">
+<div class="wbc" id="wb-m"><h2 class="wbk">Match</h2><div class="wbg2">${gTile('st', 'stad', `Stadium lvl ${S.st}/${STMAX} · ${stCap().toLocaleString('en-GB')} places`, `estimated home takings: ${money(gate())}`, `<button onclick="upS()" ${upS_ ? 'disabled' : ''}>${S.st >= STMAX ? 'Max' : '+ ' + money(stCost())}</button>`)}${gTile('tk', 'tk', `Ticket price: ${S.tk}`, 'more expensive = fewer people, but more per spectator', `<span class="gtp"><button onclick="S.tk=Math.max(5,S.tk-1);save();render()" aria-label="Lower the price">−</button><button onclick="S.tk=Math.min(25,S.tk+1);save();render()" aria-label="Raise the price">+</button></span>`)}</div></div>
+<div class="wbc" id="wb-s"><h2 class="wbk">Sponsors</h2><div class="wbg2 wbs1"><div class="card gsp"><div class="gsh"><b>Selected</b>${hp('spn')}<span class="mu">(${S.sps.length}/3)</span></div>${S.sps.map((s) => `<div class="gsr">${spLogo(s.n, 38)}<b>${s.n}</b><span class="mu">${money(Math.round(s.v * DVM[dvOf(me())]))}/match · ${Math.max(0, Math.min(s.left, s.m || s.left))} out of ${s.m || s.left} matches left</span></div>`).join('') || '<div class="mu">No sponsors.</div>'}</div><div class="card gsp"><div class="gsh"><b>Current offers</b><span class="mu">tap twice to sign</span></div><div class="gso">${S.so.map((o, i) => `<div class="pc ${V.mk == 'o' + i ? 'sel' : ''}" onclick="mk2('o',${i})">${spLogo(o.n, 40)}<div class="pn">${o.n}</div><div class="o">${money(Math.round(o.v * DVM[dvOf(me())]))}</div><div class="mu">per match</div><div class="mu">${dur(o.m)}</div>${V.mk == 'o' + i ? '<div class="mu">confirmer ?</div>' : ''}</div>`).join('')}</div></div></div></div>
+<div class="wbc" id="wb-b"><h2 class="wbk">Shop <small>estimated income: ${money(shop())} per match ${hp('shp')}</small></h2><div class="wbg4">${Object.keys(MER).map((k) => gTile(k, 'shp', `${MER[k][0]} lvl ${S.mer[k]}/5`, `+${MER[k][1]} per level`, `<button onclick="upM('${k}')" ${S.mer[k] >= 5 || S.cash < mer(k) ? 'disabled' : ''}>${S.mer[k] >= 5 ? 'Max' : '+ ' + mer(k)}</button>`)).join('')}</div></div></div></div>`;
 }
 // Page « Finances » : trésorerie, revenus, dépenses, dernières opérations.
 function finView() {
@@ -15964,14 +16040,14 @@ function finView() {
       .join(' '),
     rows = (L) =>
       L.map(
-        ([c, a]) => `<tr><td style="text-align:left">${c}</td><td>${a > 0 ? '+' : ''}${a}</td></tr>`,
+        ([c, a]) => `<tr><td style="text-align:left">${c}</td><td>${a > 0 ? '+' : ''}${money(a)}</td></tr>`,
       ).join('') || '<tr><td>—</td><td></td></tr>';
-  return `<div class="fvw fing"><div class="card fing1"><b>Cash: ${S.cash} credits</b>${hp('fin1')}<br><span class="mu">Season ${S.season} · Income ${sR} · Expenses ${-sD} · Result <b style="color:${sR + sD >= 0 ? 'var(--ok)' : '#d33'}">${sR + sD >= 0 ? '+' : ''}${sR + sD}</b></span><svg viewBox="0 0 300 64" preserveAspectRatio="none" style="width:100%;height:90px;margin-top:8px"><polyline fill="none" stroke="var(--ac)" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts}"/></svg></div><div class="card"><b>Income</b><table>${rows(R)}</table></div><div class="card"><b>Expenses</b><table>${rows(D)}</table></div><div class="card fing3"><b>Latest transactions</b>${
+  return `<div class="fvw fing"><div class="card fing1"><b>Budget: ${money(S.cash)}</b>${hp('fin1')}<br><span class="mu">Season ${S.season} · Income ${money(sR)} · Expenses ${money(-sD)} · Result <b style="color:${sR + sD >= 0 ? 'var(--ok)' : '#d33'}">${sR + sD >= 0 ? '+' : ''}${money(sR + sD)}</b></span><svg viewBox="0 0 300 64" preserveAspectRatio="none" style="width:100%;height:90px;margin-top:8px"><polyline fill="none" stroke="var(--ac)" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts}"/></svg></div><div class="card"><b>Income</b><table>${rows(R)}</table></div><div class="card"><b>Expenses</b><table>${rows(D)}</table></div><div class="card fing3"><b>Latest transactions</b>${
     S.tx
       .slice(0, 12)
       .map(
         ([d, c, a]) =>
-          `<div class="row"><span class="mu" style="width:34px">MD${d}</span><span class="nm">${c}</span><b style="color:${a > 0 ? 'var(--ok)' : '#d33'}">${a > 0 ? '+' : ''}${a}</b></div>`,
+          `<div class="row"><span class="mu" style="width:34px">MD${d}</span><span class="nm">${c}</span><b style="color:${a > 0 ? 'var(--ok)' : '#d33'}">${a > 0 ? '+' : ''}${money(a)}</b></div>`,
       )
       .join('') || '<div class="mu">No transactions.</div>'
   }</div></div>`;
@@ -16073,6 +16149,8 @@ function slotAct(a, i) {
       V.sn =
         e && e.newer
           ? 'This save comes from a newer version of the game: it cannot be loaded here.'
+          : e && e.old
+          ? 'This save predates the new League with divisions: it can no longer be loaded. Start a new career.'
           : 'Loading not possible (save from another mod or corrupted).';
     }
   } else if (a == 'd') {
@@ -16281,7 +16359,7 @@ function evRoll(M) {
     x0 =
       vs +
       ': supporters invade the pitch.' +
-      (A == me() ? ' The club is fined 300 credits.' : '');
+      (A == me() ? ' The club is fined 300 k.' : '');
     if (A == me()) tx('Fines', -300);
   }
   if (e == 'kid') {
@@ -16293,7 +16371,7 @@ function evRoll(M) {
   if (e == 'cor') {
     mail(
       'Suspicious offer before ' + vs,
-      'A stranger offers 800 credits to “ease” the match. What do you do?',
+      'A stranger offers 800 k to “ease” the match. What do you do?',
       [
         ['Accept', 'br', 0],
         ['Decline', 'nb', 0],
@@ -16313,7 +16391,7 @@ function actEv(i, j) {
     m.b += '\n\n→ You accepted (+800).';
     if (Math.random() < 0.4) {
       tx('Fine', -600);
-      mail('Scandal', 'The league uncovered the affair: fine of 600 credits.');
+      mail('Scandal', 'The league uncovered the affair: fine of 600 k.');
     }
   } else {
     S.conf = Math.min(100, S.conf + 5);
@@ -16475,8 +16553,8 @@ function genOffer(force) {
       'Offer rebuffed by ' + p.n,
       cn +
         ' was offering ' +
-        fee +
-        ' credits for ' +
+        money(fee) +
+        ' for ' +
         p.n +
         ', but the player refuses to leave: ' +
         (st ? 'he is a starter and wants to stay.' : 'he still believes in his future here.'),
@@ -16487,8 +16565,8 @@ function genOffer(force) {
     'Offer from ' + cn + ' for ' + p.n,
     cn +
       ' offers ' +
-      fee +
-      ' credits (value: ' +
+      money(fee) +
+      ' (value: ' +
       price(p) +
       '). ' +
       p.n +
@@ -16522,8 +16600,8 @@ function actOf(i, j) {
     save();
     return render();
   }
-  if (k < 0 || sqN(t) <= 11 || c.sq.length >= 15) {
-    m.b += '\n\n→ Transfer not possible (player unavailable, minimum squad or club full).';
+  if (k < 0 || sqN(t) <= 11 || c.sq.length >= 15 || !lgCan(c, t.sq[k])) {
+    m.b += '\n\n→ Transfer impossible (player unavailable, minimum squad, club full or buying club’s foreign player quota).';
     save();
     return render();
   }
@@ -16548,7 +16626,7 @@ function actOf(i, j) {
   join(p, c);
   t.lu = nm.map((n) => t.sq.findIndex((q) => q.n == n));
   if (t.lu.includes(-1)) autoLU(t);
-  mail('Transfer completed', p.n + ' joins ' + c.name + ' for ' + fee + ' credits.');
+  mail('Transfer completed', p.n + ' joins ' + c.name + ' for ' + money(fee) + '.');
   autoLU(c);
   save();
   render();
@@ -16765,7 +16843,7 @@ const dateOf = (d) => dOf((S && S.ctx) || 'L', d),
   ACH = {
     s5: 'Unbeaten in 5 matches',
     der: 'Derby king',
-    cash: 'Patron (20,000 credits)',
+    cash: 'Patron (20.0 M)',
     st: 'Legendary stadium',
     star: 'A star is born (rating 80)',
     champ: 'League champion',
@@ -17009,7 +17087,7 @@ function aiTransfers() {
     const c = s.sq.filter((p, i) => !s.lu.includes(i) && !p.c && !p.pr && !p.rare && !p.ln && !isCap(p, s));
     if (!c.length) return;
     const p = c[(Math.random() * c.length) | 0],
-      buyers = T.filter((t) => t !== s && t.sq.length < 15);
+      buyers = T.filter((t) => t !== s && t.sq.length < 15 && lgCan(t, p));
     if (!buyers.length) return;
     const b = buyers[(Math.random() * buyers.length) | 0],
       worst = Math.min(...b.lu.map((i) => (b.sq[i] ? b.sq[i].o : 99)));
@@ -17057,7 +17135,7 @@ function aiMarket() {
     const a = S.teams[ai[(Math.random() * ai.length) | 0]],
       b = S.teams[ai[(Math.random() * ai.length) | 0]];
     if (a === b || a.sq.length <= 11 || b.sq.length >= 15) continue;
-    const c = a.sq.filter((p, i) => !a.lu.includes(i) && !p.ln);
+    const c = a.sq.filter((p, i) => !a.lu.includes(i) && !p.ln && lgCan(b, p));
     if (!c.length) continue;
     const p = c[(Math.random() * c.length) | 0];
     a.sq.splice(a.sq.indexOf(p), 1);
@@ -17165,9 +17243,9 @@ const SKB = {
       w: ['Gaspard Lorin', 'club treasurer'],
       hi: '“Every credit counts. I\'ll find you some savings.”',
       g: [
-        'Gaspard unlocks a reserve: +600 credits.',
-        'A patron won over by your accounts: +1,000 credits.',
-        'Gaspard closes an excellent financial year: +1,500 credits.',
+        'Gaspard unlocks a reserve: +600 k.',
+        'A patron won over by your accounts: +1.0 M.',
+        'Gaspard closes an excellent financial year: +1.5 M.',
       ],
     },
   },
@@ -17332,10 +17410,10 @@ const SKB = {
       {
         id: 'c4',
         n: 'Tycoon',
-        d: 'A bonus of 1,000 credits is paid at the end of each season.',
+        d: 'A bonus of 1.0 M is paid at the end of each season.',
         cap: 'cash',
         e: [0, 1],
-        t: ['', '+1,000 credits per season'],
+        t: ['', '+1.0 M per season'],
       },
     ],
   },
@@ -17448,7 +17526,7 @@ function skBuy(id) {
   save();
   render();
 }
-// Remet les compétences à zéro (coûte 600 crédits).
+// Remet les compétences à zéro (coûte 600 k).
 function skReset() {
   const K = SK(),
     c = 600;
@@ -17460,7 +17538,7 @@ function skReset() {
   }
   V.skr = 0;
   if (S.cash < c) {
-    V.skm = 'Insufficient funds: ' + c + ' credits required.';
+    V.skm = 'Insufficient funds: ' + money(c) + ' required.';
     render();
     return;
   }
@@ -17537,7 +17615,7 @@ function skView() {
       tr = skTr(b);
     return `<div class="skb ${lk ? 'lk' : ''}" style="--bc:${B.c}"><div class="skt"><div class="skav">${B.w[0][0]}</div><div style="min-width:0"><div>${B.e} ${B.n}</div><div class="mu">${B.w[0]} · ${B.w[1]}</div></div></div><div><div class="mu">Confidence of ${B.w[0].split(' ')[0]}</div><div style="display:flex;justify-content:center">${gg(pt ? tr : 0, { size: 64, fs: 34, c: B.c, tt: 'Confidence of ' + B.w[0].split(' ')[0] })}</div><div class="mu">${pt ? 'Gifts: ' + (K.g[b] || 0) + '/3 (at 30, 60 and 90%)' : lk ? 'Locked by your specialisation' : 'Invest a point to meet them'}</div></div>${SKT[b].map((n, i) => (i ? '<div class="skl"></div>' : '') + nodeH(n)).join('')}</div>`;
   };
-  return `<div class="card"><div class="ctl" style="justify-content:space-between"><div><b style="font-size:18px">Level ${L}</b>${hp('sk')} <span class="mu">· ${K.xp} XP${L < 25 ? ' · next level at ' + nx : ' · maximum level'}</span>${hp('sk_xp')}</div><div class="ctl"><span><b>${P}</b> point${P > 1 ? 's' : ''} to spend · Specialisation <b>${act.length}/2</b></span><button ${act.length ? '' : 'disabled'} onclick="skReset()">${V.skr ? 'Confirm (−600 credits)' : '↺ Reset (600 credits)'}</button>${V.skr ? '<button onclick="V.skr=0;render()">Cancel</button>' : ''}</div></div><div style="display:flex;justify-content:center;margin-top:6px">${gg(pc, { size: 70, fs: 34, c: 'var(--ac)', tt: 'Level progress' })}</div>${V.skm ? `<div class="mu" style="margin-top:6px">${V.skm}</div>` : ''}</div><div class="skg">${SKK.map(brH).join('')}</div>`;
+  return `<div class="card"><div class="ctl" style="justify-content:space-between"><div><b style="font-size:18px">Level ${L}</b>${hp('sk')} <span class="mu">· ${K.xp} XP${L < 25 ? ' · next level at ' + nx : ' · maximum level'}</span>${hp('sk_xp')}</div><div class="ctl"><span><b>${P}</b> point${P > 1 ? 's' : ''} to spend · Specialisation <b>${act.length}/2</b></span><button ${act.length ? '' : 'disabled'} onclick="skReset()">${V.skr ? 'Confirm (−600 k)' : '↺ Reset (600 k)'}</button>${V.skr ? '<button onclick="V.skr=0;render()">Cancel</button>' : ''}</div></div><div style="display:flex;justify-content:center;margin-top:6px">${gg(pc, { size: 70, fs: 34, c: 'var(--ac)', tt: 'Level progress' })}</div>${V.skm ? `<div class="mu" style="margin-top:6px">${V.skm}</div>` : ''}</div><div class="skg">${SKK.map(brH).join('')}</div>`;
 }
 
 // Éléments de création du manager : couleurs de peau, cheveux, accessoires, prénoms et noms.
@@ -17812,7 +17890,6 @@ function mcCmp() {
 function clbData() {
   const m = V.nm || 'L',
     cl = T.map((t, i) => ({ n: t[0], em: t[2], lv: t[1], pl: planet(t[0]), go: `init(${i},'${m}')`, rec: i == recoT() }));
-  NEWT.forEach((x, j) => cl.push({ n: x.n, em: x.em, lv: x.l, pl: planet(x.n), go: `init(${100 + j},'${m}')`, nw: 1 }));
   if (mkU()) cl.push({ n: MKD.n, em: MKD.em, lv: MKD.l, pl: MKD.nat, hid: 1, go: `V.mkp=1;mkSync();init(TL.length-1,'${m}');V.mkp=0` });
   return cl;
 }
@@ -17835,21 +17912,21 @@ function clbView() {
   if (C) {
     const P = TN.map((n, i) => ({ n: n[0], em: n[2], lv: n[1], i })),
       p = P.find((x) => x.n == V.cr.pl) || P[0],
-      fic = ['Ysolde', 'Vega', 'Kaldor', MKD.nat].includes(p.n),
-      go = `${p.n == MKD.nat ? 'V.mkp=1;mkSync();' : ''}init(${p.n == MKD.nat ? 'TL.length-1' : Math.max(0, T.findIndex((x) => planet(x[0]) == p.n))},'C',${p.i});V.mkp=0`;
+      fic = ['Ysolde', 'Vega', 'Kaldor', MKD.nat].includes(planet(p.n)),
+      go = `${p.n == MKD.nat ? 'V.mkp=1;mkSync();' : ''}init(${p.n == MKD.nat ? 'TL.length-1' : Math.max(0, T.findIndex((x) => planet(x[0]) == planet(p.n)))},'C',${p.i});V.mkp=0`;
     V.cr.cur = { name: 'the national team of ' + p.n, f: new Function(go) };
-    return DF + `<div class="cxw"><div class="card"><h2>Planets ${hp('clb')}</h2><div class="cxp">${P.map((x) => `<button class="${x.n == p.n ? 'on' : ''}" onclick="clbP('${q(x.n)}')"><span class="cxe">${plIc(x.n, 36)}</span><span><b>${x.n}</b><small class="mu">Level ${x.lv}/20</small></span></button>`).join('')}</div></div><div class="card cxr"><div class="cxi"><span class="cxe">${plIc(p.n, 56)}</span><div><b style="font-size:20px">National team of ${p.n}${fic ? ' ' + FIC : ''}</b><div class="mu">Level ${p.lv}/20 · ${fic ? 'fictional planet' : 'planet from the series'} · ${lvT(p.lv)}</div></div></div><p>${PBIO[p.n] || ''}</p>${FX[p.n] ? `<div class="cxf"><b>✨ ${p.n == 'Pirates' ? 'Special power (no Flux)' : 'Flux'} : ${FX[p.n].n}</b><div class="mu">${FX[p.n].d}</div></div>` : ''}</div><button class="p mcnx" onclick="V.cr.step=5;render()">Next →</button></div>`;
+    return DF + `<div class="cxw"><div class="card"><h2>National teams ${hp('clb')}</h2><div class="cxp">${P.map((x) => `<button class="${x.n == p.n ? 'on' : ''}" onclick="clbP('${q(x.n)}')"><span class="cxe">${x.em && x.em != '🪐' ? x.em : plIc(planet(x.n), 36)}</span><span><b>${x.n}</b><small class="mu">${planet(x.n) != x.n ? planet(x.n) + ' · ' : ''}Level ${x.lv}/20</small></span></button>`).join('')}</div></div><div class="card cxr"><div class="cxi"><span class="cxe">${plIc(planet(p.n), 56)}</span><div><b style="font-size:20px">${p.n}${fic ? ' ' + FIC : ''}</b><div class="mu">National team of ${planet(p.n)} · Level ${p.lv}/20 · ${fic ? 'fictional planet' : 'planet from the series'} · ${lvT(p.lv)}</div></div></div><p>${PBIO[planet(p.n)] || PBIO[p.n] || ''}</p>${FX[p.n] ? `<div class="cxf"><b>✨ ${p.n == 'Pirates' ? 'Special power (no Flux)' : 'Flux'} : ${FX[p.n].n}</b><div class="mu">${FX[p.n].d}</div></div>` : ''}</div><button class="p mcnx" onclick="V.cr.step=5;render()">Next →</button></div>`;
   }
   const A = clbData(),
     P = [];
-  TN.forEach((n) => A.some((c) => c.pl == n[0]) && P.push(n[0]));
+  TN.forEach((n) => A.some((c) => c.pl == planet(n[0])) && !P.includes(planet(n[0])) && P.push(planet(n[0])));
   A.forEach((c) => P.includes(c.pl) || P.push(c.pl));
   const pl = P.includes(V.cr.pl) ? V.cr.pl : P[0],
     L = A.filter((c) => c.pl == pl),
     c = L.find((x) => x.n == V.cr.cl) || L[0],
     b = BIO[c.n];
   V.cr.cur = { name: c.n, f: new Function(c.go) };
-  return DF + `<div class="cxw"><div class="card"><h2>Planets ${hp('clb')}</h2><div class="cxp">${P.map((n) => `<button class="${n == pl ? 'on' : ''}" onclick="clbP('${q(n)}')"><span class="cxe">${plIc(n, 36)}</span><span><b>${n}</b><small class="mu">${A.filter((x) => x.pl == n).length} club${A.filter((x) => x.pl == n).length > 1 ? 's' : ''}</small></span></button>`).join('')}</div></div><div class="cxc"><div class="card"><h2>Clubs of ${pl}</h2><div class="cxl">${L.map((x) => `<button class="${x.n == c.n ? 'on' : ''}" onclick="clbC('${q(x.n)}')"><span class="cxe">${x.em}</span><span><b>${x.n}${x.hid ? '' : ft(x.n)}</b><small class="mu">Level ${x.lv}/20</small></span></button>`).join('')}</div></div><div class="card cxr"><div class="cxi"><span class="cxe">${c.em}</span><div><b style="font-size:20px">${c.n}${c.hid ? '' : ft(c.n)}</b><div class="mu">Planet: <b>${pl}</b> · Level ${c.lv}/20 · ${c.hid ? 'hidden team' : c.nw || FICT.includes(c.n) ? 'fictional team' : 'team from the series'}</div></div></div><p>${b ? b[1] : 'Club from the planet ' + pl + '.'}</p>${FX[c.n] ? `<div class="cxf"><b>✨ ${['Pirates', 'Tigres Rouges'].includes(c.n) ? 'Special power (no Flux)' : 'Flux'} : ${FX[c.n].n}</b><div class="mu">${FX[c.n].d}</div></div>` : ''}<div class="mu"><b>${lvT(c.lv)}</b>${c.rec ? ' · ⭐ Recommended for beginners' : ''}<br>The higher the level, the stronger the club, but the more demanding the board's objective will be.</div></div></div><button class="p mcnx" onclick="V.cr.step=5;render()">Next →</button></div>`;
+  return DF + `<div class="cxw"><div class="card"><h2>Planets ${hp('clb')}</h2><div class="cxp">${P.map((n) => `<button class="${n == pl ? 'on' : ''}" onclick="clbP('${q(n)}')"><span class="cxe">${plIc(n, 36)}</span><span><b>${n}</b><small class="mu">${A.filter((x) => x.pl == n).length} club${A.filter((x) => x.pl == n).length > 1 ? 's' : ''}</small></span></button>`).join('')}</div></div><div class="cxc"><div class="card"><h2>Clubs of ${pl}</h2><div class="cxl">${L.map((x) => `<button class="${x.n == c.n ? 'on' : ''}" onclick="clbC('${q(x.n)}')"><span class="cxe">${x.em}</span><span><b>${x.n}${x.hid ? '' : ft(x.n)}</b><small class="mu">${LGI[x.n] ? dvName(LGI[x.n].dv) + ' · ' : ''}Level ${x.lv}/20</small></span></button>`).join('')}</div></div><div class="card cxr"><div class="cxi"><span class="cxe">${c.em}</span><div><b style="font-size:20px">${c.n}${c.hid ? '' : ft(c.n)}</b><div class="mu">Planet: <b>${pl}</b> · Level ${c.lv}/20 · ${c.hid ? 'hidden team' : ['Snow Kids FC', 'Tigres Rouges'].includes(c.n) ? 'club from the series' : 'fictional club'}</div></div></div>${LGI[c.n] ? clbDiv(c) : ''}<p>${b ? b[1] : 'Club from the planet ' + pl + '.'}</p>${FX[c.n] ? `<div class="cxf"><b>✨ ${['Pirates', 'Tigres Rouges'].includes(c.n) ? 'Special power (no Flux)' : 'Flux'} : ${FX[c.n].n}</b><div class="mu">${FX[c.n].d}</div></div>` : ''}<div class="mu"><b>${lvT(c.lv)}</b>${c.rec ? ' · ⭐ Recommended for beginners' : ''}<br>The higher the level, the stronger the club, but the more demanding the board's objective will be.</div></div></div><button class="p mcnx" onclick="V.cr.step=5;render()">Next →</button></div>`;
 }
 // Étape 5 de la nouvelle carrière : choix de l'emplacement de sauvegarde, puis lancement de la partie.
 function mcSav() {
@@ -18684,7 +18761,7 @@ function obGen(first) {
   else if (tr == 'C') subs.push({ k: 'cf', n: 50, t: 'Finish with at least 50% board confidence' });
   else {
     const c = Math.max(0, Math.round(S.cash / 100) * 100);
-    subs.push({ k: 'cash', n: c, t: 'Finish with at least ' + c + ' credits in the bank' });
+    subs.push({ k: 'cash', n: c, t: 'Finish with at least ' + money(c) + ' in the bank' });
   }
   S.ob = { s: S.season, tr, subs, dw: 0 };
   if (!first && S.season > 1)
@@ -18694,7 +18771,7 @@ function obGen(first) {
         obRk() +
         '.\n' +
         subs.map((x) => '• ' + x.t + '.').join('\n') +
-        '\n\nEach secondary objective achieved brings 400 credits and +3 confidence; a missed objective costs 2 confidence points.',
+        '\n\nEach secondary objective achieved brings 400 k and +3 confidence; a missed objective costs 2 confidence points.',
     );
 }
 // Génère les objectifs s'il n'y en a pas.
@@ -18705,7 +18782,7 @@ function obEnsure(first) {
 // Texte des objectifs.
 function obTxt() {
   obEnsure(1);
-  return S.ob ? '\n' + S.ob.subs.map((x) => '• ' + x.t + ' (400 credits).').join('\n') : '';
+  return S.ob ? '\n' + S.ob.subs.map((x) => '• ' + x.t + ' (400 k).').join('\n') : '';
 }
 // Valeur actuelle d'un objectif.
 function obVal(x) {
@@ -18737,8 +18814,8 @@ function obEval() {
           ' reached' +
           (g > 1 ? 's' : '') +
           ': bonus of ' +
-          g * 400 +
-          ' credits.'
+          money(g * 400) +
+          '.'
         : 'No secondary objective achieved: the board is disappointed.'),
   );
 }
@@ -18878,7 +18955,7 @@ function shell(c) {
   const foc = V.tab == 'match' && V.m; // MODE MATCH : plein écran, sans menus, jusqu'au bouton « Continuer »
   if (foc)
     return `<div class="sh foc"><div class="mn"><div class="tb"><img class="cl" src="${S.ctx == 'C' ? LGC : LGL}" alt=""><b class="tbn" style="font-size:17px">${me().em} ${me().name}</b><span style="flex:1"></span>${V.m.done ? '' : `<button onclick="stop();V.menu=1;render()" title="Pauses the match and opens the main menu.">🏠 Menu</button>`}</div><div class="ct">${c}</div></div></div>`;
-  return `<div class="sh">${V.sb ? '<div class="sbk" onclick="V.sb=0;render()"></div>' : ''}<aside class="sb ${V.sb ? 'open' : ''}${ST.sbm ? ' mini' : ''}"><div class="sbt"><span class="sbe" onclick="sbeClk()">${me().em}</span><div class="sbn"><b style="${tfont(me().name)}">${me().name}</b>${tsTxt()}</div></div><button class="sbm" onclick="sbTog()" title="Switch between the classic menu and the drawer (icons only)" aria-label="Collapse or expand the menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 4v16" stroke="currentColor" stroke-width="2"/></svg><span class="lb">Collapse the menu</span></button>${S.mode == 'D' ? `<div class="ctl sbsw" style="padding:6px 14px 0"><button class="p" onclick="swapCtx()" ${V.m ? 'disabled' : ''} title="Switch from ${S.ctx == 'C' ? 'the Cup to the League' : 'the League to the Cup'} (not possible during a match)."><span class="si1">⇄</span><span class="lb">${S.ctx == 'C' ? 'Go to the League' : 'Go to the Cup'}</span></button></div>` : ''}${it}<div class="ctl sbft" style="padding:10px 14px"><button onclick="V.sv=1;V.sn='';render()" title="Saves"><span class="si1">💾</span><span class="lb"> Saves</span></button><button onclick="V.menu=1;render()" title="Main menu"><span class="si1">🏠</span><span class="lb"> Menu</span></button></div></aside><div class="mn"><div class="tb"><button class="hb${tcgN() ? ' tcgdot' : ''}" onclick="V.sb=!V.sb;render()" ${tcgN() ? 'title="Boosters to open in the Cards tab"' : ''}>☰</button><img class="cl" src="${S.ctx == 'C' ? LGC : LGL}" alt="${compName(S.ctx || 'L')}" title="${compName(S.ctx || 'L')}"><b class="tbn" style="font-size:17px">${me().em} ${me().name}</b><span class="ch">💰 ${S.cash}${hp('chc')}</span><span class="ch">🏛️ ${S.conf}%${hp('chf')}</span><span class="ch">📅 ${fmtDay(S.day)}${hp('chd')}</span><button class="go" onclick="cont2()" ${seasonOver() ? 'disabled title="The season is over: start a new season from the League tab."' : typeof tcgBusy == 'function' && tcgBusy() ? 'disabled title="Finish your card duel before continuing the career."' : typeof arBusy == 'function' && arBusy() ? 'disabled title="Finish your current duel before continuing the career."' : ''}>${goLab()}</button>${hp('go')}</div><div class="ct">${c}</div></div><div class="tk"><span>${news()}</span></div><div class="lgc" aria-hidden="true"></div></div>`;
+  return `<div class="sh">${V.sb ? '<div class="sbk" onclick="V.sb=0;render()"></div>' : ''}<aside class="sb ${V.sb ? 'open' : ''}${ST.sbm ? ' mini' : ''}"><div class="sbt"><span class="sbe" onclick="sbeClk()">${me().em}</span><div class="sbn"><b style="${tfont(me().name)}">${me().name}</b>${tsTxt()}</div></div><button class="sbm" onclick="sbTog()" title="Switch between the classic menu and the drawer (icons only)" aria-label="Collapse or expand the menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 4v16" stroke="currentColor" stroke-width="2"/></svg><span class="lb">Collapse the menu</span></button>${S.mode == 'D' ? `<div class="ctl sbsw" style="padding:6px 14px 0"><button class="p" onclick="swapCtx()" ${V.m ? 'disabled' : ''} title="Switch from ${S.ctx == 'C' ? 'the Cup to the League' : 'the League to the Cup'} (not possible during a match)."><span class="si1">⇄</span><span class="lb">${S.ctx == 'C' ? 'Go to the League' : 'Go to the Cup'}</span></button></div>` : ''}${it}<div class="ctl sbft" style="padding:10px 14px"><button onclick="V.sv=1;V.sn='';render()" title="Saves"><span class="si1">💾</span><span class="lb"> Saves</span></button><button onclick="V.menu=1;render()" title="Main menu"><span class="si1">🏠</span><span class="lb"> Menu</span></button></div></aside><div class="mn"><div class="tb"><button class="hb${tcgN() ? ' tcgdot' : ''}" onclick="V.sb=!V.sb;render()" ${tcgN() ? 'title="Boosters to open in the Cards tab"' : ''}>☰</button><img class="cl" src="${S.ctx == 'C' ? LGC : LGL}" alt="${compName(S.ctx || 'L')}" title="${compName(S.ctx || 'L')}"><b class="tbn" style="font-size:17px">${me().em} ${me().name}</b><span class="ch">💰 ${money(S.cash)}${hp('chc')}</span><span class="ch">🏛️ ${S.conf}%${hp('chf')}</span><span class="ch">📅 ${fmtDay(S.day)}${hp('chd')}</span><button class="go" onclick="cont2()" ${seasonOver() ? 'disabled title="The season is over: start a new season from the League tab."' : typeof tcgBusy == 'function' && tcgBusy() ? 'disabled title="Finish your card duel before continuing the career."' : typeof arBusy == 'function' && arBusy() ? 'disabled title="Finish your current duel before continuing the career."' : ''}>${goLab()}</button>${hp('go')}</div><div class="ct">${c}</div></div><div class="tk"><span>${news()}</span></div><div class="lgc" aria-hidden="true"></div></div>`;
 }
 // Dessine une jauge en arc (confiance, moral, note globale…).
 function gg(v, o = {}) {
@@ -19004,7 +19081,7 @@ function ovView() {
     nxt = `<div class="mu" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px"><span>${(S.mode == 'D' && ev[0] != 'N') || S.ctx == 'C' ? compName(ev[0]) : ev[0] == 'N' ? 'Night evening' : compName(ev[0])}</span><span>${ev[0] == 'N' ? 'Duel' : 'Matchday ' + (nkk + 1) + '/' + D.fx.length}</span><span>${fmtDay(ev[0] == 'N' ? ev[1] : dOf(ev[0], nkk))}</span>${ev[0] == 'N' ? '' : `<span class="nxh ${ev[0] == 'C' ? 'gs' : nm[0] === myT ? 'dm' : 'ex'}">${ev[0] == 'C' ? GEN : nm[0] === myT ? 'At home' : 'Away'}</span>`}</div><div class="nxw"><div class="nxm"><div class="nxt${opk(nm[0]) ? ' opc' : ''}"${opk(nm[0]) ? ` data-n="${mkEsc(nm[0].name)}" data-w="${D === S ? '' : 'a'}" onclick="opOpen(this.dataset.n,this.dataset.w)" role="button" title="View the line-up of ${nm[0].name}"` : ''}><div class="cr">${nm[0].em}</div>${rc(r0, r1)}<b>${nm[0].name}</b></div><div class="nxv">${isDerby(nm[0].name, nm[1].name) ? '<span class="mu">Derby</span><br>' : ''}VS</div><div class="nxt${opk(nm[1]) ? ' opc' : ''}"${opk(nm[1]) ? ` data-n="${mkEsc(nm[1].name)}" data-w="${D === S ? '' : 'a'}" onclick="opOpen(this.dataset.n,this.dataset.w)" role="button" title="View the line-up of ${nm[1].name}"` : ''}><div class="cr">${nm[1].em}</div>${rc(r1, r0)}<b>${nm[1].name}</b></div></div>${up.length ? `<div class="nxu"><div class="mu" style="text-transform:uppercase;font-size:11px">Next opponents</div>${up.join('')}</div>` : ''}</div>${exm ? `<div class="mu" style="margin-top:6px">Matchday ${(D.md || 0) + 1} (${fmtDay(ev[1])}): your team has a bye and is resting.</div>` : ''}`;
   } else nxt = '<div class="mu">Season over: check the table and start the Cup.</div>';
   const inst = [
-      ['Stadium', S.st + '/5', S.st / 5],
+      ['Stadium', S.st + '/' + STMAX, S.st / STMAX],
       [
         'Shop',
         Object.values(S.mer).reduce((a, b) => a + b, 0) + '/20',
@@ -19029,7 +19106,7 @@ function ovView() {
     W(
       'Transfers and offers',
       'mkt',
-      ovNeg() + (ovNeg() && ofr.includes('No pending offers') ? '' : ofr) + `<div class="mu" style="margin-top:6px">Credits: ${S.cash}</div>`,
+      ovNeg() + (ovNeg() && ofr.includes('No pending offers') ? '' : ofr) + `<div class="mu" style="margin-top:6px">Budget: ${money(S.cash)}</div>`,
       'tra',
     ) +
     W(
@@ -19430,7 +19507,7 @@ function profBox() {
         : `Compatibility of ${cp}% with the Flux of ${T0.name}: severe rejection likely.`,
   );
   if (p.nz) info.push(p.nz.x ? 'He is currently suffering a severe Flux rejection.' : 'He suffers from Flux-related nausea.');
-  info.push(`${p.age} yrs · ${p.ct} an${p.ct > 1 ? 's' : ''} of contract left${p.ct > 1 ? 's' : ''}, wages ${sal(p)} per match.`);
+  info.push(`${p.age} yrs · ${p.ct} an${p.ct > 1 ? 's' : ''} of contract left${p.ct > 1 ? 's' : ''}, wages ${money(sal(p))} per match.`);
   if (p.pt && p.age <= PTA) info.push(`Estimated potential: ${p.pt}.`);
   if (isCap(p, T0)) info.push('He wears the captain\'s armband.');
   if (p.ln) info.push(`On loan (${p.ln.left} match${p.ln.left > 1 ? 's' : ''} left${p.ln.left > 1 ? 's' : ''}).`);
@@ -19439,7 +19516,7 @@ function profBox() {
   const li = sq ? me().lu.indexOf(f.i) : -1,
     stat = p.ln ? 'On loan' : p.rv ? 'In the reserves' : li >= 0 ? 'Starter · ' + slots(me().form)[li] : sq ? 'Substitute' : tm ? tm.name : 'Available';
   const contrat =
-    `<div class="pk"><div class="pkt"><b>Status and contract</b></div><div class="pf2c"><div><span class="mu">Status</span><b>${stat}</b></div><div><span class="mu">Contract</span><b>${p.ct} an${p.ct > 1 ? 's' : ''}</b></div><div><span class="mu">Wages</span><b>${sal(p)} / match</b></div><div><span class="mu">Value</span><b>${price(p)}</b></div></div>` +
+    `<div class="pk"><div class="pkt"><b>Status and contract</b></div><div class="pf2c"><div><span class="mu">Status</span><b>${stat}</b></div><div><span class="mu">Contract</span><b>${p.ct} an${p.ct > 1 ? 's' : ''}</b></div><div><span class="mu">Wages</span><b>${sal(p)} / match</b></div><div><span class="mu">Value</span><b>${money(price(p))}</b></div></div>` +
         (sq
       ? `<div class="ctl" style="margin-top:8px">${[1, 2, 3].map((y) => `<button ${p.rn || p.ct + y > 5 || S.cash < sal(p) * y * 8 ? 'disabled' : ''} onclick="renew(${f.i},${y})">+${y} an${y > 1 ? 's' : ''} (${sal(p) * y * 8})</button>`).join('')}</div><div class="mu" style="font-size:12px">${p.rn ? 'Negotiation already attempted this season.' : 'One attempt per season; agreement not guaranteed, the cost is only paid if agreed.'}</div>`
       : '') +
@@ -19468,7 +19545,7 @@ function profBox() {
       `<div class="pk"><div class="pkt"><b>Season statistics</b>${hp('pfs')}</div>${ic('team', 'Appearances', p.mp || 0)}${ic('ball', 'Goals', p.g || 0)}${ic('swap', 'Assists', st.a || 0)}${ic('target', 'Shots on target', (st.ot || 0) + ' / ' + (st.sh || 0))}${p.p == 'GK' ? ic('glove', 'Saves', st.sv || 0) : ''}${p.p == 'GK' || p.p == 'DEF' ? ic('shield', 'Clean sheets', st.cs || 0) : ''}${ic('medal', 'Player of the match', st.mm || 0)}<div class="pfs"><i class="pfcc cy" style="background:#ff8a3b"></i><span>Sin bins</span><b>${yc + rc + (st.ex || 0)}</b></div></div>` +
       (tt ? `<div class="pk">${tt.replace(/^<h2>Titles<\/h2>/, '<div class="pkt"><b>Titles</b></div>')}</div>` : '');
   const shirt = `<div class="pk pfsh">${jersey(kitOf(T0), pnum(T0, p), p.n, 110)}<div class="pfl">Shirt number: <b>${pnum(T0, p)}</b></div></div>`;
-  return `<div class="pfm" onclick="V.pf=null;render()"><div class="pfc${p.pr ? ' prs' : p.c ? ' chr' : ''}" style="--pc:${pcol}" onclick="event.stopPropagation()"><div class="pfh">${photo(p)}<div style="flex:1 1 auto;min-width:0"><div class="pfn">${p.c ? '★ ' : ''}<span class="${p.pr ? 'prn' : p.c ? 'chn' : ''}">${p.n}</span>${fp(p)}${p.nz ? ' ' + pfIc('sick') : ''}</div><div class="pfch"><span class="chp" style="background:var(--pc);color:#071016">${PN}</span>${tm ? `<span class="chp">${tm.name}</span>` : mkh ? '<span class="chp">Club not disclosed</span>' : ''}<span class="chp" title="${FTN[foot(p)]}">${footIc(p)}${FTN[foot(p)]}</span><span class="chp">${p.age} yrs</span><span class="chp">${mkh ? 'Planet not disclosed' : planet(og)}</span>${p.inj ? `<span class="chp" style="background:#d33;color:#fff">${pfIc('warn')}unavailable ${p.inj} j.</span>` : ''}${p.ln ? `<span class="chp">${pfIc('loan')}loan</span>` : ''}</div></div>${tm ? `<div class="pft" title="${tm.name}">${tm.em}</div>` : ''}<div class="pfv"><span>${pfIc('coin')}${price(p)}</span><span class="mu">${sal(p)} / match · ${p.ct} an${p.ct > 1 ? 's' : ''}</span></div><div class="pfrg"><div><span>Overall</span><div class="pfo">${p.o}</div>${xpB(p, 'h')}</div><div><span>Potential</span><div class="pfo pt">${p.pt && p.age <= 26 ? p.pt : '—'}</div></div></div><button class="pfx" onclick="V.pf=null;V.pn='';render()" aria-label="Close">✕</button></div><div class="pfsc"><div class="pf2"><div class="pc1">${left}${mgC}</div><div class="pc2">${tiles}${attrCard}<div class="pf2r"><div class="pc2s">${infoCard}${trend}</div><div class="pc2s">${contrat}${fl}</div></div></div><div class="pc3">${stats}${shirt}${mgR}</div></div>${V.pn ? `<div style="margin:8px 18px 0"><b>${V.pn}</b></div>` : ''}</div></div></div>`;
+  return `<div class="pfm" onclick="V.pf=null;render()"><div class="pfc${p.pr ? ' prs' : p.c ? ' chr' : ''}" style="--pc:${pcol}" onclick="event.stopPropagation()"><div class="pfh">${photo(p)}<div style="flex:1 1 auto;min-width:0"><div class="pfn">${p.c ? '★ ' : ''}<span class="${p.pr ? 'prn' : p.c ? 'chn' : ''}">${p.n}</span>${fp(p)}${p.nz ? ' ' + pfIc('sick') : ''}</div><div class="pfch"><span class="chp" style="background:var(--pc);color:#071016">${PN}</span>${tm ? `<span class="chp">${tm.name}</span>` : mkh ? '<span class="chp">Club not disclosed</span>' : ''}<span class="chp" title="${FTN[foot(p)]}">${footIc(p)}${FTN[foot(p)]}</span><span class="chp">${p.age} yrs</span><span class="chp">${mkh ? 'Planet not disclosed' : planet(og)}</span>${p.inj ? `<span class="chp" style="background:#d33;color:#fff">${pfIc('warn')}unavailable ${p.inj} j.</span>` : ''}${p.ln ? `<span class="chp">${pfIc('loan')}loan</span>` : ''}</div></div>${tm ? `<div class="pft" title="${tm.name}">${tm.em}</div>` : ''}<div class="pfv"><span>${pfIc('coin')}${money(price(p))}</span><span class="mu">${sal(p)} / match · ${p.ct} an${p.ct > 1 ? 's' : ''}</span></div><div class="pfrg"><div><span>Overall</span><div class="pfo">${p.o}</div>${xpB(p, 'h')}</div><div><span>Potential</span><div class="pfo pt">${p.pt && p.age <= 26 ? p.pt : '—'}</div></div></div><button class="pfx" onclick="V.pf=null;V.pn='';render()" aria-label="Close">✕</button></div><div class="pfsc"><div class="pf2"><div class="pc1">${left}${mgC}</div><div class="pc2">${tiles}${attrCard}<div class="pf2r"><div class="pc2s">${infoCard}${trend}</div><div class="pc2s">${contrat}${fl}</div></div></div><div class="pc3">${stats}${shirt}${mgR}</div></div>${V.pn ? `<div style="margin:8px 18px 0"><b>${V.pn}</b></div>` : ''}</div></div></div>`;
 }
 // Ajuste les barres de progression.
 function barFix() {
@@ -19966,7 +20043,7 @@ function reply(i, k) {
   } else if (k == 'c2') {
     if (S.conf >= 50) {
       tx('Exceptional allowance', 600);
-      a = 'The board grants extra funds of 600 credits.';
+      a = 'The board grants extra funds of 600 k.';
     } else {
       S.conf = Math.max(0, S.conf - 2);
       a = 'The board refuses: confidence isn\'t high enough.';
@@ -20068,7 +20145,7 @@ function menuView() {
   const au = slotMeta('gmauto'),
     has = !!S;
   const nw = V.nw
-    ? `<div class="mo" onclick="V.nw=0;render()"><div class="card" style="max-width:480px;width:100%;max-height:90vh;overflow:auto" onclick="event.stopPropagation()"><b style="font-size:18px">✨ What's new</b><div class="mu" style="margin:2px 0 8px">Version ${GV}</div><ul style="line-height:1.45;margin:0 0 12px;padding-left:18px"><li><b>PC application</b>: the game is now a Windows app, downloadable on GitHub (Releases).</li><li><b>Match reports</b>: after each match, a mail from the assistant coach with the score, stats and key players.</li><li><b>The game in English</b>: choose the language in Settings or with the 🌐 button.</li><li><b>The anthem at launch</b>: “Galactik Football Anthem” opens every session.</li><li><b>New look</b>: softer corners on frames and buttons.</li><li><b>Galactik Cup at Genesis Stadium</b>: every Cup match on neutral ground.</li><li><b>Golden goal and penalty shootout</b>: in the Cup knockout stage, extra time then a playable shootout.</li><li><b>Clamp's Challenges</b>: three mini-games a week to make a player progress.</li><li><b>Live auctions</b>: a rival club may outbid you for highly sought-after players.</li><li><b>Arcadia News</b>: a newspaper every week in your inbox.</li><li><b>Locker room life</b>: small decisions to make before some matches.</li><li><b>Tifo and Hall of Fame</b>: design the fans’ banner for big matches, and honour your legends in the Gallery.</li><li><b>Fixes</b>: Overview, calendar and better-spread events.</li></ul><button class="p" onclick="V.nw=0;render()">Close</button></div></div>`
+    ? `<div class="mo" onclick="V.nw=0;render()"><div class="card" style="max-width:480px;width:100%;max-height:90vh;overflow:auto" onclick="event.stopPropagation()"><b style="font-size:18px">✨ What's new</b><div class="mu" style="margin:2px 0 8px">Version ${GV}</div><ul style="line-height:1.45;margin:0 0 12px;padding-left:18px"><li><b>League with divisions</b>: 60 clubs in 6 divisions, from the Academy League to the Supernova League.</li><li><b>Promotions and relegations</b>: the top 3 go up if they have the licence (stadium and budget), the bottom 3 go down.</li><li><b>Foreign player quota</b>: 1 to 6 players from other planets depending on the division; the rest go to the reserves.</li><li><b>National teams</b>: the Snow Kids, Lightnings, Xenons… now play the Galactik Cup.</li><li><b>Economy in millions</b>: income depends on the division, stadium up to level 8; negative budget at the end of the season = game over.</li><li><b>New boosters</b>: The Myths to buy, The Legends at the end of each season, and names for all boosters.</li><li><b>PC application</b>: automatic update at launch.</li><li><b>Game website</b>: a presentation page with Play and Download buttons.</li><li><b>Match reports</b>: a mail from the assistant coach after each match.</li><li><b>The game in English</b>: choose the language in Settings or with the 🌐 button.</li></ul><button class="p" onclick="V.nw=0;render()">Close</button></div></div>`
     : '';
   const ins = V.ins
     ? `<div class="mo" onclick="V.ins=0;render()"><div class="card" style="max-width:460px;width:100%" onclick="event.stopPropagation()"><b style="font-size:18px">📥 Download and install on PC</b><p class="mu">Two ways to play outside your default browser:</p><p><b>1. Download</b>: a folder to extract, with a Windows launcher.</p><div class="ctl"><button class="p" onclick="pcDl()">⬇ Download for PC (.zip)</button>${PWA ? '<button onclick="pwaI();V.ins=0;render()">Install now</button>' : ''}</div><p class="mu">${V.pcm || 'The folder contains the game and a Windows launcher that opens it in its own window (Edge or Chrome), without touching your default browser.'}</p><p><b>2. Install as an app</b>:</p><ol style="line-height:1.5;padding-left:20px"><li>Open the game in <b>Chrome</b> or <b>Edge</b>, straight from its link.</li><li>Click the install icon to the right of the address bar, or the ⋮ menu then <b>“Install Galactik Manager”</b>.</li></ol><p class="mu">If the option doesn't appear, the browser doesn't offer it for this page. Firefox and Safari don't allow this installation on PC.</p><button onclick="V.ins=0;V.pcm='';render()">Close</button></div></div>`
@@ -20116,6 +20193,7 @@ try {
 try {
   MOD = JSON.parse(localStorage.getItem('gmmod')) || MOD;
 } catch (e) {}
+lgInherit();
 applyMod();
 try {
   S = hyd(JSON.parse(localStorage.getItem('gm6')));

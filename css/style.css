@@ -5243,3 +5243,12 @@ mark.mhl { background: color-mix(in srgb, var(--ac) 35%, transparent); color: in
 .gcra{margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid var(--bd)}
 .gcra>b{display:block;padding:8px 12px;background:var(--ac);color:var(--onac,#fff)}
 .gcra .ctl{padding:8px 12px}
+/* Ligue à divisions : onglets et zones de montée / descente */
+.dvtb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.dvtb button{padding:6px 12px;border-radius:999px;font-size:13px;min-height:36px}
+.dvtb button.on{background:var(--ac);color:var(--onac,#fff);border-color:var(--ac)}
+.dvtb button.me:not(.on){border-color:var(--ac)}
+.chu{background:#2fb36b}.chd{background:#e5484d}
+.chk.chu{background:color-mix(in srgb,#2fb36b 25%,transparent);border-left-color:#2fb36b}
+.chk.chd{background:color-mix(in srgb,#e5484d 25%,transparent);border-left-color:#e5484d}
+.chk.chob{box-shadow:inset 0 -2px 0 #e0a526}

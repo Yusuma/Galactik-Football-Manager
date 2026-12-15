@@ -89,7 +89,7 @@ function aucEnd(win) {
     S.no = S.no || [];
     S.no.unshift(x);
     if (S.no.length > 30) S.no.length = 30;
-    mail('Auction won: ' + n, `You win the auction against ${A.rv} for ${n}, à ${A.bid} credits. ${x.cl} accepts this amount. ${n} will now consider your personal terms (Transfers > Offers).`);
+    mail('Auction won: ' + n, `You win the auction against ${A.rv} for ${n}, à ${money(A.bid)}. ${x.cl} accepts this amount. ${n} will now consider your personal terms (Transfers > Offers).`);
   } else {
     // Le club rival enlève le joueur.
     const ow = plOwner(n),
@@ -107,7 +107,7 @@ function aucEnd(win) {
       S.lt.unshift({ n: p.n, p: p.p, r: p.o, f: ow ? ow.name : 'Free agent', t: rv.name, a: A.bid, s: S.season, d: S.day });
       if (S.lt.length > 40) S.lt.length = 40;
     }
-    mail('Auction lost: ' + n, `${A.rv} wins and signs ${n} for ${A.bid} credits. Your offer was not accepted.`);
+    mail('Auction lost: ' + n, `${A.rv} wins and signs ${n} for ${money(A.bid)}. Your offer was not accepted.`);
   }
   V.mt = 'of';
   save();
@@ -123,16 +123,16 @@ function aucBox() {
     can = nb + x.sb <= S.cash,
     me_ = A.lead == 'me';
   if (A.res)
-    return `<div class="mo auc"><div class="card auw"><b style="font-size:20px">${A.res == 'win' ? 'Auction won!' : 'Auction lost'}</b><div style="margin:8px 0">${A.res == 'win' ? `You get the agreement for <b>${x.n}</b> à <b>${A.bid}</b> credits. The player is now considering your personal terms.` : `<b>${A.rv}</b> signs <b>${x.n}</b> for ${A.bid} credits.`}</div><button class="p" onclick="V.auc=null;render()">Close</button></div></div>`;
+    return `<div class="mo auc"><div class="card auw"><b style="font-size:20px">${A.res == 'win' ? 'Auction won!' : 'Auction lost'}</b><div style="margin:8px 0">${A.res == 'win' ? `You get the agreement for <b>${x.n}</b> à <b>${A.bid}</b> credits. The player is now considering your personal terms.` : `<b>${A.rv}</b> signs <b>${x.n}</b> for ${money(A.bid)}.`}</div><button class="p" onclick="V.auc=null;render()">Close</button></div></div>`;
   return `<div class="mo auc"><div class="card auw"><div class="ctl" style="justify-content:space-between"><b style="font-size:18px">Live auction · ${x.n} ${hp('auc')}</b><span class="mu">${x.cl}</span></div>
 <div class="mu">${A.rv} also wants this player and is bidding higher! The highest bidder gets the club's agreement. Each bid in the last seconds resets the countdown to 4 s.</div>
 <div class="aut"><span id="aucT">${left.toFixed(1)} s</span><div class="aub"><i id="aucBar" style="width:${Math.min(100, (left * 1000 * 100) / AUC_T)}%"></i></div></div>
 <div class="aup"><div class="${me_ ? 'lead' : ''}"><small>Your bid</small><b>${me_ ? A.bid : A.lg.filter((l) => l[0] == 'me').pop()[1]}</b></div><div class="${me_ ? '' : 'lead'}"><small>${A.rv}</small><b>${me_ ? (A.lg.filter((l) => l[0] == 'rv').pop() || [0, '—'])[1] : A.bid}</b></div></div>
-<div class="mu" style="text-align:center">${me_ ? 'You\'re leading: hold on until the countdown ends.' : `${A.rv} leads with ${A.bid} credits.`} Credits available: ${S.cash} (signing bonus ${x.sb} included in the calculation).</div>
-<div class="ctl" style="justify-content:center"><button class="p" onclick="aucBid()" ${me_ || !can ? 'disabled' : ''}>Raise the bid: ${nb} cr.</button><button onclick="aucQuit()">Give up</button></div>
+<div class="mu" style="text-align:center">${me_ ? 'You\'re leading: hold on until the countdown ends.' : `${A.rv} leads with ${money(A.bid)}.`} Credits available: ${S.cash} (signing bonus ${x.sb} included in the calculation).</div>
+<div class="ctl" style="justify-content:center"><button class="p" onclick="aucBid()" ${me_ || !can ? 'disabled' : ''}>Raise the bid: ${money(nb)}</button><button onclick="aucQuit()">Give up</button></div>
 <div class="aul">${A.lg
     .slice(-6)
     .reverse()
-    .map((l) => `<div><span>${l[0] == 'me' ? 'You' : A.rv}</span><b>${l[1]} cr.</b></div>`)
+    .map((l) => `<div><span>${l[0] == 'me' ? 'You' : A.rv}</span><b>${money(l[1])}</b></div>`)
     .join('')}</div></div></div>`;
 }

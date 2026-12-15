@@ -6,6 +6,9 @@
      dans un cadre isolé (cartes.html), qui lit et écrit l'état S.tcg de la partie.
    ============================================================ */
 const TCG_BASE = ['Snow Kids', 'Shadows', 'Team Paradisia', 'Lightnings', 'Wambas', 'Rykers', 'Xenons', 'Tigres Rouges', 'Pirates', 'Elektras', 'Cyclopes', 'Vortex', 'Technodroids', 'Comet'];
+// Équipe historique « n » jouée ou affrontée : le club lui-même, sa version de Ligue (Snow Kids FC)
+// ou un club de Ligue de la même planète.
+const tcgIs = (n, h) => !!n && (n == h || n == h + ' FC' || (h != 'Snow Kids' && h != 'Tigres Rouges' && typeof planet == 'function' && planet(n) == planet(h) && planet(h) != h));
 const TCG_BN = { V: 'The Victory', N: 'The Match', D: 'The Lose', M: 'The Myths', L: 'The Legends' };
 // Le mode est-il actif dans la partie en cours ?
 function tcgOn() {
@@ -13,8 +16,19 @@ function tcgOn() {
 }
 // Les 14 clubs de base de la carrière (en Galactik Cup, ils sont dans la seconde compétition).
 function tcgClubs() {
-  const all = [...(S.teams || []), ...((S.alt && S.alt.teams) || [])];
-  return TCG_BASE.map((n) => all.find((t) => t.name == n)).filter(Boolean);
+  const all = [...(S.teams || []), ...((S.alt && S.alt.teams) || [])].filter((t) => !t.nat),
+    used = new Set();
+  // Ligue à divisions : chaque équipe historique est représentée par le meilleur club de Ligue de sa
+  // planète (Snow Kids FC pour les Snow Kids, Tigres Rouges tels quels…).
+  return TCG_BASE.map((n) => {
+    let t = all.find((x) => x.name == n) || all.find((x) => x.name == n + ' FC');
+    if (!t || used.has(t))
+      t = all
+        .filter((x) => !used.has(x) && planet(x.name) == planet(n) && x.name != 'Tigres Rouges')
+        .sort((a, b) => (a.dv || 6) - (b.dv || 6))[0];
+    if (t) used.add(t);
+    return t;
+  }).filter(Boolean);
 }
 // Photo de liste des cartes : figée au moment de l'activation, pour que les cartes ne changent pas pendant la carrière.
 // [nom, poste, club, planète d'origine, note, 'c' chromatique / 'p' prismatique, club d'origine, visage, planche]
@@ -71,15 +85,15 @@ function tcgSeason() {
 // Cartes Légende d'événement : personnages de la série (joueurs rares du marché) débloqués par des exploits de la carrière.
 // [nom, condition affichée, test (buts pour, buts contre, adversaire, club joué)]
 const TCG_EV = [
-  ['Aarch', 'Gagner un match avec les Snow Kids.', (g, c, o, m) => m == 'Snow Kids' && g > c],
-  ['Yuki', 'Gagner un match sans encaisser de but avec les Snow Kids.', (g, c, o, m) => m == 'Snow Kids' && g > c && c == 0],
-  ['Artegor Nexus', 'Gagner un match avec les Shadows.', (g, c, o, m) => m == 'Shadows' && g > c],
-  ['Norata', 'Gagner un match avec les Lightnings.', (g, c, o, m) => m == 'Lightnings' && g > c],
-  ['Woowamboo', 'Battre les Lightnings.', (g, c, o) => o == 'Lightnings' && g > c],
+  ['Aarch', 'Gagner un match avec les Snow Kids.', (g, c, o, m) => /^Snow Kids( FC)?$/.test(m) && g > c],
+  ['Yuki', 'Gagner un match sans encaisser de but avec les Snow Kids.', (g, c, o, m) => /^Snow Kids( FC)?$/.test(m) && g > c && c == 0],
+  ['Artegor Nexus', 'Gagner un match avec les Shadows.', (g, c, o, m) => tcgIs(m, 'Shadows') && g > c],
+  ['Norata', 'Gagner un match avec les Lightnings.', (g, c, o, m) => tcgIs(m, 'Lightnings') && g > c],
+  ['Woowamboo', 'Battre les Lightnings.', (g, c, o) => tcgIs(o, 'Lightnings') && g > c],
   ['Yewan', 'Marquer 5 buts ou plus dans un match.', (g) => g >= 5],
-  ['Sonny Blackbones', 'Gagner un match avec les Pirates.', (g, c, o, m) => m == 'Pirates' && g > c],
-  ['Zyria', 'Battre les Elektras, ou gagner un match avec eux.', (g, c, o, m) => g > c && (o == 'Elektras' || m == 'Elektras')],
-  ['Nikki 4', 'Battre Team Paradisia, ou gagner un match avec eux.', (g, c, o, m) => g > c && (o == 'Team Paradisia' || m == 'Team Paradisia')],
+  ['Sonny Blackbones', 'Gagner un match avec les Pirates.', (g, c, o, m) => tcgIs(m, 'Pirates') && g > c],
+  ['Zyria', 'Battre les Elektras, ou gagner un match avec eux.', (g, c, o, m) => g > c && (tcgIs(o, 'Elektras') || tcgIs(m, 'Elektras'))],
+  ['Nikki 4', 'Battre Team Paradisia, ou gagner un match avec eux.', (g, c, o, m) => g > c && (tcgIs(o, 'Team Paradisia') || tcgIs(m, 'Team Paradisia'))],
 ];
 // Lignes de cartes (même format que la photo de liste) pour les Légendes d'événement.
 function tcgEvRows() {
@@ -156,7 +170,7 @@ window.TCGH = {
     try {
       if (!S || S.cash < price) return false;
       tx('Galactik Cartes', -price);
-      ntf({ i: 'cards', l: 'Galactik Cartes', t: what + ' acheté', s: '−' + price + ' crédits · budget du club', tp: 'u', d: 4200 });
+      ntf({ i: 'cards', l: 'Galactik Cartes', t: what + ' acheté', s: '−' + money(price) + ' · budget du club', tp: 'u', d: 4200 });
       save();
       // Met à jour le budget affiché en haut de l'écran.
       setTimeout(() => {
@@ -173,7 +187,7 @@ window.TCGH = {
   sell: (amount, what) => {
     try {
       tx('Vente de cartes', amount);
-      ntf({ i: 'coin', l: 'Galactik Cartes', t: '+' + amount + ' crédits', s: what || 'Vente de doublons', tp: 'u' });
+      ntf({ i: 'coin', l: 'Galactik Cartes', t: '+' + money(amount) + '', s: what || 'Vente de doublons', tp: 'u' });
     } catch (e) {}
     save();
   },
@@ -328,7 +342,7 @@ function tcgGalView(tile, okl, bar, sec, tck, nTc) {
     co = st.coll || {},
     R = RW();
   Object.values(st.ach || {}).forEach((x) => x && (x.n = 0));
-  const pills = (a) => [a.cr ? `<span>+${a.cr} cr.</span>` : '', a.tt ? '<span class="t">Titre</span>' : '', a.lg ? '<span class="l">Légende</span>' : ''].join('');
+  const pills = (a) => [a.cr ? `<span>+${money(a.cr)}</span>` : '', a.tt ? '<span class="t">Titre</span>' : '', a.lg ? '<span class="l">Légende</span>' : ''].join('');
   const face = (n, has) => {
     const u = has ? tcgPh(n) : '';
     return u ? `<span class="gaph" style="background-image:url('${u}')"></span>` : '⭐';

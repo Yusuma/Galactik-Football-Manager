@@ -89,7 +89,7 @@ function aucEnd(win) {
     S.no = S.no || [];
     S.no.unshift(x);
     if (S.no.length > 30) S.no.length = 30;
-    mail('Enchère remportée : ' + n, `Vous remportez l’enchère face à ${A.rv} pour ${n}, à ${A.bid} crédits. ${x.cl} accepte ce montant. ${n} va maintenant examiner vos conditions personnelles (Transferts > Offres).`);
+    mail('Enchère remportée : ' + n, `Vous remportez l’enchère face à ${A.rv} pour ${n}, à ${money(A.bid)}. ${x.cl} accepte ce montant. ${n} va maintenant examiner vos conditions personnelles (Transferts > Offres).`);
   } else {
     // Le club rival enlève le joueur.
     const ow = plOwner(n),
@@ -107,7 +107,7 @@ function aucEnd(win) {
       S.lt.unshift({ n: p.n, p: p.p, r: p.o, f: ow ? ow.name : 'Agent libre', t: rv.name, a: A.bid, s: S.season, d: S.day });
       if (S.lt.length > 40) S.lt.length = 40;
     }
-    mail('Enchère perdue : ' + n, `${A.rv} l’emporte et recrute ${n} pour ${A.bid} crédits. Votre offre n’a pas été retenue.`);
+    mail('Enchère perdue : ' + n, `${A.rv} l’emporte et recrute ${n} pour ${money(A.bid)}. Votre offre n’a pas été retenue.`);
   }
   V.mt = 'of';
   save();
@@ -123,16 +123,16 @@ function aucBox() {
     can = nb + x.sb <= S.cash,
     me_ = A.lead == 'me';
   if (A.res)
-    return `<div class="mo auc"><div class="card auw"><b style="font-size:20px">${A.res == 'win' ? 'Enchère remportée !' : 'Enchère perdue'}</b><div style="margin:8px 0">${A.res == 'win' ? `Vous obtenez l’accord pour <b>${x.n}</b> à <b>${A.bid}</b> crédits. Le joueur examine maintenant vos conditions personnelles.` : `<b>${A.rv}</b> recrute <b>${x.n}</b> pour ${A.bid} crédits.`}</div><button class="p" onclick="V.auc=null;render()">Fermer</button></div></div>`;
+    return `<div class="mo auc"><div class="card auw"><b style="font-size:20px">${A.res == 'win' ? 'Enchère remportée !' : 'Enchère perdue'}</b><div style="margin:8px 0">${A.res == 'win' ? `Vous obtenez l’accord pour <b>${x.n}</b> à <b>${A.bid}</b> crédits. Le joueur examine maintenant vos conditions personnelles.` : `<b>${A.rv}</b> recrute <b>${x.n}</b> pour ${money(A.bid)}.`}</div><button class="p" onclick="V.auc=null;render()">Fermer</button></div></div>`;
   return `<div class="mo auc"><div class="card auw"><div class="ctl" style="justify-content:space-between"><b style="font-size:18px">Enchère en direct · ${x.n} ${hp('auc')}</b><span class="mu">${x.cl}</span></div>
 <div class="mu">${A.rv} veut aussi ce joueur et surenchérit ! Le plus offrant obtient l’accord du club. Chaque offre dans les dernières secondes relance le chrono à 4 s.</div>
 <div class="aut"><span id="aucT">${left.toFixed(1)} s</span><div class="aub"><i id="aucBar" style="width:${Math.min(100, (left * 1000 * 100) / AUC_T)}%"></i></div></div>
 <div class="aup"><div class="${me_ ? 'lead' : ''}"><small>Votre offre</small><b>${me_ ? A.bid : A.lg.filter((l) => l[0] == 'me').pop()[1]}</b></div><div class="${me_ ? '' : 'lead'}"><small>${A.rv}</small><b>${me_ ? (A.lg.filter((l) => l[0] == 'rv').pop() || [0, '—'])[1] : A.bid}</b></div></div>
-<div class="mu" style="text-align:center">${me_ ? 'Vous menez : tenez jusqu’à la fin du chrono.' : `${A.rv} mène avec ${A.bid} crédits.`} Crédits disponibles : ${S.cash} (prime de signature ${x.sb} comprise dans le calcul).</div>
-<div class="ctl" style="justify-content:center"><button class="p" onclick="aucBid()" ${me_ || !can ? 'disabled' : ''}>Surenchérir : ${nb} cr.</button><button onclick="aucQuit()">Abandonner</button></div>
+<div class="mu" style="text-align:center">${me_ ? 'Vous menez : tenez jusqu’à la fin du chrono.' : `${A.rv} mène avec ${money(A.bid)}.`} Crédits disponibles : ${S.cash} (prime de signature ${x.sb} comprise dans le calcul).</div>
+<div class="ctl" style="justify-content:center"><button class="p" onclick="aucBid()" ${me_ || !can ? 'disabled' : ''}>Surenchérir : ${money(nb)}</button><button onclick="aucQuit()">Abandonner</button></div>
 <div class="aul">${A.lg
     .slice(-6)
     .reverse()
-    .map((l) => `<div><span>${l[0] == 'me' ? 'Vous' : A.rv}</span><b>${l[1]} cr.</b></div>`)
+    .map((l) => `<div><span>${l[0] == 'me' ? 'Vous' : A.rv}</span><b>${money(l[1])}</b></div>`)
     .join('')}</div></div></div>`;
 }
