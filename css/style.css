@@ -5367,3 +5367,90 @@ button:not(:disabled):active {
     min-width: 0;
   }
 }
+
+/* ===== Curseurs de volume (1.51.2.5) : 0 à 100 %, au pour-cent près, déplacement fluide ===== */
+.vsw {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 1 230px;
+  min-width: 150px;
+}
+.vsw output {
+  min-width: 44px;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.vsl input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  outline: none;
+  cursor: pointer;
+  touch-action: none;
+}
+.vsl input[type='range']::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--ac) var(--p, 0%), var(--bd) var(--p, 0%));
+}
+.vsl input[type='range']::-moz-range-track {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--bd);
+}
+.vsl input[type='range']::-moz-range-progress {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--ac);
+}
+.vsl input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--ac);
+  box-shadow: 0 2px 6px #0004;
+  transition: transform 0.15s cubic-bezier(0.2, 1.35, 0.35, 1), box-shadow 0.15s;
+}
+.vsl input[type='range']::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--ac);
+  box-shadow: 0 2px 6px #0004;
+  transition: transform 0.15s cubic-bezier(0.2, 1.35, 0.35, 1);
+}
+.vsl input[type='range']:active::-webkit-slider-thumb,
+.vsl input[type='range']:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.2);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--ac) 25%, transparent), 0 2px 6px #0004;
+}
+.vsl input[type='range']:active::-moz-range-thumb {
+  transform: scale(1.2);
+}
+/* Le curseur ne se rétrécit pas comme les boutons quand on appuie dessus. */
+.vsl input[type='range']:active {
+  transform: none;
+}
+@media (pointer: coarse) {
+  .vsl input[type='range'] {
+    height: 40px;
+  }
+  .vsl input[type='range']::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+    margin-top: -10px;
+  }
+}

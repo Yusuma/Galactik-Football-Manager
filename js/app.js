@@ -78,7 +78,7 @@ const STD = {
   nta: 1,
   mus: 1,
   mwh: {},
-  musv: 40,
+  musv: 20,
   mtn: 1,
   mshuf: 1,
   mdis: [],
@@ -87,7 +87,7 @@ const STD = {
   hc: 1,
   rm: 0,
   snd: 1,
-  vol: 50,
+  vol: 20,
   su: 1,
   sm: 1,
   sn: 1,
@@ -125,12 +125,47 @@ try {
     localStorage.setItem('gm_a', JSON.stringify(A));
   }
 } catch (e) {}
+// À chaque lancement du jeu, le volume des sons et celui de la musique repartent à 20 %.
+ST.vol = 20;
+ST.musv = 20;
 // Enregistre les paramètres dans le navigateur.
 const stSave = () => {
   try {
     localStorage.setItem('gm_set', JSON.stringify(ST));
   } catch (e) {}
 };
+// Volume « ressenti » : l'oreille perçoit le volume de façon logarithmique. Avec un réglage linéaire,
+// presque tout se joue entre 0 et 30 % et le reste semble identique (l'impression de 3 crans).
+// Cette courbe (loi de Stevens : intensité ressentie ∝ amplitude^0,6) fait que 20 % sonne vraiment
+// comme 20 % du maximum, et que chaque pour-cent compte autant que les autres.
+function volA(v) {
+  v = Math.max(0, Math.min(100, +v || 0)) / 100;
+  return Math.pow(v, 5 / 3);
+}
+// Applique les volumes sans à-coup (le gain glisse en 60 ms au lieu de sauter : pas de grésillement).
+function volApply() {
+  try {
+    const t = AX.c ? AX.c.currentTime : 0;
+    if (AX.m) AX.m.gain.setTargetAtTime(volA(ST.vol) * 0.3, t, 0.02);
+    if (MU.g) {
+      MU.g.gain.cancelScheduledValues(t);
+      MU.g.gain.setTargetAtTime(volA(ST.musv) * 0.35, t, 0.02);
+    }
+    if (MU.el) MU.el.volume = Math.min(1, volA(ST.musv));
+  } catch (e) {}
+}
+// Curseur de volume (0 à 100 %, au pour-cent près) avec sa valeur affichée et sa barre remplie.
+function volSlider(k, lab, extra) {
+  const v = Math.round(ST[k] || 0);
+  return `<label class="stl vsl"><span><b>${lab}</b></span><span class="vsw"><input type="range" min="0" max="100" step="1" value="${v}" style="--p:${v}%" aria-label="${lab}" oninput="volIn('${k}',this)" ${extra || ''}><output>${v} %</output></span></label>`;
+}
+function volIn(k, el) {
+  const v = +el.value;
+  el.style.setProperty('--p', v + '%');
+  const o = el.nextElementSibling;
+  if (o) o.textContent = v + ' %';
+  setS(k, v);
+}
 // Change un paramètre (k = nom, v = valeur), l'enregistre et met l'interface à jour.
 function setS(k, v) {
   ST[k] = v;
@@ -154,7 +189,7 @@ function setS(k, v) {
   } catch (e) {}
   if (k == 'musv') return;
   if (k == 'vol') {
-    if (AX.m) AX.m.gain.value = (ST.vol / 100) * 0.3;
+    volApply();
     return;
   }
   render();
@@ -218,7 +253,7 @@ function musCtx() {
     if (!C) return null;
     AX.c = new C();
     AX.m = AX.c.createGain();
-    AX.m.gain.value = ((ST.vol || 0) / 100) * 0.3;
+    AX.m.gain.value = volA(ST.vol) * 0.3;
     AX.m.connect(AX.c.destination);
   }
   if (AX.c.state == 'suspended') AX.c.resume();
@@ -227,7 +262,7 @@ function musCtx() {
     MU.g.connect(AX.c.destination);
   }
   MU.g.gain.cancelScheduledValues(0);
-  MU.g.gain.value = ((ST.musv || 0) / 100) * 0.35;
+  MU.g.gain.value = volA(ST.musv) * 0.35;
   return AX.c;
 }
 // Joue une note synthétique (utilisé par les pistes générées sans fichier).
@@ -358,7 +393,7 @@ function musPlay(tr) {
   if (tr.src) {
     try {
       const e = new Audio(tr.src);
-      e.volume = Math.min(1, (ST.musv || 0) / 100);
+      e.volume = Math.min(1, volA(ST.musv));
       e.onended = () => musNext();
       MU.el = e;
       e.play()
@@ -441,8 +476,7 @@ function musSync(k) {
     return;
   }
   if (k == 'musv') {
-    if (MU.g) MU.g.gain.value = ((ST.musv || 0) / 100) * 0.35;
-    if (MU.el) MU.el.volume = Math.min(1, (ST.musv || 0) / 100);
+    volApply();
     return;
   }
   if (!MU.cur || !musAllow(MU.cur) || (!MU.tm && !MU.el)) musNext();
@@ -550,7 +584,7 @@ function musSec() {
       .join('')}</select><button onclick="mPlay('${x.id}')">Lire</button></div>`;
   return (
     stSw('mus', 'Musique activée', 'Lecture continue des pistes cochées ci-dessous.') +
-    `<label class="stl"><span><b>Volume de la musique</b></span><input type="range" min="0" max="100" step="5" value="${ST.musv}" oninput="setS('musv',+this.value)" style="width:150px"></label>` +
+    volSlider('musv', 'Volume de la musique') +
     stSw(
       'mtn',
       'Notification de piste',
@@ -1856,7 +1890,7 @@ function sfxInit() {
       AX.m = AX.c.createGain();
       AX.m.connect(AX.c.destination);
     }
-    AX.m.gain.value = (ST.vol / 100) * 0.3;
+    AX.m.gain.value = volA(ST.vol) * 0.3;
     if (AX.c.state == 'suspended') AX.c.resume();
   } catch (e) {}
 }
@@ -2014,7 +2048,7 @@ function setView() {
       '🔊',
       'Audio',
       stSw('snd', 'Sons activés', 'Sons synthétisés pour l’interface et les matchs.') +
-        `<label class="stl"><span><b>Volume</b></span><input type="range" min="0" max="100" step="5" value="${ST.vol}" oninput="setS('vol',+this.value)" onchange="sfx('test')" style="width:150px"></label>` +
+        volSlider('vol', 'Volume', 'onchange="sfx(\'test\')"') +
         stSw('su', 'Sons d’interface', 'Clics sur les boutons et menus.') +
         stSw('sm', 'Sons de match', 'Buts et coups de sifflet.') +
         stSw('sn', 'Sons de notification', 'Nouveau message dans la boîte de réception.') +
@@ -2580,7 +2614,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.2.4';
+  GV = '1.51.2.6';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -15060,7 +15094,7 @@ const TU = [
   ],
   [
     'Langue et musique',
-    'Le jeu existe en français et en anglais : changez de langue dans Paramètres › Affichage ou avec le bouton 🌐 du menu principal (la page se recharge, votre partie est conservée ; les anciens mails restent dans leur langue d’origine). La musique se règle dans Paramètres › Musique : activation, volume, lecture aléatoire ou dans l’ordre, notification du titre en cours, et pour chaque piste où elle joue (menus, matchs ou les deux) ou si elle est désactivée. À chaque lancement, la première musique est toujours « Galactik Football Anthem » de CallMeYusu ; ensuite, la lecture suit vos réglages. Le bouton « Piste suivante » passe au morceau suivant.',
+    'Le jeu existe en français et en anglais : changez de langue dans Paramètres › Affichage ou avec le bouton 🌐 du menu principal (la page se recharge, votre partie est conservée ; les anciens mails restent dans leur langue d’origine). La musique se règle dans Paramètres › Musique : activation, volume, lecture aléatoire ou dans l’ordre, notification du titre en cours, et pour chaque piste où elle joue (menus, matchs ou les deux) ou si elle est désactivée. À chaque lancement, la première musique est toujours « Galactik Football Anthem » de CallMeYusu ; ensuite, la lecture suit vos réglages. Le bouton « Piste suivante » passe au morceau suivant. Les deux volumes (sons et musique) se règlent de 0 à 100 %, au pour-cent près, et suivent l’oreille : 20 % sonne vraiment comme 20 % du maximum. À chaque lancement du jeu, ils repartent à 20 %.',
   ],
   [
     'Le match plein écran',
@@ -15238,7 +15272,7 @@ const TOUR = [
   [
     'set',
     'Paramètres',
-    'Petit détour par les Paramètres ! Tu peux y changer la langue (français ou anglais), régler la musique (volume, ordre ou aléatoire, pistes pour les menus ou les matchs) et choisir tes notifications, comme les comptes rendus de match de Brenn. Au lancement du jeu, la première musique est toujours l’hymne, « Galactik Football Anthem » !',
+    'Petit détour par les Paramètres ! Tu peux y changer la langue (français ou anglais), régler la musique (volume, ordre ou aléatoire, pistes pour les menus ou les matchs) et choisir tes notifications, comme les comptes rendus de match de Brenn. Au lancement du jeu, la première musique est toujours l’hymne, « Galactik Football Anthem » ! Les volumes se règlent de 0 à 100 % et repartent à 20 % à chaque lancement.',
   ],
   [
     'tuto',
@@ -20224,7 +20258,7 @@ function menuView() {
     au = au0 && (au0.dv || 0) >= 2 ? au0 : null,
     has = !!S;
   const nw = V.nw
-    ? `<div class="mo" onclick="V.nw=0;render()"><div class="card" style="max-width:480px;width:100%;max-height:90vh;overflow:auto" onclick="event.stopPropagation()"><b style="font-size:18px">✨ Les nouveautés</b><div class="mu" style="margin:2px 0 8px">Version ${GV}</div><div style="border:1px solid #e0457b;background:#e0457b1a;border-radius:10px;padding:8px 10px;margin:0 0 10px;line-height:1.4"><b>⚠ Anciennes sauvegardes</b><br>Les parties créées avant la Ligue à divisions ne sont plus compatibles avec cette version du jeu. Lancez une nouvelle carrière pour profiter des nouveautés.</div><ul style="line-height:1.45;margin:0 0 12px;padding-left:18px"><li><b>Le jeu réagit à vos actions</b> : un ✓ sur le bouton touché, le budget qui défile avec le montant gagné ou dépensé, une vibration sur mobile pour les achats.</li><li><b>Des transitions fluides</b> : la fiche d’un joueur grandit depuis sa ligne, les clubs glissent à leur nouvelle place au classement, les icônes se transforment, les fenêtres glissent à l’écran.</li><li><b>Rebond en bas de page</b> : la page résiste un peu puis revient, au lieu de bloquer net.</li><li><b>Gros bouton sur tablette et mobile</b> : « Continuer » et « Jouer le match » en bas de l’écran, sous le pouce.</li><li><b>Démarrage plus rapide</b> : Galactik Cartes se charge en arrière-plan.</li><li><b>Deck de départ corrigé</b> : les 14 équipes de la série sont de nouveau proposées dans Galactik Cartes.</li><li><b>Sécurité renforcée</b> : sauvegardes importées vérifiées, prix des boosters contrôlés.</li><li><b>Réglage « Animations de l’interface »</b> : dans Paramètres, Contrôles, pour tout désactiver.</li><li><b>Rappel : la Ligue à divisions</b> : 60 clubs en 6 divisions, montées et descentes, licence et quota d’étrangers.</li></ul><button class="p" onclick="V.nw=0;render()">Fermer</button></div></div>`
+    ? `<div class="mo" onclick="V.nw=0;render()"><div class="card" style="max-width:480px;width:100%;max-height:90vh;overflow:auto" onclick="event.stopPropagation()"><b style="font-size:18px">✨ Les nouveautés</b><div class="mu" style="margin:2px 0 8px">Version ${GV}</div><div style="border:1px solid #e0457b;background:#e0457b1a;border-radius:10px;padding:8px 10px;margin:0 0 10px;line-height:1.4"><b>⚠ Anciennes sauvegardes</b><br>Les parties créées avant la Ligue à divisions ne sont plus compatibles avec cette version du jeu. Lancez une nouvelle carrière pour profiter des nouveautés.</div><ul style="line-height:1.45;margin:0 0 12px;padding-left:18px"><li><b>Volume de 0 à 100 %</b> : les sons et la musique se règlent au pour-cent près, avec la valeur affichée à côté du curseur.</li><li><b>Un volume qui suit l’oreille</b> : 20 % sonne vraiment comme 20 % du maximum, et chaque pour-cent compte autant que les autres.</li><li><b>Curseur fluide</b> : la barre se remplit sous le doigt, la poignée grossit quand on la tient, le son change sans grésiller ; curseur plus grand sur tablette et mobile.</li><li><b>20 % au lancement</b> : à chaque ouverture du jeu, les sons et la musique repartent à 20 %.</li><li><b>Le jeu réagit à vos actions</b> : un ✓ sur le bouton touché, le budget qui défile avec le montant gagné ou dépensé, une vibration sur mobile pour les achats.</li><li><b>Des transitions fluides</b> : fiches qui grandissent depuis leur ligne, clubs qui glissent au classement, icônes qui se transforment, rebond en bas de page.</li><li><b>Gros bouton sur tablette et mobile</b> : « Continuer » et « Jouer le match » en bas de l’écran, sous le pouce.</li><li><b>Deck de départ corrigé</b> : les 14 équipes de la série sont de nouveau proposées dans Galactik Cartes.</li><li><b>Sécurité renforcée</b> : sauvegardes importées vérifiées, prix des boosters contrôlés.</li></ul><button class="p" onclick="V.nw=0;render()">Fermer</button></div></div>`
     : '';
   const ins = V.ins
     ? `<div class="mo" onclick="V.ins=0;render()"><div class="card" style="max-width:460px;width:100%" onclick="event.stopPropagation()"><b style="font-size:18px">📥 Télécharger et installer sur PC</b><p class="mu">Deux façons de jouer hors du navigateur par défaut :</p><p><b>1. Télécharger</b> : un dossier à extraire, avec un lanceur Windows.</p><div class="ctl"><button class="p" onclick="pcDl()">⬇ Télécharger pour PC (.zip)</button>${PWA ? '<button onclick="pwaI();V.ins=0;render()">Installer maintenant</button>' : ''}</div><p class="mu">${V.pcm || 'Le dossier contient le jeu et un lanceur Windows qui l’ouvre dans sa propre fenêtre (Edge ou Chrome), sans toucher à votre navigateur par défaut.'}</p><p><b>2. Installer comme application</b> :</p><ol style="line-height:1.5;padding-left:20px"><li>Ouvrez le jeu dans <b>Chrome</b> ou <b>Edge</b>, directement depuis son lien.</li><li>Cliquez sur l’icône d’installation à droite de la barre d’adresse, ou sur le menu ⋮ puis <b>« Installer Galactik Manager »</b>.</li></ol><p class="mu">Si l’option n’apparaît pas, le navigateur ne la propose pas pour cette page. Firefox et Safari ne permettent pas cette installation sur PC.</p><button onclick="V.ins=0;V.pcm='';render()">Fermer</button></div></div>`
