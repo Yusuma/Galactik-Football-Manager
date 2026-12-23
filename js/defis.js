@@ -8,6 +8,27 @@ const DCG = {
   ti: { n: 'Tirs cadrés', ic: '🎯', g: 0, d: 'Touche les cibles qui s’allument dans le but avant qu’elles disparaissent. Si le gardien est devant la cible, il arrête le tir.', th: [10, 16, 21], u: 'buts' },
   gk: { n: 'Réflexes du gardien', ic: '🧤', g: 1, d: 'Le tireur montre son côté au dernier moment : plonge à gauche, au centre ou à droite avant que le ballon arrive. Clavier : ← ↓ →. Souris ou doigt : touche la partie du but.', th: [12, 18, 23], u: 'arrêts' },
 };
+// Détails affichés sur chaque défi (texte en français et en anglais : ovT(fr, en), défini dans app.js).
+const DCX = {
+  dr: {
+    how: ['Clavier : ← et →. Souris ou doigt : glisse sur le terrain, le joueur suit.', 'Keyboard: ← and →. Mouse or finger: slide on the pitch, the player follows.'],
+    how2: ['Des portes de deux plots descendent vers ton joueur : passe entre les plots pour marquer 1 point. Toucher un plot ne retire pas de point, mais la porte est perdue et ton joueur est sonné un court instant.', 'Gates of two cones come down towards your player: go between the cones to score 1 point. Hitting a cone takes no point away, but the gate is lost and your player is stunned for a moment.'],
+    hard: ['Les portes arrivent de plus en plus vite et se resserrent au fil des 30 secondes.', 'Gates come faster and get narrower over the 30 seconds.'],
+    tip: ['« Regarde la porte suivante, pas celle que tu passes : c’est là que se gagne le slalom. »', '“Look at the next gate, not the one you are passing: that is where the slalom is won.”'],
+  },
+  ti: {
+    how: ['Souris ou doigt : touche la cible pour tirer dessus.', 'Mouse or finger: touch the target to shoot at it.'],
+    how2: ['Des cibles s’allument dans le but et restent visibles un court instant. Chaque cible touchée = 1 but, sauf si le gardien est placé devant : il arrête le tir.', 'Targets light up in the goal and stay visible for a moment. Each target hit = 1 goal, unless the keeper stands in front of it: he saves the shot.'],
+    hard: ['Plus tu marques, moins les cibles restent allumées ; elles apparaissent aussi de plus en plus souvent.', 'The more you score, the shorter the targets stay lit; they also appear more and more often.'],
+    tip: ['« Ne tire pas au moment où il plonge vers la cible : attends qu’il reparte de l’autre côté. »', '“Don’t shoot as he dives towards the target: wait for him to head the other way.”'],
+  },
+  gk: {
+    how: ['Clavier : ← (gauche), ↓ (centre), → (droite). Souris ou doigt : touche la partie du but.', 'Keyboard: ← (left), ↓ (centre), → (right). Mouse or finger: touch that part of the goal.'],
+    how2: ['Le tireur montre son côté au dernier moment : plonge du bon côté avant que le ballon arrive. Chaque bon plongeon = 1 arrêt.', 'The shooter shows his side at the last moment: dive the right way before the ball arrives. Each right dive = 1 save.'],
+    hard: ['Les tirs s’enchaînent de plus en plus vite.', 'Shots come one after another, faster and faster.'],
+    tip: ['« Ne devine pas : attends qu’il montre son côté, puis plonge tout de suite. »', '“Don’t guess: wait until he shows his side, then dive straight away.”'],
+  },
+};
 const DCM = ['Bronze', 'Argent', 'Or'],
   DCMC = ['#c98a4b', '#c9d1dd', '#ffd23f'],
   // Récompense par médaille : [progression vers le niveau suivant (%), moral]
@@ -66,17 +87,26 @@ function dcView() {
     h += `</div></div>`;
     return h;
   }
-  h += `<div class="dcg">`;
+  // Les défis les uns sous les autres, en grandes cartes : règles, difficulté, médailles et ce qu'elles
+  // rapportent, conseil de Clamp, record, puis le choix du joueur et le lancement.
+  h += `<div class="dcg dcl">`;
   for (const k of Object.keys(DCG)) {
     const c = DCG[k],
+      x = DCX[k],
       dn = D.done[k],
       L = dcPl(k),
-      sel = V.dcp && V.dcp[k] && L.some((p) => p.n == V.dcp[k]) ? V.dcp[k] : L[0] && L[0].n;
-    h += `<div class="card dcc"><div class="dci">${c.ic}</div><b>${c.n}</b><div class="mu">${c.d}</div><div class="dcth">${DCM.map((m, i) => `<span style="--mc:${DCMC[i]}">${m} ${c.th[i]}</span>`).join('')}</div><div class="mu">Record : <b>${D.best[k] ?? '—'}</b> ${c.u}</div>`;
-    if (dn != null) h += `<div class="dcdone" style="--mc:${dn >= 0 ? DCMC[dn] : '#888'}">Cette semaine : ${dn >= 0 ? 'médaille ' + DCM[dn].toLowerCase() : 'pas de médaille'}</div>`;
-    else if (!L.length) h += `<div class="mu">Aucun ${c.g ? 'gardien' : 'joueur de champ'} disponible.</div>`;
+      sel = V.dcp && V.dcp[k] && L.some((p) => p.n == V.dcp[k]) ? V.dcp[k] : L[0] && L[0].n,
+      T = (a) => ovT(a[0], a[1]);
+    h += `<div class="card dcc"><div class="dcl1"><div class="dci">${c.ic}</div><div class="dcl2"><b class="dcn">${c.n}</b><span class="mu">${ovT('30 secondes · ', '30 seconds · ')}${c.g ? ovT('pour un gardien', 'for a goalkeeper') : ovT('pour un joueur de champ', 'for an outfield player')} · ${ovT('score en', 'score in')} ${c.u}</span></div>${
+      dn != null ? `<div class="dcdone" style="--mc:${dn >= 0 ? DCMC[dn] : '#888'}">${ovT('Cette semaine : ', 'This week: ')}${dn >= 0 ? (LANG() == 'en' ? DCM[dn] + ' medal' : 'médaille ' + DCM[dn].toLowerCase()) : ovT('pas de médaille', 'no medal')}</div>` : ''
+    }</div>`;
+    h += `<div class="dcl3"><div class="dcb"><small>${ovT('Le défi', 'The challenge')}</small><p>${T(x.how2)}</p><p class="mu">${T(x.hard)}</p></div><div class="dcb"><small>${ovT('Commandes', 'Controls')}</small><p>${T(x.how)}</p><small>${ovT('Le conseil de Clamp', 'Clamp’s tip')}</small><p class="dctip">${T(x.tip)}</p></div><div class="dcb"><small>${ovT('Médailles et récompenses', 'Medals and rewards')}</small>${DCM.map(
+      (m, i) => `<div class="dcmr" style="--mc:${DCMC[i]}"><span>${m}</span><b>${c.th[i]} ${c.u}</b><em>+${DCR[i][0]} % ${ovT('de progression', 'progress')} · +${DCR[i][1]} ${ovT('moral', 'morale')}</em></div>`,
+    ).join('')}<div class="mu" style="margin-top:4px">${ovT('Record : ', 'Best: ')}<b>${D.best[k] ?? '—'}</b> ${c.u}</div></div></div>`;
+    if (dn != null) h += `<div class="mu dcl4">${ovT('Déjà joué cette semaine : nouveau défi dans ', 'Already played this week: new challenge in ')}${left} ${ovT('jour', 'day')}${left > 1 ? 's' : ''}.</div>`;
+    else if (!L.length) h += `<div class="mu dcl4">${c.g ? ovT('Aucun gardien disponible (blessé ou absent).', 'No goalkeeper available (injured or missing).') : ovT('Aucun joueur de champ disponible.', 'No outfield player available.')}</div>`;
     else
-      h += `<label class="mu">Joueur : <select onchange="(V.dcp=V.dcp||{})['${k}']=this.value">${L.map((p) => `<option value="${mkEsc(p.n)}" ${p.n == sel ? 'selected' : ''}>${p.n} (${p.o})</option>`).join('')}</select></label><button class="p" onclick="dcStart('${k}',this.previousElementSibling.querySelector('select').value)">Lancer le défi</button>`;
+      h += `<div class="dcl4"><label class="mu">${ovT('Joueur qui reçoit la récompense : ', 'Player who gets the reward: ')}<select onchange="(V.dcp=V.dcp||{})['${k}']=this.value">${L.map((p) => `<option value="${mkEsc(p.n)}" ${p.n == sel ? 'selected' : ''}>${p.n} (${p.o})</option>`).join('')}</select></label><button class="p" onclick="dcStart('${k}',this.previousElementSibling.querySelector('select').value)">${ovT('Lancer le défi', 'Start the challenge')}</button></div>`;
     h += `</div>`;
   }
   const n = Object.keys(DCA).filter((x) => D.a[x]).length;

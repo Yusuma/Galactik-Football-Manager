@@ -2417,7 +2417,7 @@ const stdg = (a) => a.slice().sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.g
 // Lettres des groupes de la Cup.
 const GN = 'ABCD';
 // Nom de la compétition (League ou Cup) pour un code donné.
-// Galactik Cup : tous les matchs se jouent au Genesis Stadium (terrain neutre), ni à domicile ni à l'extérieur.
+// Galactik Cup : tous les matchs se jouent au Genèse Stadium (terrain neutre), ni à domicile ni à l'extérieur.
 const GEN = 'Genesis Stadium';
 const compName = (c) => (c == 'N' ? NB : c == 'C' ? 'Galactik Cup' : 'Galactik League');
 // Liste des prochains événements du calendrier (matchs de League, de Cup…) avec leur jour.
@@ -2614,7 +2614,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.2.7';
+  GV = '1.51.3.1';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -4386,7 +4386,7 @@ function tick(M) {
       if (df < 0) q.a += 0.8 * atCl(q.det || 0, 3);
       else if (df > 0) q.d += 0.8 * atCl(q.det || 0, 3);
     });
-  // Avantage du terrain : +8 % au milieu pour l'équipe qui reçoit ; aucun en Galactik Cup (Genesis Stadium, terrain neutre).
+  // Avantage du terrain : +8 % au milieu pour l'équipe qui reçoit ; aucun en Galactik Cup (Genèse Stadium, terrain neutre).
   const hf = S.ctx == 'C' ? 1 : 1.08,
     ph = (sh[0].mid * hf) / (sh[0].mid * hf + sh[1].mid);
   let at = Math.random() < ph ? 0 : 1;
@@ -4707,7 +4707,7 @@ function fin(M) {
       // Revenus de match : plus la division est haute, plus ils sont élevés (droits TV, public, sponsors…).
       const dm = S.ctx == 'C' ? 1 : DVM[dvOf(t)];
       tx('TV rights', Math.round(80 * dm));
-      // Pas de billetterie en Galactik Cup : le Genesis Stadium n'appartient à aucune équipe.
+      // Pas de billetterie en Galactik Cup : le Genèse Stadium n'appartient à aucune équipe.
       tx('Ticketing', i == 0 && S.ctx != 'C' ? Math.round(gate() * (M.dby == 'C' ? 1.4 : M.dby ? 1.2 : 1)) : 0);
       tx('Win bonuses', g > c ? Math.round(150 * dm) : 0);
       tx('Sponsors', Math.round(spons() * dm));
@@ -10391,7 +10391,15 @@ function jpList() {
 function kitOf(t) {
   const pl = PAL[t.name] || ['#4b3fd9', '#ffb703'],
     k = t.kit || {};
-  return { p: k.p && kOk(k.p) ? k.p : 'v', a: k.a || pl[0], b: k.b || pl[1], c: k.c || pl[1] };
+  // Clubs adverses sans maillot personnalisé : un motif de base choisi une fois pour toutes d'après
+  // leur nom (pour que tous ne portent pas des bandes verticales). Le club du joueur garde « v ».
+  let dp = 'v';
+  if (!k.p && typeof S != 'undefined' && S && S.teams && t !== S.teams[S.t]) {
+    let h = 0;
+    for (const ch of t.name || '') h = (h * 31 + ch.charCodeAt(0)) % 9973;
+    dp = ['v', 'u', 'h', 'm', 'c', 'd'][h % 6];
+  }
+  return { p: k.p && kOk(k.p) ? k.p : dp, a: k.a || pl[0], b: k.b || pl[1], c: k.c || pl[1] };
 }
 // Numéro de maillot d'un joueur (unique dans l'équipe). Les numéros de la Ligue (num) et ceux de la Cup (nc) sont indépendants.
 const numKey = () => (S && S.ctx == 'C' ? 'nc' : 'num');
@@ -11285,7 +11293,129 @@ const lite = () => !!(ST.anlite || ST.rm);
       g1 = [a[1], b[1]].map((x, t) => (dist(x, kc[t]) < 70 ? (lum(kc[t]) > 140 ? shade(kc[t], 0.5) : shade(kc[t], 1.9)) : x)),
       gk = g1,
       gk2 = kc;
-    return { c: [ka, kb], c2: [a[1], b[1]], gk, gk2 };
+    // Motif et couleur du col / des poignets (repris par les joueurs en 3D et en 2D).
+    return { c: [ka, kb], c2: [a[1], b[1]], gk, gk2, p: [q0.p, q1.p], c3: [q0.c, q1.c] };
+  }
+  // MAILLOT EN 3D : formes du motif sur le devant et le dos du torse, en coordonnées 0..1
+  // (u : de gauche à droite, v : de haut en bas). Les motifs détaillés de l'éditeur (étoiles, éclair,
+  // vagues, losanges) sont simplifiés pour le moteur 3D à faces planes.
+  const KP3 = (() => {
+    const R = (u0, u1, v0, v1) => [
+        [u0, v0],
+        [u1, v0],
+        [u1, v1],
+        [u0, v1],
+      ],
+      star = (cu, cv, ru, rv) =>
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => {
+          const r = i % 2 ? 0.42 : 1,
+            a = -Math.PI / 2 + (i * Math.PI) / 5;
+          return [cu + ru * r * Math.cos(a), cv + rv * r * Math.sin(a)];
+        }),
+      dia = (cu, cv, ru, rv) => [
+        [cu, cv - rv],
+        [cu + ru, cv],
+        [cu, cv + rv],
+        [cu - ru, cv],
+      ],
+      chk = [];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) if ((r + c) % 2) chk.push(R(c / 4, (c + 1) / 4, r / 3, (r + 1) / 3));
+    return {
+      u: [],
+      v: [R(0.2, 0.4, 0, 1), R(0.6, 0.8, 0, 1)],
+      h: [R(0, 1, 0.25, 0.5), R(0, 1, 0.75, 1)],
+      m: [R(0.5, 1, 0, 1)],
+      c: [
+        [
+          [0, 0.3],
+          [0.5, 0.62],
+          [1, 0.3],
+          [1, 0.56],
+          [0.5, 0.88],
+          [0, 0.56],
+        ],
+      ],
+      d: [
+        [
+          [0, 0],
+          [0.32, 0],
+          [1, 0.68],
+          [1, 1],
+          [0.68, 1],
+          [0, 0.32],
+        ],
+      ],
+      grad: [R(0, 1, 0.34, 0.56), R(0, 1, 0.56, 0.78), R(0, 1, 0.78, 1)],
+      check: chk,
+      star: [star(0.5, 0.42, 0.3, 0.24)],
+      bolt: [
+        [
+          [0.62, 0],
+          [0.28, 0.56],
+          [0.5, 0.56],
+          [0.38, 1],
+          [0.78, 0.4],
+          [0.56, 0.4],
+          [0.74, 0],
+        ],
+      ],
+      wave: [R(0, 1, 0.28, 0.4), R(0, 1, 0.58, 0.7), R(0, 1, 0.88, 1)],
+      dia: [dia(0.2, 0.5, 0.17, 0.26), dia(0.5, 0.5, 0.17, 0.26), dia(0.8, 0.5, 0.17, 0.26)],
+    };
+  })();
+  // Mélange deux couleurs #rrggbb (k = 0 : a, k = 1 : b).
+  const kMix = (a, b, k) => {
+    const A = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16)),
+      B = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+    return '#' + A.map((x, i) => Math.round(x + (B[i] - x) * k).toString(16).padStart(2, '0')).join('');
+  };
+  // Torse d'un joueur en 3D : bloc de la couleur principale, motif posé sur le devant et le dos,
+  // col, bras aux couleurs du maillot avec poignets, et brassard rouge du capitaine sur le bras gauche.
+  function torso3D(objs, x, y, z, w, h, d, ang, col, col2, col3, pat, cap, sw, cam) {
+    R3.box(objs, x, y, z, w, h, d, col, ang);
+    const ca = Math.cos(ang),
+      sa = Math.sin(ang),
+      W3 = (ox, oy, oz) => [x + ox * ca + oz * sa, y + oy, z - ox * sa + oz * ca],
+      hx = w / 2,
+      hy = h / 2,
+      hz = d / 2 + 0.012,
+      L = KP3[pat] || [];
+    if (col2 && L.length)
+      for (const side of [1, -1])
+        L.forEach((poly, i) => {
+          let v = poly.map(([u, vv]) => W3((side > 0 ? u - 0.5 : 0.5 - u) * w, (0.5 - vv) * h, side * hz));
+          const n = V3.cross(V3.sub(v[1], v[0]), V3.sub(v[2], v[0])),
+            out = V3.sub(W3(0, 0, side * hz), [x, y, z]);
+          if (V3.dot(n, out) < 0) v = v.reverse();
+          objs.push({ v, c: pat == 'grad' ? kMix(col, col2, (i + 1) / 3) : col2, zb: 0.5 });
+        });
+    // Col.
+    R3.box(objs, x, y + hy + 0.035, z, w * 0.6, 0.07, d * 0.8, col3 || col2 || col, ang);
+    // Bras (ils balancent à l'inverse des jambes) et poignets.
+    const ah = h * 0.82;
+    for (const s of [-1, 1]) {
+      const ox = s * (hx + 0.12),
+        oz = -s * sw * 0.9,
+        p = W3(ox, -h * 0.05, oz);
+      // Ordre d'affichage : le bras du côté de la caméra passe devant le torse (et son motif),
+      // l'autre derrière.
+      const C = R3.cam || cam,
+        near = C ? Math.hypot(...V3.sub(p, C)) < Math.hypot(...V3.sub([x, y, z], C)) : true,
+        zb = near ? 0.65 : -0.35,
+        tmp = [];
+      R3.box(tmp, p[0], p[1], p[2], 0.22, ah, 0.26, col, ang);
+      const q = W3(ox, -h * 0.05 - ah / 2 + 0.06, oz);
+      R3.box(tmp, q[0], q[1], q[2], 0.24, 0.11, 0.28, col3 || col2 || col, ang);
+      tmp.forEach((f) => (f.zb = zb));
+      // Brassard du capitaine : bande rouge en haut du bras gauche.
+      if (cap && s < 0) {
+        const b = W3(ox, -h * 0.05 + ah * 0.22, oz),
+          t2 = [];
+        R3.box(t2, b[0], b[1], b[2], 0.27, 0.15, 0.31, '#e3262f', ang);
+        t2.forEach((f) => ((f.zb = zb + 0.12), tmp.push(f)));
+      }
+      tmp.forEach((f) => objs.push(f));
+    }
   }
   // Numéros de maillot des joueurs en match.
   function nums(M) {
@@ -12458,9 +12588,22 @@ const lite = () => !!(ST.anlite || ST.rm);
       }
     c.restore();
   }
-  // DESSINE LES JOUEURS en 2D : rond de la couleur de l'équipe, contour, numéro, nom du porteur.
+  // Capitaine sur le terrain de chaque équipe (porte le brassard rouge) : position k dans la composition.
+  function capKs() {
+    return [0, 1].map((t) => {
+      try {
+        const T = tm(t),
+          c = typeof capOn == 'function' ? capOn(T) : null;
+        return c ? T.lu.findIndex((i) => T.sq[i] === c) : -1;
+      } catch (e) {
+        return -1;
+      }
+    });
+  }
+  // DESSINE LES JOUEURS en 2D : rond aux couleurs et au motif du maillot, contour, numéro, brassard.
   function drawPlayers2D(c) {
-    const r = Math.max(9, (H - 2 * GEO.my) * 0.036);
+    const r = Math.max(9, (H - 2 * GEO.my) * 0.036),
+      capK = capKs();
     const list = [];
     for (let t = 0; t < 2; t++) for (let k = 0; k < 7; k++) list.push([t, k, st.pos[t][k]]);
     list.sort((a, b) => a[2][1] - b[2][1]);
@@ -12484,6 +12627,25 @@ const lite = () => !!(ST.anlite || ST.rm);
       c.beginPath();
       c.arc(p[0], p[1], r, 0, 7);
       c.fill();
+      // Motif du maillot dans le rond (sauf gardien, en maillot uni).
+      const pat = k == 0 || !st.kit.p ? 'u' : st.kit.p[t],
+        P2 = KP3[pat] || [];
+      if (P2.length) {
+        c.save();
+        c.beginPath();
+        c.arc(p[0], p[1], r, 0, 7);
+        c.clip();
+        P2.forEach((poly, i) => {
+          c.fillStyle = pat == 'grad' ? kMix(col, st.kit.c2[t], (i + 1) / 3) : st.kit.c2[t];
+          c.beginPath();
+          poly.forEach(([u, v], j) => c[j ? 'lineTo' : 'moveTo'](p[0] - r + u * 2 * r, p[1] - r + v * 2 * r));
+          c.closePath();
+          c.fill();
+        });
+        c.restore();
+      }
+      c.beginPath();
+      c.arc(p[0], p[1], r, 0, 7);
       c.lineWidth = 5.5;
       c.strokeStyle = '#0a0c2270';
       c.stroke();
@@ -12491,7 +12653,7 @@ const lite = () => !!(ST.anlite || ST.rm);
       c.strokeStyle = lum(col) < 110 ? '#ffffff' : '#0a0c22';
       c.stroke();
       const rc = k == 0 ? st.kit.gk2[t] : st.kit.c2[t];
-      if (dist(rc, col) > 80) {
+      if (!P2.length && dist(rc, col) > 80) {
         c.strokeStyle = rc;
         c.lineWidth = 2;
         c.beginPath();
@@ -12503,7 +12665,29 @@ const lite = () => !!(ST.anlite || ST.rm);
       c.font = `700 ${r * (nn.length > 1 ? 0.78 : 0.95)}px ${FNT}`;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
+      if (P2.length) {
+        // Contour du numéro pour qu'il reste lisible sur le motif.
+        c.lineWidth = Math.max(2, r * 0.22);
+        c.strokeStyle = lum(col) > 150 ? '#ffffffcc' : '#0a0c22cc';
+        c.strokeText(nn, p[0], p[1] + 1);
+      }
       c.fillText(nn, p[0], p[1] + 1);
+      // Brassard du capitaine : pastille rouge « C » en haut à droite du rond.
+      if (capK[t] === k) {
+        const bx = p[0] + r * 0.78,
+          by = p[1] - r * 0.78,
+          br = Math.max(4.5, r * 0.42);
+        c.fillStyle = '#e3262f';
+        c.beginPath();
+        c.arc(bx, by, br, 0, 7);
+        c.fill();
+        c.lineWidth = 1.5;
+        c.strokeStyle = '#fff';
+        c.stroke();
+        c.fillStyle = '#fff';
+        c.font = `800 ${br * 1.25}px ${FNT}`;
+        c.fillText('C', bx, by + 0.5);
+      }
       if (st.aura && st.aura.t == t && st.aura.k == k) drawAura2D(c, p, st.kit.c[t], r);
     }
     /* nom du porteur / tireur */
@@ -12761,7 +12945,7 @@ const lite = () => !!(ST.anlite || ST.rm);
         }
         out.push({
           pts,
-          z: zs / pts.length,
+          z: zs / pts.length - (f.zb || 0),
           l: 0.52 + 0.48 * Math.max(0, V3.dot(n, V3.norm(light))),
           c: f.c,
         });
@@ -12988,6 +13172,7 @@ const lite = () => !!(ST.anlite || ST.rm);
       R3.box(objs, gx + s * 0.65, 2.4, 0, 1.4, 0.1, 7.3, '#cfd6ff');
     }
     const camP = st.cam;
+    const capK = capKs();
     for (let t = 0; t < 2; t++)
       for (let k = 0; k < 7; k++) {
         if (tpHidden(t, k)) continue;
@@ -13035,7 +13220,8 @@ const lite = () => !!(ST.anlite || ST.rm);
           '#16183c',
           ang,
         );
-        R3.box(objs, x, 1.35 * K + dy, z, 0.95, 0.9 * K, 0.55, col, ang);
+        // Maillot complet (motif, col, bras, poignets) ; le gardien garde un maillot uni aux couleurs inversées.
+        torso3D(objs, x, 1.35 * K + dy, z, 0.95, 0.9 * K, 0.55, ang, col, k == 0 ? null : st.kit.c2[t], st.kit.c3 ? st.kit.c3[t] : null, k == 0 ? 'u' : st.kit.p ? st.kit.p[t] : 'u', capK[t] === k, sw, camP);
         R3.box(objs, x, 1.98 * K + dy, z, 0.52, 0.5, 0.52, '#f2c9a0', ang);
         if (k != 0) R3.box(objs, x, 1.95 * K + dy + 0.2, z, 0.56, 0.14, 0.56, col2, ang);
         const hold = st.hold && st.hold.t == t && st.hold.k == k;
@@ -19244,7 +19430,109 @@ function ovView() {
         : '',
       'fea',
     ) +
+    W(S.ctx == 'C' ? ovT('Ma saison en Cup', 'My Cup season') : dvOf(t) == 1 ? ovT('Course au titre', 'Title race') : ovT('Course à la montée', 'Promotion race'), 'table', ovRace(t), 'sai') +
+    W(ovT('Alertes de l’effectif', 'Squad alerts'), 'club', ovAlert(t), 'ale') +
     '</div>'
+  );
+}
+// Aperçu — « Course à la montée » : place et écarts, licence pour monter, quota d'étrangers,
+// objectif du board et forme récente. Tout ce qui décide de la fin de saison, en un coup d'œil.
+// (Textes en français et en anglais directement ici : ovT(fr, en).)
+const ovT = (fr, en) => (LANG() == 'en' ? en : fr);
+const ovPl = (n, fr, en) => n + ' ' + ovT(fr, en) + (n > 1 ? 's' : '');
+const ovOrd = (k) => (LANG() == 'en' ? `${k}<sup>${k % 10 == 1 && k != 11 ? 'st' : k % 10 == 2 && k != 12 ? 'nd' : k % 10 == 3 && k != 13 ? 'rd' : 'th'}</sup>` : `${k}<sup>${k == 1 ? 'er' : 'e'}</sup>`);
+function ovRace(t) {
+  const tile = (l, v, sub, st) => `<div class="ovr ${st || ''}"><small>${l}</small><b>${v}</b><span>${sub}</span></div>`,
+    fm = (t.fm || []).slice(-5),
+    nv = fm.filter((x) => x == 'V').length,
+    form = tile(
+      ovT('Forme', 'Form'),
+      fm.length ? `<span class="ovfm">${fm.map((x) => `<i class="f${x}">${LANG() == 'en' ? { V: 'W', N: 'D', D: 'L' }[x] : x}</i>`).join('')}</span>` : '—',
+      fm.length ? ovT(`${ovPl(nv, 'victoire', 'win')} sur les ${fm.length} derniers matchs`, `${nv} win${nv > 1 ? 's' : ''} in the last ${fm.length} matches`) : ovT('Aucun match joué', 'No match played'),
+    );
+  const obj = S.obj || 0,
+    objT = (k) =>
+      tile(
+        ovT('Objectif du board', 'Board objective'),
+        obj ? 'top ' + obj : '—',
+        obj ? (k + 1 <= obj ? ovT('Atteint pour l’instant', 'Reached for now') : ovT(`À ${ovPl(k + 1 - obj, 'place', 'place')} de l’objectif`, `${k + 1 - obj} place${k + 1 - obj > 1 ? 's' : ''} short`)) : '',
+        obj ? (k + 1 <= obj ? 'ovr-g' : 'ovr-b') : '',
+      );
+  if (S.ctx == 'C') {
+    const o = stdg(grpOf(t)),
+      k = o.indexOf(t);
+    return `<div class="ovrg">${tile(ovT('Poule', 'Group'), k >= 0 ? `${ovOrd(k + 1)} ${ovT('sur', 'of')} ${o.length}` : '—', `${t.pts || 0} pts`)}${objT(k)}</div>`;
+  }
+  const d = dvOf(t),
+    o = dvTeams(d).sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf),
+    k = o.indexOf(t),
+    n = o.length,
+    pts = (i) => (o[i] ? o[i].pts : 0),
+    pp = (x) => x + ' pt' + (x > 1 ? 's' : ''),
+    up = d > 1,
+    dn = d < DVN,
+    inUp = up && k < DVUP,
+    inDn = dn && k >= n - DVDN;
+  let gap, gst;
+  if (d == 1) {
+    gap = k == 0 ? ovT(`Leader, ${pp(t.pts - pts(1))} d’avance`, `Leader, ${pp(t.pts - pts(1))} clear`) : ovT(`À ${pp(pts(0) - t.pts)} du leader`, `${pp(pts(0) - t.pts)} behind the leader`);
+    gst = k == 0 ? 'ovr-g' : '';
+  } else if (inUp) {
+    const a = t.pts - pts(DVUP);
+    gap = ovT(`Zone de montée, ${pp(a)} d’avance sur le ${DVUP + 1}ᵉ`, `Promotion zone, ${pp(a)} ahead of ${DVUP + 1}th`);
+    gst = 'ovr-g';
+  } else if (inDn) {
+    const a = pts(n - DVDN - 1) - t.pts;
+    gap = ovT(`Zone de descente, à ${pp(a)} du maintien`, `Relegation zone, ${pp(a)} from safety`);
+    gst = 'ovr-b';
+  } else gap = ovT(`À ${pp(pts(DVUP - 1) - t.pts)} de la zone de montée`, `${pp(pts(DVUP - 1) - t.pts)} from the promotion zone`);
+  // Licence de la division du dessus (stade et budget, mesurés juste après le dernier match).
+  let lic;
+  if (up) {
+    const L = LIC[d - 1],
+      a = S.st >= L.st,
+      b = S.cash >= L.b;
+    lic = tile(
+      ovT('Licence ', 'Licence ') + dvName(d - 1),
+      a && b ? ovT('Obtenue', 'Granted') : ovT('Manquante', 'Missing'),
+      `<em class="ovl ${a ? 'y' : 'n'}">${ovT('Stadium', 'Stadium')} ${S.st} / ${L.st}</em><em class="ovl ${b ? 'y' : 'n'}">Budget ${money(S.cash)} / ${money(L.b)}</em>`,
+      a && b ? 'ovr-g' : 'ovr-b',
+    );
+  } else lic = tile(ovT('Licence', 'Licence'), ovT('Sommet', 'Top'), ovT('Plus haute division de la Ligue', 'Highest division of the League'), 'ovr-g');
+  const fq = lgFgN(t),
+    q = lgQuota(t);
+  return `<div class="ovrg">${tile(ovT('Table', 'Standing'), `${ovOrd(k + 1)} ${ovT('sur', 'of')} ${n}`, `${t.pts} pts · ${gap}`, gst)}${lic}${tile(
+    ovT('Étrangers', 'Foreign players'),
+    `${fq} / ${q}`,
+    fq > q ? ovT('Quota dépassé : mettez un joueur en réserve', 'Quota exceeded: move a player to the reserves') : fq == q ? ovT('Quota atteint', 'Quota reached') : ovT(`Encore ${ovPl(q - fq, 'place', 'place')}`, `${q - fq} spot${q - fq > 1 ? 's' : ''} left`),
+    fq > q ? 'ovr-b' : '',
+  )}${objT(k)}${form}</div>`;
+}
+// Aperçu — « Alertes de l'effectif » : seulement ce qui demande une action (blessés, suspendus,
+// contrats qui se terminent, moral bas, fatigue). Chaque ligne ouvre la fiche du joueur.
+function ovAlert(t) {
+  const L = [],
+    mt = (n) => n + ' match' + (n > 1 ? (LANG() == 'en' ? 'es' : 's') : '');
+  t.sq.forEach((p, i) => {
+    if (!p) return;
+    if (p.inj > 0) L.push([0, i, p, 'inj', ovT('Blessé', 'Injured'), mt(p.inj)]);
+    if (p.sus > 0) L.push([1, i, p, 'sus', ovT('Suspendu', 'Suspended'), mt(p.sus)]);
+    if (p.ct != null && p.ct <= 1) L.push([2, i, p, 'ct', ovT('Contrat', 'Contract'), ovT('dernière saison', 'last season')]);
+    if ((p.mo ?? 60) < 35) L.push([3, i, p, 'mo', ovT('Morale', 'Morale'), `${Math.round(p.mo)} / 100`]);
+    if ((p.e ?? 100) < 60) L.push([4, i, p, 'en', ovT('Fatigue', 'Tired'), ovT(`énergie ${Math.round(p.e)} %`, `energy ${Math.round(p.e)}%`)]);
+  });
+  if (S.ctx != 'C' && lgFgN(t) > lgQuota(t)) L.unshift([-1, -1, null, 'qt', 'Quota', ovT(`${lgFgN(t)} étrangers pour ${lgQuota(t)} autorisés`, `${lgFgN(t)} foreign players for ${lgQuota(t)} allowed`)]);
+  if (!L.length) return `<div class="ovok"><i class="ovk ovk-y">✓</i>${ovT('Rien à signaler : effectif au complet et en forme.', 'Nothing to report: full squad, all fit.')}</div>`;
+  L.sort((a, b) => a[0] - b[0]);
+  const m = L.length - 5;
+  return (
+    L.slice(0, 5)
+      .map(([, i, p, c, l, x]) =>
+        p
+          ? `<div class="row ova" data-fk="pl:${String(p.n).replace(/"/g, '&quot;')}" onclick="prof('sq',${i})"><span class="ovt2 al-${c}">${l}</span><span class="nm">${p.n}</span><span class="mu">${x}</span></div>`
+          : `<div class="row ova" onclick="go2('club')"><span class="ovt2 al-${c}">${l}</span><span class="nm">${x}</span></div>`,
+      )
+      .join('') + (m > 0 ? `<div class="mu" style="margin-top:4px">+ ${ovT(`${m} other${m > 1 ? 's' : ''} alerte${m > 1 ? 's' : ''}`, `${m} more alert${m > 1 ? 's' : ''}`)}</div>` : '')
   );
 }
 // Couleur d'accent de chaque équipe (thème de l'interface).
