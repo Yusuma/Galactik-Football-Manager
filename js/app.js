@@ -2646,7 +2646,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.3.4';
+  GV = '1.51.3.6';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -12785,26 +12785,49 @@ const lite = () => !!(ST.anlite || ST.rm);
     c.fill();
     c.stroke();
   }
-  // Bandeau d'annonce (BUT !, COUP D'ENVOI…).
+  // Annonce (BUT !, COUP FRANC, FLUIDE !, MI-TEMPS…) : carte discrète en haut à gauche du terrain,
+  // qui glisse depuis le bord puis s'efface, pour ne pas cacher l'action (1.51.3.5).
   function banner(c) {
     const b = st.ban;
     if (!b) return;
-    const a = b.t > 90 ? 1 : Math.min(1, b.t * 3);
+    if (b.T == null) b.T = b.t;
+    const el = b.t > 90 ? 9 : b.T - b.t,
+      a = b.t > 90 ? 1 : Math.min(1, b.t * 3),
+      k = Math.min(1, el / 0.28),
+      e = 1 - Math.pow(1 - k, 3),
+      col = b.c || '#ffd23f',
+      fs = Math.max(16, H * 0.042),
+      fs2 = Math.max(11, H * 0.024);
     c.save();
-    c.globalAlpha = a;
-    c.fillStyle = '#0a0c22d9';
-    c.fillRect(0, H * 0.38, W, H * 0.24);
-    c.fillStyle = b.c || '#ffd23f';
-    c.fillRect(0, H * 0.38, W, 6);
-    c.fillRect(0, H * 0.62 - 6, W, 6);
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.font = `${H * 0.1}px ${FNT}`;
-    c.fillStyle = b.c || '#ffd23f';
-    c.fillText(b.txt, W / 2, H * 0.47);
-    c.font = `700 ${H * 0.04}px ${FNT}`;
-    c.fillStyle = '#fff';
-    c.fillText(b.sub || '', W / 2, H * 0.55);
+    c.font = `${fs}px ${FNT}`;
+    const w1 = c.measureText(b.txt).width;
+    c.font = `700 ${fs2}px ${FNT}`;
+    const w2 = c.measureText(b.sub || '').width,
+      pw = Math.max(w1, w2) + 40,
+      ph = fs + (b.sub ? fs2 + 22 : 18),
+      x = 18 - (1 - e) * (pw + 30),
+      y = H * 0.13;
+    c.globalAlpha = a * (0.35 + 0.65 * e);
+    c.fillStyle = '#0a0c22cc';
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, pw, ph, 12);
+    else c.rect(x, y, pw, ph);
+    c.fill();
+    c.fillStyle = col;
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, 6, ph, [12, 0, 0, 12]);
+    else c.rect(x, y, 6, ph);
+    c.fill();
+    c.textAlign = 'left';
+    c.textBaseline = 'top';
+    c.font = `${fs}px ${FNT}`;
+    c.fillStyle = col;
+    c.fillText(b.txt, x + 20, y + 9);
+    if (b.sub) {
+      c.font = `700 ${fs2}px ${FNT}`;
+      c.fillStyle = '#ffffffe6';
+      c.fillText(b.sub, x + 20, y + 13 + fs);
+    }
     c.restore();
   }
   // Bandeaux « ÉQUIPE défend » sous le terrain, sur fond sombre pour rester lisibles.
@@ -12989,7 +13012,8 @@ const lite = () => !!(ST.anlite || ST.rm);
           if (q)
             out.push({
               lb: 1,
-              z: q[2] - 0.2,
+              // Les numéros passent devant le motif du maillot (posé avec un biais de 0,5).
+              z: q[2] - 0.75,
               q,
               txt: l.txt,
               sz: (l.sz * this.fl) / q[2],
