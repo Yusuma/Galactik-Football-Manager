@@ -2008,7 +2008,39 @@ const stLang = () =>
 // Construit toute la page « Paramètres » (affichage, musique, notifications, sons, animation,
 // difficulté…).
 function setView() {
-  const sec = (i, t, b) => `<div class="card stc"><h2>${i} ${t}</h2>${b}</div>`;
+  // Paramètres en onglets : chaque section est rangée dans un onglet ; « Audio » et « Musique » sont
+  // réunis dans « Audio et musique ». V.stt = onglet ouvert (le premier par défaut).
+  // Onglets regroupés : « Audio » + « Musique » → « Audio et musique » ; « Animation des matchs » +
+  // « Fonctionnement du jeu » → « Jeu ». Chaque partie garde son sous-titre dans l'onglet.
+  const GRP = [
+    { re: /^(Audio|Musique|Music)$/, i: '🔊', t: 'Audio and music' },
+    { re: /^(Animation des matchs|Match animation|Fonctionnement du jeu|How the game works)$/, i: '⚽', t: 'Game' },
+  ];
+  const L = [],
+    sec = (i, t, b) => {
+      const g = GRP.find((x) => x.re.test(t));
+      if (!g) {
+        L.push({ i, t, b });
+        return '';
+      }
+      const o = L.find((x) => x.g === g),
+        sb = `<div class="stsub">${i} ${t}</div>` + b;
+      // « Audio » passe en tête de son onglet, sans sous-titre (la musique suit avec le sien).
+      const au = t == 'Audio';
+      if (o) o.b = au ? b + o.b : o.b + sb;
+      else L.push({ i: g.i, t: g.t, b: au ? b : sb, g });
+      return '';
+    };
+  const out = setView0(sec);
+  if (!L.some((x) => x.t == V.stt)) V.stt = L[0] && L[0].t;
+  const cur = L.find((x) => x.t == V.stt) || L[0];
+  const tabs = `<div class="sttb" role="tablist">${L.map(
+      (x) =>
+        `<button role="tab" aria-selected="${x === cur}" class="${x === cur ? 'on' : ''}" data-k="${x.t}" onclick="V.stt=this.dataset.k;render()">${x.i} ${x.t}</button>`,
+    ).join('')}</div>`;
+  return out.replace('<div class="stg">', `${tabs}<div class="stg sttp"><div class="card stc" data-fk="stt:${cur.t}"><h2>${cur.i} ${cur.t}</h2>${cur.b}</div>`);
+}
+function setView0(sec) {
   return (
     `<div class="stw">${V.stp ? '<div class="ctl"><button class="p" onclick="V.stp=0;render()">← Back</button></div>' : ''}<h1 style="margin:6px 0 10px">⚙️ Settings</h1><div class="mu" style="margin-bottom:8px">Settings are saved automatically on this device.</div><div class="stg">` +
     sec(
@@ -2614,7 +2646,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.3.1';
+  GV = '1.51.3.4';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -5600,9 +5632,10 @@ function chLd(ti, ic, pool, k, withClub) {
 // Évolution au classement de la Ligue depuis la dernière journée jouée.
 // S.rkh = { k: saison et journée, cur: classement actuel, prev: classement après la journée précédente }
 function rkOrder() {
+  // Rangés division par division : l'écart de place se compte dans la division du club.
   return S.teams
     .slice()
-    .sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf)
+    .sort((a, b) => dvOf(a) - dvOf(b) || b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf)
     .map((t) => t.name);
 }
 function rkTick() {
@@ -7998,7 +8031,7 @@ function render() {
       (end
         ? S.ctx == 'C'
           ? `<div class="card"><b>🏆 ${S.cup ? (S.cup.champ != null ? 'Champion: ' + S.teams[S.cup.champ].name : 'Knockout stage in progress') : 'Group stage finished'}</b><br>${S.cup ? '' : '<button class="p" style="margin-top:8px" onclick="cupStart()">🏆 Start the knockout stage</button>'}${S.cup && S.cup.champ != null ? '<button class="p" style="margin-top:8px" onclick="newSeason()">New season</button>' : ''}</div>`
-          : `<div class="card"><b>🏆 Champion: ${S.teams.slice().sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga))[0].name}</b><br><button class="p" style="margin-top:8px" onclick="newSeason()">New season</button></div>`
+          : `<div class="card"><b>🏆 Champion: ${dvTeams(dvOf(me())).sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga))[0].name} (${dvName(dvOf(me()))})</b><br><button class="p" style="margin-top:8px" onclick="newSeason()">New season</button></div>`
         : '') +
       cupView() +
       table() +
@@ -18839,7 +18872,7 @@ function scoutBody(t, modal, Wd) {
     bench = t.sq.filter((p) => p && !xi.has(p));
   const avg = Math.round(t.lu.reduce((a, i) => a + ((t.sq[i] || {}).o || 0), 0) / Math.max(1, t.lu.length));
   const rk = ((Wd || S).teams || [])
-      .map((x) => x)
+      .filter((x) => Wd || S.ctx == 'C' || (!x.nat && dvOf(x) == dvOf(t)))
       .sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf),
     pos = rk.indexOf(t) + 1,
     PRL = ['Low', 'Medium', 'Top'],
@@ -18878,24 +18911,31 @@ function opBox() {
 }
 // Onglet « Adversaires » : recherche de clubs et de joueurs, fiche complète avec tactiques, à tout moment.
 function advView() {
+  // Ta division d'abord, puis les autres de la plus haute à la plus basse.
+  const dvK = (t) => (dvOf(t) == dvOf(me()) ? 0 : dvOf(t));
   const q = (V.adq || '').trim().toLowerCase(),
     rk = S.teams
       .map((t, i) => [t, i])
-      .sort((a, b) => b[0].pts - a[0].pts || b[0].gf - b[0].ga - (a[0].gf - a[0].ga) || b[0].gf - a[0].gf),
+      .filter(([t]) => S.ctx == 'C' || !t.nat)
+      .sort((a, b) => (S.ctx == 'C' ? 0 : dvK(a[0]) - dvK(b[0])) || b[0].pts - a[0].pts || b[0].gf - b[0].ga - (a[0].gf - a[0].ga) || b[0].gf - a[0].gf),
     my = me();
+  // Place de chaque club dans sa division (Ligue), ou dans le classement de la Cup.
+  const dpos = new Map();
+  rk.forEach(([t], i) => dpos.set(t, S.ctx == 'C' ? i : rk.filter(([x], j) => j < i && dvOf(x) == dvOf(t)).length));
   let nx = null;
   try {
     nx = calList().find((e) => !e.played && e.c != 'N');
   } catch (e) {}
   const L = rk
-    .map(([t], k) => ({ t, k, hit: q ? t.sq.filter((p) => p && p.n.toLowerCase().includes(q)).map((p) => p.n) : [] }))
+    .map(([t]) => ({ t, k: dpos.get(t), hit: q ? t.sq.filter((p) => p && p.n.toLowerCase().includes(q)).map((p) => p.n) : [] }))
     .filter((r) => r.t !== my && (!q || r.t.name.toLowerCase().includes(q) || r.hit.length));
   let sel = S.teams.find((x) => x.name == V.adt && x !== my);
   if (!sel) sel = (nx && nx.opp && nx.opp !== my && S.teams.includes(nx.opp) ? nx.opp : null) || (L[0] && L[0].t);
   const rows =
     L.map(
-      (r) =>
-        `<div class="adr ${sel === r.t ? 'sel' : ''}" onclick="V.adt=this.dataset.n;render()" data-n="${mkEsc(r.t.name)}"><span class="chnu">${r.k + 1}</span><span class="adn">${r.t.em} <b>${r.t.name}</b>${nx && nx.opp === r.t ? ' <small class="mreq">Next</small>' : ''}${r.hit.length ? `<small class="mu"> → ${r.hit.slice(0, 3).join(', ')}</small>` : ''}</span><span class="mu">${r.t.pts} pts</span>${chForm(r.t)}</div>`,
+      (r, i) =>
+        // Titre de division au début de chaque division (Ligue).
+        `${S.ctx != 'C' && (!i || dvOf(L[i - 1].t) != dvOf(r.t)) ? `<div class="adh">${dvName(dvOf(r.t))}</div>` : ''}<div class="adr ${sel === r.t ? 'sel' : ''}" onclick="V.adt=this.dataset.n;render()" data-n="${mkEsc(r.t.name)}"><span class="chnu">${r.k + 1}</span><span class="adn">${r.t.em} <b>${r.t.name}</b>${nx && nx.opp === r.t ? ' <small class="mreq">Next</small>' : ''}${r.hit.length ? `<small class="mu"> → ${r.hit.slice(0, 3).join(', ')}</small>` : ''}</span><span class="mu">${r.t.pts} pts</span>${chForm(r.t)}</div>`,
     ).join('') || '<div class="mu" style="padding:14px">No club or player matches.</div>';
   return `<div class="fvw"><div class="adg"><div class="card adl"><div class="ctl" style="justify-content:space-between"><b>🔎 Opponents ${hp('adv')}</b></div><input class="adq" placeholder="Club or player…" value="${mkEsc(V.adq || '')}" onchange="V.adq=this.value;render()"><div class="adrs">${rows}</div></div><div class="card adc">${sel ? scoutBody(sel, 0) : '<div class="mu">No clubs.</div>'}</div></div></div>`;
 }

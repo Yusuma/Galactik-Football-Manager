@@ -5713,3 +5713,68 @@ button:not(:disabled):active {
   gap: 6px;
   flex-wrap: wrap;
 }
+
+/* Classements limités à la division (1.51.3.2) : nom de la division dans le journal et dans Adversaires. */
+.npdv {
+  font-style: italic;
+  font-size: 13px;
+  margin: -4px 0 4px;
+  opacity: 0.75;
+}
+.adh {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--mu);
+  padding: 10px 10px 4px;
+  border-top: 1px solid var(--bd);
+}
+.adh:first-child {
+  border-top: 0;
+}
+
+/* Paramètres en onglets (1.51.3.3). */
+.sttb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.sttb button {
+  border-radius: 99px;
+  padding: 7px 14px;
+  font-weight: 700;
+}
+.sttb button.on {
+  background: var(--ac);
+  border-color: var(--ac);
+  color: var(--onac, #fff);
+}
+.stg.sttp {
+  display: block;
+  max-width: 820px;
+}
+@media (max-width: 700px) {
+  .sttb {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-left: -4px;
+    margin-right: -4px;
+    padding: 0 4px 2px;
+  }
+  .sttb button {
+    flex: 0 0 auto;
+  }
+}
+.stsub {
+  margin: 16px 0 4px;
+  padding-top: 12px;
+  border-top: 2px solid var(--bd);
+  font-weight: 800;
+  font-size: 15px;
+}
+.stc > h2 + .stsub {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 6px;
+}

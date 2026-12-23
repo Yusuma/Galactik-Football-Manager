@@ -28,9 +28,9 @@ function npIssue() {
     .filter((p) => p && p.rp && p.rp.length)
     .map((p) => [p, p.rp[p.rp.length - 1]])
     .sort((a, b) => b[1] - a[1])[0];
-  // Classement : les 5 premiers, et votre club s'il n'y est pas.
+  // Classement de la division du club (Ligue) : les 5 premiers, et votre club s'il n'y est pas.
   const rk = S.teams
-      .slice()
+      .filter((x) => S.ctx == 'C' || (!x.nat && dvOf(x) == dvOf(t)))
       .sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf),
     tb = rk.slice(0, 5).map((x) => [rk.indexOf(x) + 1, x.name, x.pts, x === t]);
   if (!tb.some((r) => r[3])) tb.push([rk.indexOf(t) + 1, t.name, t.pts, true]);
@@ -59,7 +59,7 @@ function npIssue() {
   if (oth) brf = `Le score de la journée : ${S.teams[oth[0]].name} ${oth[2]}-${oth[3]} ${S.teams[oth[1]].name}.`;
   S.np = S.np || [];
   const no = (S.npN = (S.npN || 0) + 1);
-  S.np.push({ no, d: S.day, h, sub: `Score final ${last.my}-${last.op} · ${last.h ? 'à domicile' : 'à l’extérieur'} · ${last.k + 1}e journée`, pw: pw ? { n: pw[0].n, r: pw[1], p: pw[0].p } : null, tb, rum, brf });
+  S.np.push({ no, d: S.day, h, dvn: S.ctx == 'C' ? '' : dvName(dvOf(t)), sub: `Score final ${last.my}-${last.op} · ${last.h ? 'à domicile' : 'à l’extérieur'} · ${last.k + 1}e journée`, pw: pw ? { n: pw[0].n, r: pw[1], p: pw[0].p } : null, tb, rum, brf });
   if (S.np.length > 12) S.np.shift();
   mail('Arcadia News : l’édition de la semaine', `La nouvelle édition d’Arcadia News est sortie. À la une : « ${h} ».\n\nTouchez « Lire le journal » pour la parcourir.`);
   if (S.mail[0] && /^Arcadia News : l’édition/.test(S.mail[0].t)) S.mail[0].np = no;
@@ -102,7 +102,7 @@ function npBox() {
   return `<div class="mo npm" onclick="if(event.target===this){V.np=0;render()}"><div class="npp"><div class="nph"><span>Édition n° ${I.no}</span><b>ARCADIA NEWS</b><span>${fmtDay(I.d)}</span></div>
 <h2 class="npt">${I.h}</h2><div class="nps">${I.sub}</div>
 <div class="npc"><div><h3>Le joueur de la semaine</h3>${p ? `<div class="npj">${pc(p, '', '')}</div>` : ''}${I.pw ? `<p><b>${I.pw.n}</b> a été le meilleur des siens, avec une note de <b>${String(I.pw.r).replace('.', ',')}</b>.</p>` : '<p>Pas de joueur de la semaine cette fois.</p>'}</div>
-<div><h3>Le classement</h3><table class="npk">${I.tb.map((r) => `<tr class="${r[3] ? 'me' : ''}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]} pts</td></tr>`).join('')}</table>${I.rum ? `<h3>La rumeur</h3><p>${I.rum}</p>` : ''}${I.brf ? `<h3>En bref</h3><p>${I.brf}</p>` : ''}</div></div>
+<div><h3>Le classement</h3>${I.dvn ? `<div class="npdv">${I.dvn}</div>` : ''}<table class="npk">${I.tb.map((r) => `<tr class="${r[3] ? 'me' : ''}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]} pts</td></tr>`).join('')}</table>${I.rum ? `<h3>La rumeur</h3><p>${I.rum}</p>` : ''}${I.brf ? `<h3>En bref</h3><p>${I.brf}</p>` : ''}</div></div>
 <div class="ctl" style="justify-content:center;margin-top:10px"><button class="p" onclick="V.np=0;render()">Refermer le journal</button></div></div></div>`;
 }
 
