@@ -2614,7 +2614,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.2.6';
+  GV = '1.51.2.7';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -19131,8 +19131,10 @@ function ovView() {
     o =
       S.ctx == 'C'
         ? stdg(grpOf(me())).map((x) => [x, S.teams.indexOf(x)])
-        : S.teams
+        : // Ligue : seulement les clubs de la division du joueur (classement de sa division).
+          S.teams
             .map((x, i) => [x, i])
+            .filter(([x]) => !x.nat && dvOf(x) == dvOf(t))
             .sort((a, b) => b[0].pts - a[0].pts || b[0].gf - b[0].ga - (a[0].gf - a[0].ga)),
     rk = o.findIndex((z) => z[1] == S.t),
     lo = Math.max(0, Math.min(o.length - 6, rk - 2)),
@@ -19212,7 +19214,8 @@ function ovView() {
     W(
       S.ctx == 'C' ? 'Galactik Cup' : 'League',
       'table',
-      `<div class="ovt"><img class="tl" src="${S.ctx == 'C' ? LGC : LGL}" alt=""><table><tr><th>#</th><th>Team</th><th>P</th><th>Pts</th></tr>${st}</table></div>`,
+      (S.ctx == 'C' ? '' : `<div class="ovdv"><b>${dvName(dvOf(t))}</b><span>${dvRank(dvOf(t))} · ${o.length} clubs</span></div>`) +
+        `<div class="ovt"><img class="tl" src="${S.ctx == 'C' ? LGC : LGL}" alt=""><table><tr><th>#</th><th>Team</th><th>P</th><th>Pts</th></tr>${st}</table></div>`,
       'cha',
     ) +
     W(

@@ -103,6 +103,11 @@ LG_CLUBS.forEach((c) => (LGI[c.n] = c));
 // Nom de la division d'un club, quota et licence.
 const dvName = (d) => (DIVS[d] || DIVS[DVN])[0];
 const dvOf = (t) => (t && t.dv) || DVN;
+// Rang de la division en toutes lettres : « 1ʳᵉ division sur 6 » (1 = la plus haute) / « 1st division of 6 ».
+const dvRank = (d) =>
+  typeof LANG == 'function' && LANG() == 'en'
+    ? d + (d == 1 ? 'st' : d == 2 ? 'nd' : d == 3 ? 'rd' : 'th') + ' division of ' + DVN
+    : (d == 1 ? '1ʳᵉ' : d + 'ᵉ') + ' division sur ' + DVN;
 const dvTeams = (d) => (S && S.teams ? S.teams.filter((t) => !t.nat && dvOf(t) == d) : []);
 // Un joueur est-il étranger pour ce club ? (planète d'origine différente de celle du club)
 const lgFor = (p, t) => planet(p.og || t.name) != planet(t.name);

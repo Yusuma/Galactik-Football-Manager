@@ -5454,3 +5454,20 @@ button:not(:disabled):active {
     margin-top: -10px;
   }
 }
+
+/* Aperçu : nom de la division du joueur au-dessus du classement (1.51.2.7). */
+.ovdv {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: -2px 0 8px;
+}
+.ovdv b {
+  font-size: 15px;
+  color: var(--ac);
+}
+.ovdv span {
+  font-size: 12px;
+  color: var(--mu);
+}
