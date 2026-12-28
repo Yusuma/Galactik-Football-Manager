@@ -2646,7 +2646,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.4.0';
+  GV = '1.51.4.1';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -19190,7 +19190,7 @@ function obView() {
     rk = stdg(grpOf(me())).indexOf(me()) + 1,
     R = (ok, t, v, p) =>
       `<div style="margin:6px 0"><div class="row"><span class="nm">${ok ? '✔' : '○'} ${t}</span><span class="mu">${v}</span>${gg(Math.min(100, Math.round(p * 100)), { size: 48, fs: 34, c: ok ? 'var(--ok)' : '#e0a526' })}</div></div>`;
-  return `<h2>Objectifs du conseil ${hp('obj')}</h2><div class="card"><div class="mu" style="margin-bottom:4px">Fixés par Odile Marchand, présidente du conseil · profil du club : ${{ A: 'ambitieux', B: 'ambitieux modéré', C: 'outsider' }[o.tr]}</div>${R(rk <= S.obj, obRk()[0].toUpperCase() + obRk().slice(1), 'actuellement ' + rk + 'e', Math.min(1, S.obj / rk))}${o.subs.map((x) => R(obVal(x) >= x.n, x.t, x.k == 'cash' ? S.cash + ' / ' + x.n : x.k == 'cf' ? S.conf + ' / ' + x.n + ' %' : obVal(x) + ' / ' + x.n, obVal(x) / Math.max(1, x.n))).join('')}</div>`;
+  return `<h2>Objectifs du conseil ${hp('obj')}</h2><div class="card"><div class="mu" style="margin-bottom:4px">Fixés par Odile Marchand, présidente du conseil · profil du club : ${{ A: 'ambitieux', B: 'ambitieux modéré', C: 'outsider' }[o.tr]}</div>${R(rk <= S.obj, obRk()[0].toUpperCase() + obRk().slice(1), 'actuellement ' + rk + (rk == 1 ? 'er' : 'e'), Math.min(1, S.obj / rk))}${o.subs.map((x) => R(obVal(x) >= x.n, x.t, x.k == 'cash' ? S.cash + ' / ' + x.n : x.k == 'cf' ? S.conf + ' / ' + x.n + ' %' : obVal(x) + ' / ' + x.n, obVal(x) / Math.max(1, x.n))).join('')}</div>`;
 }
 // Ancienne page Carrière, encore utilisée comme contenu de l'onglet Carrière.
 function careerViewOld() {

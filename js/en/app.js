@@ -2646,7 +2646,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.4.0';
+  GV = '1.51.4.1';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -16183,7 +16183,7 @@ const MER = {
   },
   // Nombre de matchs d'une équipe sur une saison (14 équipes = 26, 21 équipes = 40...).
   seasonM = () => (S && S.ctx != 'C' && S.fx && S.fx.length ? S.fx.length : 26),
-  dur = (m) => (m == seasonM() ? '1 season' : m == 2 * seasonM() ? '2 saisons' : m + ' matches'),
+  dur = (m) => (m == seasonM() ? '1 season' : m == 2 * seasonM() ? '2 seasons' : m + ' matches'),
   spons = () => S.sps.reduce((a, s) => a + (s.left > 0 ? s.v : 0), 0),
   shop = () =>
     Math.round(Object.keys(MER).reduce((a, k) => a + S.mer[k] * MER[k][1], 0) * (0.6 + S.conf / 100));
@@ -16319,8 +16319,8 @@ function gestView() {
     upS_ = S.st >= STMAX || S.cash < stCost(),
     mer = (k) => Math.round((1 + S.mer[k] * 0.5) * MER[k][2]);
   return `<div class="wb"><div class="wbt"><span class="wbn">‹</span><span class="wbn">›</span><span class="wbu"><i></i>galactik.club/${slug}</span></div><div class="wbp"><div class="wbh" style="background:${K.a};color:${lum(K.a) > 150 ? '#0a0c22' : '#fff'}">${u ? `<img class="wbg" alt="" src="${u}">` : ''}<span class="wbl" style="background:${K.b};color:${lum(K.b) > 150 ? '#0a0c22' : '#fff'}">the club</span><span class="wbs">${t.name}</span><span class="wbv">${[['wb-m', 'Match'], ['wb-s', 'Sponsors'], ['wb-b', 'Shop']].map(([, l]) => `<a>${l}</a>`).join('')}</span><span class="wbk2">${money(S.cash)}</span></div><div class="wbm">
-<div class="wbc" id="wb-m"><h2 class="wbk">Match</h2><div class="wbg2">${gTile('st', 'stad', `Stadium lvl ${S.st}/${STMAX} · ${stCap().toLocaleString('en-GB')} places`, `estimated home takings: ${money(gate())}`, `<button onclick="upS()" ${upS_ ? 'disabled' : ''}>${S.st >= STMAX ? 'Max' : '+ ' + money(stCost())}</button>`)}${gTile('tk', 'tk', `Ticket price: ${S.tk}`, 'more expensive = fewer people, but more per spectator', `<span class="gtp"><button onclick="S.tk=Math.max(5,S.tk-1);save();render()" aria-label="Lower the price">−</button><button onclick="S.tk=Math.min(25,S.tk+1);save();render()" aria-label="Raise the price">+</button></span>`)}</div></div>
-<div class="wbc" id="wb-s"><h2 class="wbk">Sponsors</h2><div class="wbg2 wbs1"><div class="card gsp"><div class="gsh"><b>Selected</b>${hp('spn')}<span class="mu">(${S.sps.length}/3)</span></div>${S.sps.map((s) => `<div class="gsr">${spLogo(s.n, 38)}<b>${s.n}</b><span class="mu">${money(Math.round(s.v * DVM[dvOf(me())]))}/match · ${Math.max(0, Math.min(s.left, s.m || s.left))} out of ${s.m || s.left} matches left</span></div>`).join('') || '<div class="mu">No sponsors.</div>'}</div><div class="card gsp"><div class="gsh"><b>Current offers</b><span class="mu">tap twice to sign</span></div><div class="gso">${S.so.map((o, i) => `<div class="pc ${V.mk == 'o' + i ? 'sel' : ''}" onclick="mk2('o',${i})">${spLogo(o.n, 40)}<div class="pn">${o.n}</div><div class="o">${money(Math.round(o.v * DVM[dvOf(me())]))}</div><div class="mu">per match</div><div class="mu">${dur(o.m)}</div>${V.mk == 'o' + i ? '<div class="mu">confirmer ?</div>' : ''}</div>`).join('')}</div></div></div></div>
+<div class="wbc" id="wb-m"><h2 class="wbk">Match</h2><div class="wbg2">${gTile('st', 'stad', `Stadium lvl ${S.st}/${STMAX} · ${stCap().toLocaleString('en-GB')} seats`, `estimated home takings: ${money(gate())}`, `<button onclick="upS()" ${upS_ ? 'disabled' : ''}>${S.st >= STMAX ? 'Max' : '+ ' + money(stCost())}</button>`)}${gTile('tk', 'tk', `Ticket price: ${S.tk}`, 'more expensive = fewer people, but more per spectator', `<span class="gtp"><button onclick="S.tk=Math.max(5,S.tk-1);save();render()" aria-label="Lower the price">−</button><button onclick="S.tk=Math.min(25,S.tk+1);save();render()" aria-label="Raise the price">+</button></span>`)}</div></div>
+<div class="wbc" id="wb-s"><h2 class="wbk">Sponsors</h2><div class="wbg2 wbs1"><div class="card gsp"><div class="gsh"><b>Selected</b>${hp('spn')}<span class="mu">(${S.sps.length}/3)</span></div>${S.sps.map((s) => `<div class="gsr">${spLogo(s.n, 38)}<b>${s.n}</b><span class="mu">${money(Math.round(s.v * DVM[dvOf(me())]))}/match · ${Math.max(0, Math.min(s.left, s.m || s.left))} out of ${s.m || s.left} matches left</span></div>`).join('') || '<div class="mu">No sponsors.</div>'}</div><div class="card gsp"><div class="gsh"><b>Current offers</b><span class="mu">tap twice to sign</span></div><div class="gso">${S.so.map((o, i) => `<div class="pc ${V.mk == 'o' + i ? 'sel' : ''}" onclick="mk2('o',${i})">${spLogo(o.n, 40)}<div class="pn">${o.n}</div><div class="o">${money(Math.round(o.v * DVM[dvOf(me())]))}</div><div class="mu">per match</div><div class="mu">${dur(o.m)}</div>${V.mk == 'o' + i ? '<div class="mu">confirm?</div>' : ''}</div>`).join('')}</div></div></div></div>
 <div class="wbc" id="wb-b"><h2 class="wbk">Shop <small>estimated income: ${money(shop())} per match ${hp('shp')}</small></h2><div class="wbg4">${Object.keys(MER).map((k) => gTile(k, 'shp', `${MER[k][0]} lvl ${S.mer[k]}/5`, `+${MER[k][1]} per level`, `<button onclick="upM('${k}')" ${S.mer[k] >= 5 || S.cash < mer(k) ? 'disabled' : ''}>${S.mer[k] >= 5 ? 'Max' : '+ ' + mer(k)}</button>`)).join('')}</div></div></div></div>`;
 }
 // Page « Finances » : trésorerie, revenus, dépenses, dernières opérations.
@@ -18393,7 +18393,7 @@ function mgOverview() {
     };
   return `<div class="mgw"><div class="mgl"><div class="card mgc">${
     g
-      ? `<div class="mgpt">${mgSvg(g, 150)}</div><b class="mgn">${g.fn} ${g.ln}</b><div class="mu">${b.n}</div><ul class="mcl">${b.b.map((x) => `<li>${x}</li>`).join('')}</ul><div class="mgv"><b>Level ${L}</b>${hp('sk')}</div><div class="bar" style="width:100%;height:8px"><i style="width:${pc}%;background:var(--ac)"></i></div><div class="mu">${K.xp} XP${L < 25 ? ' / ' + nx : ' · maximum level'}</div><div class="mgpts">${P} point${P > 1 ? 's' : ''} skill</div>`
+      ? `<div class="mgpt">${mgSvg(g, 150)}</div><b class="mgn">${g.fn} ${g.ln}</b><div class="mu">${b.n}</div><ul class="mcl">${b.b.map((x) => `<li>${x}</li>`).join('')}</ul><div class="mgv"><b>Level ${L}</b>${hp('sk')}</div><div class="bar" style="width:100%;height:8px"><i style="width:${pc}%;background:var(--ac)"></i></div><div class="mu">${K.xp} XP${L < 25 ? ' / ' + nx : ' · maximum level'}</div><div class="mgpts">${P} skill point${P > 1 ? 's' : ''}</div>`
       : `<b>Your manager</b><div class="mu" style="margin:4px 0 8px">This game doesn't have a custom manager yet.</div><button class="p" onclick="V.mc=mcNew();render()">Create my manager</button>`
   }</div><div class="card mgc"><b>Board confidence</b>${hp('car1')}${gg(S.conf, { size: 130, fs: 34, c: S.conf < 25 ? '#d33' : 'var(--ok)', tt: 'Confidence' })}<div class="mu">Objective: top ${S.obj} · titles: ${S.titles || 0}${S.lc ? ' · last chance used' : ''}</div><div class="mgob">${obView()}</div></div></div>
   <div class="mgm"><div class="mgtop"><div class="card mgc"><div class="fvh"><b>Manager file</b></div><div class="mgdos">${gg(wp, { size: 130, fs: 34, c: 'var(--ok)', tt: 'Win percentage' })}<div class="mu" style="text-align:center">Win percentage</div></div><div class="mgsr">${st('ball', lg.length, 'Played')}${st('check', w, 'Wins')}${st('meh', n, 'Draws')}${st('cross', d, 'Defeats')}${st('trophy', S.titles || 0, 'Trophies')}</div></div>
@@ -19190,7 +19190,7 @@ function obView() {
     rk = stdg(grpOf(me())).indexOf(me()) + 1,
     R = (ok, t, v, p) =>
       `<div style="margin:6px 0"><div class="row"><span class="nm">${ok ? '✔' : '○'} ${t}</span><span class="mu">${v}</span>${gg(Math.min(100, Math.round(p * 100)), { size: 48, fs: 34, c: ok ? 'var(--ok)' : '#e0a526' })}</div></div>`;
-  return `<h2>Board objectives ${hp('obj')}</h2><div class="card"><div class="mu" style="margin-bottom:4px">Set by Odile Marchand, chair of the board · club profile: ${{ A: 'ambitieux', B: 'ambitious moderate', C: 'outsider' }[o.tr]}</div>${R(rk <= S.obj, obRk()[0].toUpperCase() + obRk().slice(1), 'currently ' + rk + 'e', Math.min(1, S.obj / rk))}${o.subs.map((x) => R(obVal(x) >= x.n, x.t, x.k == 'cash' ? S.cash + ' / ' + x.n : x.k == 'cf' ? S.conf + ' / ' + x.n + ' %' : obVal(x) + ' / ' + x.n, obVal(x) / Math.max(1, x.n))).join('')}</div>`;
+  return `<h2>Board objectives ${hp('obj')}</h2><div class="card"><div class="mu" style="margin-bottom:4px">Set by Odile Marchand, chair of the board · club profile: ${{ A: 'ambitious', B: 'moderately ambitious', C: 'outsider' }[o.tr]}</div>${R(rk <= S.obj, obRk()[0].toUpperCase() + obRk().slice(1), 'currently ' + rk + (rk % 10 == 1 && rk % 100 != 11 ? 'st' : rk % 10 == 2 && rk % 100 != 12 ? 'nd' : rk % 10 == 3 && rk % 100 != 13 ? 'rd' : 'th'), Math.min(1, S.obj / rk))}${o.subs.map((x) => R(obVal(x) >= x.n, x.t, x.k == 'cash' ? S.cash + ' / ' + x.n : x.k == 'cf' ? S.conf + ' / ' + x.n + ' %' : obVal(x) + ' / ' + x.n, obVal(x) / Math.max(1, x.n))).join('')}</div>`;
 }
 // Ancienne page Carrière, encore utilisée comme contenu de l'onglet Carrière.
 function careerViewOld() {
