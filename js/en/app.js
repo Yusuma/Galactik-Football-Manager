@@ -2646,7 +2646,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.3.9';
+  GV = '1.51.4.0';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -4241,7 +4241,7 @@ const foot = (p) => {
         cc = i % HMC;
       c += `<rect x="${cc * 20}" y="${r * 20}" width="20" height="20" fill="${col}" opacity="${(0.06 + 0.9 * Math.pow(v / mx, 1.2)).toFixed(2)}"/>`;
     });
-    return `<svg viewBox="0 0 160 100" class="hmv" role="img" aria-label="Playing zones"><rect width="160" height="100" fill="#14301f"/>${c}<g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"><rect x=".5" y=".5" width="159" height="99"/><path d="M80 0v100"/><circle cx="80" cy="50" r="12"/><rect x=".5" y="27" width="22" height="46"/><rect x="137.500" y="27" width="22" height="46"/></g></svg><div class="mu" style="font-size:11px;display:flex;justify-content:space-between"><span>Defence</span><span>${real ? 'Out of ' + p.hmn + ' match' + (p.hmn > 1 ? 's' : '') : 'Forward runs (position)'}</span><span>Attack ›</span></div>`;
+    return `<svg viewBox="0 0 160 100" class="hmv" role="img" aria-label="Playing zones"><rect width="160" height="100" fill="#14301f"/>${c}<g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"><rect x=".5" y=".5" width="159" height="99"/><path d="M80 0v100"/><circle cx="80" cy="50" r="12"/><rect x=".5" y="27" width="22" height="46"/><rect x="137.500" y="27" width="22" height="46"/></g></svg><div class="mu" style="font-size:11px;display:flex;justify-content:space-between"><span>Defence</span><span>${real ? 'Out of ' + p.hmn + ' match' + (p.hmn > 1 ? 's' : '') : 'Projection (position)'}</span><span>Attack ›</span></div>`;
   };
 // NOTE EFFICACE d'un joueur à un poste : note × (bonus de poste, pied fort, fatigue, moral…).
 // C'est le cœur du calcul de la force d'équipe.
@@ -6108,7 +6108,7 @@ const DBGC = {
         ensure(p);
         p.age += n;
       });
-      return 'Squad aged by ' + n + ' an(s).';
+      return 'Squad aged by ' + n + ' year(s).';
     },
   },
   conf: {
@@ -15732,7 +15732,7 @@ function renew(i, y) {
   if (Math.random() < Math.max(0.2, Math.min(0.95, 0.45 + S.conf / 150 - p.o / 200))) {
     tx('Contracts', -c);
     p.ct += y;
-    V.pn = '✅ ' + p.n + ' extends by ' + y + ' an(s).';
+    V.pn = '✅ ' + p.n + ' extends by ' + y + ' year' + (y > 1 ? 's' : '') + '.';
   } else V.pn = '❌ ' + p.n + ' refuses to extend.';
   save();
   render();
@@ -19946,7 +19946,7 @@ function profBox() {
     tile = (t, k, g, l, extra) => `<div class="pk pft2"><div class="pkt"><b>${t}</b>${hp(k)}</div>${g}<div class="pfl">${l}</div>${extra || ''}</div>`;
   const yc = st.yc || 0,
     rc = st.rc || 0,
-    avail = p.inj ? `Injured: ${p.inj} j.` : p.sus ? `Suspended: ${p.sus} match${p.sus > 1 ? 's' : ''}` : 'Available';
+    avail = p.inj ? `Injured: ${p.inj} day${p.inj > 1 ? 's' : ''}` : p.sus ? `Suspended: ${p.sus} match${p.sus > 1 ? 's' : ''}` : 'Available';
   const tiles =
     `<div class="pf4">` +
     tile('Morale', 'pfmo', gg(p.mo ?? 60, { size: 84 }), moL) +
@@ -19990,7 +19990,7 @@ function profBox() {
     `</div>`;
   const dev =
     p.pt && p.age <= PTA && p.pt <= p.o ? 'At his peak' : p.age <= 21 ? 'Young talent' : p.age <= PTA ? 'Developing' : p.age <= 30 ? 'At his peak' : 'Declining',
-    trend = `<div class="pk"><div class="pkt"><b>Development trend</b>${hp('pfd')}</div><div class="pfgw">${pfTrend(p)}<div class="pf2c"><div><span class="mu">Development</span><b>${dev}</b></div><div><span class="mu">Current rating</span><b>${p.o}</b></div><div><span class="mu">Potential</span><b>${p.pt && p.age <= 26 ? (p.pt > p.o ? p.o + ' – ' + p.pt : p.o + ' (atteint)') : '—'}</b></div></div></div></div>`;
+    trend = `<div class="pk"><div class="pkt"><b>Development trend</b>${hp('pfd')}</div><div class="pfgw">${pfTrend(p)}<div class="pf2c"><div><span class="mu">Development</span><b>${dev}</b></div><div><span class="mu">Current rating</span><b>${p.o}</b></div><div><span class="mu">Potential</span><b>${p.pt && p.age <= 26 ? (p.pt > p.o ? p.o + ' – ' + p.pt : p.o + ' (reached)') : '—'}</b></div></div></div></div>`;
   const mg = (h) => (sq && h ? `<div class="pk pfm3">${h}</div>` : ''),
     mgR = sq ? mg(roleSec(p, f.i)) : '',
     mgC = sq ? mg(capSec(p, f)) : '';
@@ -20012,7 +20012,7 @@ function profBox() {
       `<div class="pk"><div class="pkt"><b>Season statistics</b>${hp('pfs')}</div>${ic('team', 'Appearances', p.mp || 0)}${ic('ball', 'Goals', p.g || 0)}${ic('swap', 'Assists', st.a || 0)}${ic('target', 'Shots on target', (st.ot || 0) + ' / ' + (st.sh || 0))}${p.p == 'GK' ? ic('glove', 'Saves', st.sv || 0) : ''}${p.p == 'GK' || p.p == 'DEF' ? ic('shield', 'Clean sheets', st.cs || 0) : ''}${ic('medal', 'Player of the match', st.mm || 0)}<div class="pfs"><i class="pfcc cy" style="background:#ff8a3b"></i><span>Sin bins</span><b>${yc + rc + (st.ex || 0)}</b></div></div>` +
       (tt ? `<div class="pk">${tt.replace(/^<h2>Titles<\/h2>/, '<div class="pkt"><b>Titles</b></div>')}</div>` : '');
   const shirt = `<div class="pk pfsh">${jersey(kitOf(T0), pnum(T0, p), p.n, 110)}<div class="pfl">Shirt number: <b>${pnum(T0, p)}</b></div></div>`;
-  return `<div class="pfm" onclick="V.pf=null;render()"><div class="pfc${p.pr ? ' prs' : p.c ? ' chr' : ''}" data-fo="pl:${String(p.n).replace(/"/g, '&quot;')}" style="--pc:${pcol}" onclick="event.stopPropagation()"><div class="pfh">${photo(p)}<div style="flex:1 1 auto;min-width:0"><div class="pfn">${p.c ? '★ ' : ''}<span class="${p.pr ? 'prn' : p.c ? 'chn' : ''}">${p.n}</span>${fp(p)}${p.nz ? ' ' + pfIc('sick') : ''}</div><div class="pfch"><span class="chp" style="background:var(--pc);color:#071016">${PN}</span>${tm ? `<span class="chp">${tm.name}</span>` : mkh ? '<span class="chp">Club not disclosed</span>' : ''}<span class="chp" title="${FTN[foot(p)]}">${footIc(p)}${FTN[foot(p)]}</span><span class="chp">${p.age} yrs</span><span class="chp">${mkh ? 'Planet not disclosed' : planet(og)}</span>${p.inj ? `<span class="chp" style="background:#d33;color:#fff">${pfIc('warn')}unavailable ${p.inj} j.</span>` : ''}${p.ln ? `<span class="chp">${pfIc('loan')}loan</span>` : ''}</div></div>${tm ? `<div class="pft" title="${tm.name}">${tm.em}</div>` : ''}<div class="pfv"><span>${pfIc('coin')}${money(price(p))}</span><span class="mu">${sal(p)} / match · ${p.ct} year${p.ct > 1 ? 's' : ''}</span></div><div class="pfrg"><div><span>Overall</span><div class="pfo">${p.o}</div>${xpB(p, 'h')}</div><div><span>Potential</span><div class="pfo pt">${p.pt && p.age <= 26 ? p.pt : '—'}</div></div></div><button class="pfx" onclick="V.pf=null;V.pn='';render()" aria-label="Close">✕</button></div><div class="pfsc"><div class="pf2"><div class="pc1">${left}${mgC}</div><div class="pc2">${tiles}${attrCard}<div class="pf2r"><div class="pc2s">${infoCard}${trend}</div><div class="pc2s">${contrat}${fl}</div></div></div><div class="pc3">${stats}${shirt}${mgR}</div></div>${V.pn ? `<div style="margin:8px 18px 0"><b>${V.pn}</b></div>` : ''}</div></div></div>`;
+  return `<div class="pfm" onclick="V.pf=null;render()"><div class="pfc${p.pr ? ' prs' : p.c ? ' chr' : ''}" data-fo="pl:${String(p.n).replace(/"/g, '&quot;')}" style="--pc:${pcol}" onclick="event.stopPropagation()"><div class="pfh">${photo(p)}<div style="flex:1 1 auto;min-width:0"><div class="pfn">${p.c ? '★ ' : ''}<span class="${p.pr ? 'prn' : p.c ? 'chn' : ''}">${p.n}</span>${fp(p)}${p.nz ? ' ' + pfIc('sick') : ''}</div><div class="pfch"><span class="chp" style="background:var(--pc);color:#071016">${PN}</span>${tm ? `<span class="chp">${tm.name}</span>` : mkh ? '<span class="chp">Club not disclosed</span>' : ''}<span class="chp" title="${FTN[foot(p)]}">${footIc(p)}${FTN[foot(p)]}</span><span class="chp">${p.age} yrs</span><span class="chp">${mkh ? 'Planet not disclosed' : planet(og)}</span>${p.inj ? `<span class="chp" style="background:#d33;color:#fff">${pfIc('warn')}unavailable ${p.inj} day${p.inj > 1 ? 's' : ''}</span>` : ''}${p.ln ? `<span class="chp">${pfIc('loan')}loan</span>` : ''}</div></div>${tm ? `<div class="pft" title="${tm.name}">${tm.em}</div>` : ''}<div class="pfv"><span>${pfIc('coin')}${money(price(p))}</span><span class="mu">${sal(p)} / match · ${p.ct} year${p.ct > 1 ? 's' : ''}</span></div><div class="pfrg"><div><span>Overall</span><div class="pfo">${p.o}</div>${xpB(p, 'h')}</div><div><span>Potential</span><div class="pfo pt">${p.pt && p.age <= 26 ? p.pt : '—'}</div></div></div><button class="pfx" onclick="V.pf=null;V.pn='';render()" aria-label="Close">✕</button></div><div class="pfsc"><div class="pf2"><div class="pc1">${left}${mgC}</div><div class="pc2">${tiles}${attrCard}<div class="pf2r"><div class="pc2s">${infoCard}${trend}</div><div class="pc2s">${contrat}${fl}</div></div></div><div class="pc3">${stats}${shirt}${mgR}</div></div>${V.pn ? `<div style="margin:8px 18px 0"><b>${V.pn}</b></div>` : ''}</div></div></div>`;
 }
 // Ajuste les barres de progression.
 function barFix() {
