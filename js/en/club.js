@@ -129,7 +129,7 @@ function tifoGo(ok) {
     try {
       M.lg.push(`🎌 The supporters unfurl their tifo: “${d.s}”. (Morale +${TIFO_MO} for the whole squad)`);
     } catch (e) {}
-    ntf({ i: 'star', l: 'Tifo unfurled', t: '« ' + d.s + ' »', s: 'Morale +' + TIFO_MO + ' for the whole squad', d: 3500 });
+    ntf({ i: 'star', l: 'Tifo unfurled', t: '“' + d.s + '”', s: 'Morale +' + TIFO_MO + ' for the whole squad', d: 3500 });
   }
   save();
   render();

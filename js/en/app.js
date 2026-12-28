@@ -1375,7 +1375,7 @@ function galView() {
         unl('kd_' + d[0]),
         `<span class="gajs">${jersey({ ...kk, p: d[0] }, null, '', 40)}</span>`,
         d[1],
-        `Earn the title “${TTN[d[2]]} ».`,
+        `Earn the title “${TTN[d[2]]}”.`,
         unl('kd_' + d[0]) ? okl('Tap to use this pattern') : '',
         '',
         unl('kd_' + d[0]) ? `setKit('p','${d[0]}')` : '',
@@ -2646,7 +2646,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.3.6';
+  GV = '1.51.3.7';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -6352,7 +6352,7 @@ const DBGC = {
       if (!m.length) m = pool.filter((x) => slug(x.p.n).includes(q));
       const seen = new Set();
       m = m.filter((x) => (seen.has(x.p.n) ? 0 : seen.add(x.p.n)));
-      if (!m.length) return 'No player named “' + a.join(' ') + ' ».';
+      if (!m.length) return 'No player named “' + a.join(' ') + '”.';
       if (m.length > 1)
         return (
           m.length +
@@ -6551,7 +6551,7 @@ function fbText() {
     L.push(
       '',
       '---',
-      'Game version: ' + GV + ' (sauvegarde v' + DV + ')',
+      'Game version: ' + GV + ' (save v' + DV + ')',
       'Game: ' + g,
       'Screen: ' + innerWidth + '×' + innerHeight,
       'Browser: ' + navigator.userAgent.slice(0, 140),
@@ -9022,7 +9022,7 @@ function ofSign(x, auto) {
   np.ct = x.ct;
   x.st = 'acc';
   x.note = 'Transfer completed.';
-  mail('Transfer completed: ' + x.n, x.cl + ' confirms the departure of ' + x.n + ' to your club (' + money(x.fee) + '). ' + x.n + ' signs for ' + x.ct + ' an' + (x.ct > 1 ? 's' : '') + ', with wages of ' + x.sw + ' per match' + (x.sb ? ' and a signing bonus of ' + money(x.sb) + '' : '') + (x.tb ? '; title bonus: ' + money(x.tb) + '' : '') + '. He will wear no. ' + np.num + (np.num != x.num ? ' (no. ' + x.num + ' had been assigned in the meantime)' : '') + '. Welcome!');
+  mail('Transfer completed: ' + x.n, x.cl + ' confirms the departure of ' + x.n + ' to your club (' + money(x.fee) + '). ' + x.n + ' signs for ' + x.ct + ' year' + (x.ct > 1 ? 's' : '') + ', with wages of ' + x.sw + ' per match' + (x.sb ? ' and a signing bonus of ' + money(x.sb) + '' : '') + (x.tb ? '; title bonus: ' + money(x.tb) + '' : '') + '. He will wear no. ' + np.num + (np.num != x.num ? ' (no. ' + x.num + ' had been assigned in the meantime)' : '') + '. Welcome!');
   return true;
 }
 // Chaque jour : le club puis le joueur répondent aux offres arrivées à échéance ; les contre-offres expirent.
@@ -9205,7 +9205,7 @@ function svList() {
   const du = [15, 30, 45].includes(f.du) ? f.du : 30;
   S.sl.unshift({ n: p.n, ask: Math.max(1, Math.round(f.ask || price(p))), sb: Math.max(0, Math.round(f.sb || 0)), cp: f.cp ? 1 : 0, d0: S.day, ex: S.day + du, of: [] });
   V.vf = null;
-  mail('Up for sale: ' + p.n, p.n + ' is now on the transfer market, at ' + money(S.sl[0].ask) + '' + (S.sl[0].sb ? ' more ' + S.sl[0].sb + ' signing bonus' : '') + '. Interested clubs will send their offers: you will consider them in Transfers > Sale. The listing lasts ' + du + ' days.');
+  mail('Up for sale: ' + p.n, p.n + ' is now on the transfer market, at ' + money(S.sl[0].ask) + '' + (S.sl[0].sb ? ' plus a ' + S.sl[0].sb + ' signing bonus' : '') + '. Interested clubs will send their offers: you will consider them in Transfers > Sale. The listing lasts ' + du + ' days.');
   save();
   render();
 }
@@ -14936,7 +14936,7 @@ function fixLU(t) {
 // TEXTES DES BULLES D'AIDE « ? » : clé → texte. Pour modifier une aide, changer le texte ici. Les
 // clés sont reliées aux écrans par le tableau HP ci-dessous.
 const HELP = {
-  mkr: 'Draws a new list of available players. Maximum 2 refreshes between two matches: the first costs 50 k, the second 100.',
+  mkr: 'Draws a new list of available players. Maximum 2 refreshes between two matches: the first costs 50 k, the second 100 k.',
   cap: 'The captain wears the armband. He gives the whole team a small bonus (the more experienced he is, the more he counts) and helps in tight matches late on. If he is injured, suspended or on the bench, the team loses a little cohesion. A new captain takes a few matches to settle in and the old one takes it badly. By default, it is the most experienced and highest-rated player.',
   kit: 'Choose the pattern and colours of your club\'s kit. It is shown on your players\' profiles with their number and name, and your colours are used on the pitch.',
   m_new: 'Starts a new game: choice of club, difficulty and events.',
@@ -17512,7 +17512,7 @@ function career(M) {
     if (!S.ach[id]) {
       S.ach[id] = 1;
       skXp(40);
-      mail('🏆 Achievement: ' + t, 'You unlock “' + t + ' ».');
+      mail('🏆 Achievement: ' + t, 'You unlock “' + t + '”.');
     }
   };
   if (S.form.slice(-5) == 'VVVVV') A('s5', ACH.s5);
@@ -17791,7 +17791,7 @@ SKK.forEach((b) =>
       (n.cap
         ? ' Requires the achievement “' + ACH[n.cap] + '” and 6 points in the branch (cost: 2 points).'
         : n.pre
-          ? ' Requires “' + SKN[n.pre].n + ' ».'
+          ? ' Requires “' + SKN[n.pre].n + '”.'
           : '');
   }),
 );
@@ -17858,9 +17858,9 @@ function skCan(id) {
   if (r >= mx) return [0, 'Maximum rank'];
   if (!skBp(b) && skAct().length >= 2) return [0, 'Specialisation: 2 branches already chosen'];
   if (n.cap) {
-    if (!(S.ach || {})[n.cap]) return [0, 'Unlock the achievement “' + ACH[n.cap] + ' »'];
+    if (!(S.ach || {})[n.cap]) return [0, 'Unlock the achievement “' + ACH[n.cap] + '”'];
     if (skBp(b) < 6) return [0, 'Invest 6 points in the branch'];
-  } else if (n.pre && !K.r[n.pre]) return [0, 'Requires “' + SKN[n.pre].n + ' »'];
+  } else if (n.pre && !K.r[n.pre]) return [0, 'Requires “' + SKN[n.pre].n + '”'];
   if (skPts() < skCost(n)) return [0, 'Not enough points (' + skCost(n) + ' required)'];
   return [1, ''];
 }

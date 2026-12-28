@@ -2646,7 +2646,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.3.6';
+  GV = '1.51.3.7';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -14936,7 +14936,7 @@ function fixLU(t) {
 // TEXTES DES BULLES D'AIDE « ? » : clé → texte. Pour modifier une aide, changer le texte ici. Les
 // clés sont reliées aux écrans par le tableau HP ci-dessous.
 const HELP = {
-  mkr: 'Tire une nouvelle liste de joueurs disponibles. Maximum 2 actualisations entre deux matchs : la première coûte 50 k, la seconde 100.',
+  mkr: 'Tire une nouvelle liste de joueurs disponibles. Maximum 2 actualisations entre deux matchs : la première coûte 50 k, la seconde 100 k.',
   cap: 'Le capitaine porte le brassard. Il apporte un petit bonus à toute l’équipe (plus il est expérimenté, plus il pèse) et aide dans les matchs serrés en fin de rencontre. S’il est blessé, suspendu ou sur le banc, l’équipe perd un peu de cohésion. Un nouveau capitaine met quelques matchs à s’imposer et l’ancien le vit mal. Par défaut, c’est le joueur le plus expérimenté et le mieux noté.',
   kit: 'Choisissez le motif et les couleurs du maillot de votre club. Il s’affiche sur les fiches de vos joueurs avec leur numéro et leur nom, et vos couleurs sont reprises sur le terrain.',
   m_new: 'Lance une nouvelle partie : choix du club, de la difficulté et des événements.',

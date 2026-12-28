@@ -121,7 +121,7 @@ function crMail(M) {
       const g = top[3] || 0,
         a = top[4] || 0;
       const art = /^[aeiouéè]/.test(pos) ? 'L’' + pos : 'Le ' + pos;
-      if (g >= 2) p2 = `${art} a fait la différence avec ${crPl(g, 'but')}${a ? ' et ' + crPl(a, 'passe décisive') : ''} : un match plein.`;
+      if (g >= 2) p2 = `${art} a fait la différence avec ${crPl(g, 'but')}${a ? ' et ' + (a > 1 ? a + ' passes décisives' : 'une passe décisive') : ''} : un match plein.`;
       else if (g == 1) p2 = `${art} a montré de quoi il était capable en trouvant le chemin des filets${a ? ', en plus d’' + (a > 1 ? a + ' passes décisives' : 'une passe décisive') : ''}.`;
       else if (a) p2 = `${art} a pesé sur le jeu en délivrant ${a > 1 ? a + ' passes décisives' : 'une passe décisive'}.`;
       else if (top[1] == 'GK') p2 = op == 0 ? `Le ${pos} a gardé sa cage inviolée avec plusieurs arrêts décisifs.` : `Le ${pos} a multiplié les arrêts pour garder son équipe dans le match.`;
