@@ -2646,7 +2646,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.3.7';
+  GV = '1.51.3.8';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -7246,7 +7246,7 @@ function eqRap(t) {
 <div class="card"><b>Injuries</b>${inj.map((p) => rw(p, `<span class="eqtg bad">${p.inj} match${p.inj > 1 ? 's' : ''}</span>`)).join('') || empty}</div>
 <div class="card"><b>Suspensions</b>${sus.map((p) => rw(p, `<span class="eqtg bad">${p.sus} match${p.sus > 1 ? 's' : ''}</span>`)).join('') || empty}</div>
 <div class="card"><b>Morale problems</b>${mor.map((p) => rw(p, `<span class="eqm lo">${eqMo(p)}</span>`)).join('') || empty}</div>
-<div class="card"><b>Contracts</b>${ctr.map((p) => rw(p, `<span class="eqtg ${p.ct <= 1 ? 'warn' : ''}">${p.ct} an${p.ct > 1 ? 's' : ''}</span>`)).join('')}</div>
+<div class="card"><b>Contracts</b>${ctr.map((p) => rw(p, `<span class="eqtg ${p.ct <= 1 ? 'warn' : ''}">${p.ct} year${p.ct > 1 ? 's' : ''}</span>`)).join('')}</div>
 <div class="card"><b>Development</b>${dev.map((p) => rw(p, `${nbg(p.o)}${gg(Math.round((p.o / Math.max(p.pt, 1)) * 100), { size: 44, fs: 34, c: '#b78bff', tt: 'Share of potential reached' })}${nbg(p.pt)}`)).join('') || empty}</div>
 <div class="card"><b>Young talents</b>${yg.map((p) => rw(p, `<span class="mu">${p.age} yrs</span>${nbg(p.o)}${p.pt ? nbg(p.pt) : ''}`)).join('') || empty}</div>
 </div></div>`;
@@ -8989,7 +8989,7 @@ function ofSend() {
 }
 // Récapitulatif des conditions d'une offre.
 const ofTerms = (x, sw) =>
-  `Transfer <b>${money(x.fee)}</b> · signing bonus ${money(x.sb)} · wages <b>${sw || x.sw}</b> / match · title bonus ${money(x.tb || 0)} · ${x.ct} an${x.ct > 1 ? 's' : ''}`;
+  `Transfer <b>${money(x.fee)}</b> · signing bonus ${money(x.sb)} · wages <b>${sw || x.sw}</b> / match · title bonus ${money(x.tb || 0)} · ${x.ct} year${x.ct > 1 ? 's' : ''}`;
 // Conclut le transfert : paie le montant et la prime, applique salaire, prime de titre et durée.
 function ofSign(x, auto) {
   if (x.p && !lgCan(me(), x.p)) {
@@ -9112,7 +9112,7 @@ function ofModal() {
     tp = rp >= 1 ? ['The player will be won over', '#2fb36b'] : rp >= 0.85 ? ['He may ask for better wages', '#e0a526'] : rp >= 0.65 ? ['Insufficient: refusal likely', '#e8743b'] : ['Very insufficient: refusal almost certain', '#e5484d'],
     ex = (S.no || []).find((q) => q.n == p.n && NEGACT(q)),
     nuX = numUser(Math.round(+o.num || 0), p.n);
-  return `<div class="mo" onclick="V.of=null;render()"><div class="card ofm" onclick="event.stopPropagation()"><div class="ofh"><b>Make an offer</b><button class="pfx" onclick="V.of=null;render()" aria-label="Close">✕</button></div><div class="ofp"><div class="pg">${pc(p, '', 'void 0', '')}</div><div class="ofi"><b>${p.n}</b><div class="mu">${p.p} · ${p.age || '—'} yrs · rating ${p.o}</div><div class="ofk"><span>Estimated value</span><b>${pr}</b></div><div class="ofk"><span>Current wages</span><b>${sal(p)} / match</b></div><div class="ofk"><span>Your credits</span><b>${S.cash}</b></div></div></div>${ex ? `<div class="mu" style="margin:6px 0">A negotiation is already under way for this player: a new offer will replace it.</div>` : ''}<h3 class="ofh3">The selling club</h3>${ofRow('Transfer fee', 'fee', 10, 1, 'credits')}<div class="ctl" style="justify-content:center;margin:4px 0">${[[80, '80 %'], [100, 'Value'], [110, '110 %'], [125, '125 %']].map(([v, l]) => `<button onclick="ofSet(${v},'pct')">${l}</button>`).join('')}</div><div class="oft" style="color:${tone[1]}">${tone[0]}</div><h3 class="ofh3">The player</h3>${ofRow('Signing bonus', 'sb', 5, 0, 'paid on signing')}${ofRow('Wages', 'sw', 1, 1, 'per match')}${ofRow('Title bonus', 'tb', 10, 0, 'if you win the league (≈ ' + Math.round(titleP() * 100) + '% chance)')}<div class="ofg"><span>Contract length</span><div class="ofa2">${[1, 2, 3, 4].map((n) => `<button class="${o.ct == n ? 'p' : ''}" onclick="ofSet(${n},'abs','ct')">${n} an${n > 1 ? 's' : ''}</button>`).join('')}</div></div><div class="oft" style="color:${tp[1]}">${tp[0]}</div>${ofRow('Shirt number', 'num', 1, 1, '1 à 99')}${nuX ? `<div class="oft" style="color:#e5484d">No. ${o.num} is already worn by ${nuX.n}: choose another number.</div>` : `<div class="oft" style="color:#2fb36b">No. ${o.num} is free.</div>`}<div class="mu" style="text-align:center">The club replies within 2 to 4 days, then the player considers your terms. Nothing is paid before agreement: cost on signing <b>${money(fee + o.sb)}</b></div>${full ? '<div class="oft" style="color:#e5484d">Squad full (15 players): sell a player first.</div>' : ''}${broke ? '<div class="oft" style="color:#e5484d">You don\'t have enough credits (transfer + bonus).</div>' : ''}<div class="ctl" style="justify-content:center;margin-top:8px"><button class="p" onclick="ofSend()" ${full || broke || nuX ? 'disabled' : ''}>Submit the offer</button><button onclick="V.of=null;render()">Cancel</button></div></div></div>`;
+  return `<div class="mo" onclick="V.of=null;render()"><div class="card ofm" onclick="event.stopPropagation()"><div class="ofh"><b>Make an offer</b><button class="pfx" onclick="V.of=null;render()" aria-label="Close">✕</button></div><div class="ofp"><div class="pg">${pc(p, '', 'void 0', '')}</div><div class="ofi"><b>${p.n}</b><div class="mu">${p.p} · ${p.age || '—'} yrs · rating ${p.o}</div><div class="ofk"><span>Estimated value</span><b>${pr}</b></div><div class="ofk"><span>Current wages</span><b>${sal(p)} / match</b></div><div class="ofk"><span>Your credits</span><b>${S.cash}</b></div></div></div>${ex ? `<div class="mu" style="margin:6px 0">A negotiation is already under way for this player: a new offer will replace it.</div>` : ''}<h3 class="ofh3">The selling club</h3>${ofRow('Transfer fee', 'fee', 10, 1, 'credits')}<div class="ctl" style="justify-content:center;margin:4px 0">${[[80, '80 %'], [100, 'Value'], [110, '110 %'], [125, '125 %']].map(([v, l]) => `<button onclick="ofSet(${v},'pct')">${l}</button>`).join('')}</div><div class="oft" style="color:${tone[1]}">${tone[0]}</div><h3 class="ofh3">The player</h3>${ofRow('Signing bonus', 'sb', 5, 0, 'paid on signing')}${ofRow('Wages', 'sw', 1, 1, 'per match')}${ofRow('Title bonus', 'tb', 10, 0, 'if you win the league (≈ ' + Math.round(titleP() * 100) + '% chance)')}<div class="ofg"><span>Contract length</span><div class="ofa2">${[1, 2, 3, 4].map((n) => `<button class="${o.ct == n ? 'p' : ''}" onclick="ofSet(${n},'abs','ct')">${n} year${n > 1 ? 's' : ''}</button>`).join('')}</div></div><div class="oft" style="color:${tp[1]}">${tp[0]}</div>${ofRow('Shirt number', 'num', 1, 1, '1 à 99')}${nuX ? `<div class="oft" style="color:#e5484d">No. ${o.num} is already worn by ${nuX.n}: choose another number.</div>` : `<div class="oft" style="color:#2fb36b">No. ${o.num} is free.</div>`}<div class="mu" style="text-align:center">The club replies within 2 to 4 days, then the player considers your terms. Nothing is paid before agreement: cost on signing <b>${money(fee + o.sb)}</b></div>${full ? '<div class="oft" style="color:#e5484d">Squad full (15 players): sell a player first.</div>' : ''}${broke ? '<div class="oft" style="color:#e5484d">You don\'t have enough credits (transfer + bonus).</div>' : ''}<div class="ctl" style="justify-content:center;margin-top:8px"><button class="p" onclick="ofSend()" ${full || broke || nuX ? 'disabled' : ''}>Submit the offer</button><button onclick="V.of=null;render()">Cancel</button></div></div></div>`;
 }
 // Onglet « Offres » : offres en attente, contre-propositions à traiter et historique.
 function ofView() {
@@ -10319,7 +10319,7 @@ function calView() {
       out = dn < 1 || dn > nd,
       es = by[n] || [];
     g += `<div class="cdc${out ? ' out' : ''}${n == today ? ' now' : ''}${es.length ? ' mt' : ''}${tr.has(n) && !es.length ? ' tr' : ''}"><span class="cdn">${dt.getUTCDate()}</span>${agd.has(n) && !out ? '<span class="cag" title="An event is scheduled that day" aria-label="Event scheduled"></span>' : ''}${es
-      .map((e) => `<div class="cev" title="${calCmp(e.c)} · ${e.opp.name}${e.c == 'N' ? '' : e.c == 'C' ? ' · ' + GEN : e.h ? ' · at home' : ' · away'}"><span class="cnl">${e.opp.em}</span><span class="cab">${(e.c == 'N' ? ['1/4', '1/2', 'FIN'][e.k % 3] : calAb(e.opp.name))}</span>${e.c == 'N' ? '' : e.c == 'C' ? '<i class="gs">G</i>' : `<i class="${e.h ? 'dm' : 'ex'}">${e.h ? 'D' : 'E'}</i>`}${calRes(e)}${lg(e.c)}</div>`)
+      .map((e) => `<div class="cev" title="${calCmp(e.c)} · ${e.opp.name}${e.c == 'N' ? '' : e.c == 'C' ? ' · ' + GEN : e.h ? ' · at home' : ' · away'}"><span class="cnl">${e.opp.em}</span><span class="cab">${(e.c == 'N' ? ['1/4', '1/2', 'FIN'][e.k % 3] : calAb(e.opp.name))}</span>${e.c == 'N' ? '' : e.c == 'C' ? '<i class="gs">G</i>' : `<i class="${e.h ? 'dm' : 'ex'}">${e.h ? 'H' : 'A'}</i>`}${calRes(e)}${lg(e.c)}</div>`)
       .join('')}${tr.has(n) && !es.length && dn >= 1 && dn <= nd && n - 1 >= 0 && !tr.has(n - 1) ? '<span class="ctr">Break</span>' : ''}</div>`;
   }
   const ml = L.filter((e) => {
@@ -13932,7 +13932,7 @@ function mxView(M, t) {
         'Instructions',
         M.done
           ? '<span class="mu">The match is over.</span>'
-          : `<div class="ctl">${sel('Mentality', 'me().m=+this.value;me().sty=0;save()', MENT, t.m)}${sel('Pressing', 'me().pr=+this.value;me().sty=0;save()', ['Low', 'Medium', 'Top'], t.pr ?? 1)}${foSel()}<span class="mu">Substitutions: ${V.sub}</span></div>${shoutBox(M)}`,
+          : `<div class="ctl">${sel('Mentality', 'me().m=+this.value;me().sty=0;save()', MENT, t.m)}${sel('Pressing', 'me().pr=+this.value;me().sty=0;save()', ['Low', 'Medium', 'High'], t.pr ?? 1)}${foSel()}<span class="mu">Substitutions: ${V.sub}</span></div>${shoutBox(M)}`,
       ],
       cp: () => ['Line-ups', `${pre ? preBar(t) : ''}<div class="lni">${lnTeam(M.t[0])}${lnTeam(M.t[1])}</div>`],
     },
@@ -14833,10 +14833,10 @@ function tacView() {
     else if (st == 'att')
       r = `<div class="tvh"><b>Attack</b>${hp('tva')}</div>${['dir', 'bu', 'gk', 'pf', 'pat', 'shd', 'cro', 'drb', 'atr'].map((k) => tvIns(t, k)).join('')}${ln('m', 'Midfield instruction', ['Short passes', 'Mixed', 'Direct play'])}${ln('a', 'Attack instruction', ['Long shots', 'Balanced', 'In behind'])}`;
     else
-      r = `<div class="tvh"><b>Defence</b>${hp('tvd')}</div>${tvRow('Pressing', 'Pressing intensity: higher = more midfield but more fatigue.', tvSel(['Low', 'Medium', 'Top'], t.pr ?? 1, 'me().pr=+this.value;me().sty=0;save();render()'))}${['eng', 'dl', 'dlb', 'tp', 'tk', 'trap', 'cx', 'dtr'].map((k) => tvIns(t, k)).join('')}${ln('d', 'Defence instruction', ['Low line', 'Balanced', 'High line'])}`;
+      r = `<div class="tvh"><b>Defence</b>${hp('tvd')}</div>${tvRow('Pressing', 'Pressing intensity: higher = more midfield but more fatigue.', tvSel(['Low', 'Medium', 'High'], t.pr ?? 1, 'me().pr=+this.value;me().sty=0;save();render()'))}${['eng', 'dl', 'dlb', 'tp', 'tk', 'trap', 'cx', 'dtr'].map((k) => tvIns(t, k)).join('')}${ln('d', 'Defence instruction', ['Low line', 'Balanced', 'High line'])}`;
     body = tabs([['str', 'Strategy'], ['sch', 'Shapes'], ['gen', 'General'], ['att', 'Attack'], ['def', 'Defence']], st, 'tvSub', 'tvt2') + r;
   }
-  const right = `<div class="card tvr">${tabs(lv ? [['fm', 'Academy'], ['eq', 'Squad'], ['in', 'Instructions'], ['ro', 'Roles'], ['op', 'Opponent']] : [['eq', 'Squad'], ['in', 'Instructions'], ['ro', 'Roles']], V.tt, 'tvTab', lv ? 'tvt tv5' : 'tvt')}<div class="tvbd">${body}</div></div>`;
+  const right = `<div class="card tvr">${tabs(lv ? [['fm', 'Formation'], ['eq', 'Squad'], ['in', 'Instructions'], ['ro', 'Roles'], ['op', 'Opponent']] : [['eq', 'Squad'], ['in', 'Instructions'], ['ro', 'Roles']], V.tt, 'tvTab', lv ? 'tvt tv5' : 'tvt')}<div class="tvbd">${body}</div></div>`;
   return `<div class="tcv">${left}${right}</div>`;
 }
 
@@ -18899,7 +18899,7 @@ function scoutBody(t, modal, Wd) {
       .filter((x) => Wd || S.ctx == 'C' || (!x.nat && dvOf(x) == dvOf(t)))
       .sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf),
     pos = rk.indexOf(t) + 1,
-    PRL = ['Low', 'Medium', 'Top'],
+    PRL = ['Low', 'Medium', 'High'],
     sty = TSTY[t.sty || 0] || TSTY[0],
     fs = fsOf(t);
   let nx = null,
@@ -19974,7 +19974,7 @@ function profBox() {
         : `Compatibility of ${cp}% with the Flux of ${T0.name}: severe rejection likely.`,
   );
   if (p.nz) info.push(p.nz.x ? 'He is currently suffering a severe Flux rejection.' : 'He suffers from Flux-related nausea.');
-  info.push(`${p.age} yrs · ${p.ct} an${p.ct > 1 ? 's' : ''} of contract left${p.ct > 1 ? 's' : ''}, wages ${money(sal(p))} per match.`);
+  info.push(`${p.age} yrs · ${p.ct} year${p.ct > 1 ? 's' : ''} of contract left, wages ${money(sal(p))} per match.`);
   if (p.pt && p.age <= PTA) info.push(`Estimated potential: ${p.pt}.`);
   if (isCap(p, T0)) info.push('He wears the captain\'s armband.');
   if (p.ln) info.push(`On loan (${p.ln.left} match${p.ln.left > 1 ? 's' : ''} left${p.ln.left > 1 ? 's' : ''}).`);
@@ -19983,9 +19983,9 @@ function profBox() {
   const li = sq ? me().lu.indexOf(f.i) : -1,
     stat = p.ln ? 'On loan' : p.rv ? 'In the reserves' : li >= 0 ? 'Starter · ' + slots(me().form)[li] : sq ? 'Substitute' : tm ? tm.name : 'Available';
   const contrat =
-    `<div class="pk"><div class="pkt"><b>Status and contract</b></div><div class="pf2c"><div><span class="mu">Status</span><b>${stat}</b></div><div><span class="mu">Contract</span><b>${p.ct} an${p.ct > 1 ? 's' : ''}</b></div><div><span class="mu">Wages</span><b>${sal(p)} / match</b></div><div><span class="mu">Value</span><b>${money(price(p))}</b></div></div>` +
+    `<div class="pk"><div class="pkt"><b>Status and contract</b></div><div class="pf2c"><div><span class="mu">Status</span><b>${stat}</b></div><div><span class="mu">Contract</span><b>${p.ct} year${p.ct > 1 ? 's' : ''}</b></div><div><span class="mu">Wages</span><b>${sal(p)} / match</b></div><div><span class="mu">Value</span><b>${money(price(p))}</b></div></div>` +
         (sq
-      ? `<div class="ctl" style="margin-top:8px">${[1, 2, 3].map((y) => `<button ${p.rn || p.ct + y > 5 || S.cash < sal(p) * y * 8 ? 'disabled' : ''} onclick="renew(${f.i},${y})">+${y} an${y > 1 ? 's' : ''} (${sal(p) * y * 8})</button>`).join('')}</div><div class="mu" style="font-size:12px">${p.rn ? 'Negotiation already attempted this season.' : 'One attempt per season; agreement not guaranteed, the cost is only paid if agreed.'}</div>`
+      ? `<div class="ctl" style="margin-top:8px">${[1, 2, 3].map((y) => `<button ${p.rn || p.ct + y > 5 || S.cash < sal(p) * y * 8 ? 'disabled' : ''} onclick="renew(${f.i},${y})">+${y} year${y > 1 ? 's' : ''} (${sal(p) * y * 8})</button>`).join('')}</div><div class="mu" style="font-size:12px">${p.rn ? 'Negotiation already attempted this season.' : 'One attempt per season; agreement not guaranteed, the cost is only paid if agreed.'}</div>`
       : '') +
     `</div>`;
   const dev =
@@ -20012,7 +20012,7 @@ function profBox() {
       `<div class="pk"><div class="pkt"><b>Season statistics</b>${hp('pfs')}</div>${ic('team', 'Appearances', p.mp || 0)}${ic('ball', 'Goals', p.g || 0)}${ic('swap', 'Assists', st.a || 0)}${ic('target', 'Shots on target', (st.ot || 0) + ' / ' + (st.sh || 0))}${p.p == 'GK' ? ic('glove', 'Saves', st.sv || 0) : ''}${p.p == 'GK' || p.p == 'DEF' ? ic('shield', 'Clean sheets', st.cs || 0) : ''}${ic('medal', 'Player of the match', st.mm || 0)}<div class="pfs"><i class="pfcc cy" style="background:#ff8a3b"></i><span>Sin bins</span><b>${yc + rc + (st.ex || 0)}</b></div></div>` +
       (tt ? `<div class="pk">${tt.replace(/^<h2>Titles<\/h2>/, '<div class="pkt"><b>Titles</b></div>')}</div>` : '');
   const shirt = `<div class="pk pfsh">${jersey(kitOf(T0), pnum(T0, p), p.n, 110)}<div class="pfl">Shirt number: <b>${pnum(T0, p)}</b></div></div>`;
-  return `<div class="pfm" onclick="V.pf=null;render()"><div class="pfc${p.pr ? ' prs' : p.c ? ' chr' : ''}" data-fo="pl:${String(p.n).replace(/"/g, '&quot;')}" style="--pc:${pcol}" onclick="event.stopPropagation()"><div class="pfh">${photo(p)}<div style="flex:1 1 auto;min-width:0"><div class="pfn">${p.c ? '★ ' : ''}<span class="${p.pr ? 'prn' : p.c ? 'chn' : ''}">${p.n}</span>${fp(p)}${p.nz ? ' ' + pfIc('sick') : ''}</div><div class="pfch"><span class="chp" style="background:var(--pc);color:#071016">${PN}</span>${tm ? `<span class="chp">${tm.name}</span>` : mkh ? '<span class="chp">Club not disclosed</span>' : ''}<span class="chp" title="${FTN[foot(p)]}">${footIc(p)}${FTN[foot(p)]}</span><span class="chp">${p.age} yrs</span><span class="chp">${mkh ? 'Planet not disclosed' : planet(og)}</span>${p.inj ? `<span class="chp" style="background:#d33;color:#fff">${pfIc('warn')}unavailable ${p.inj} j.</span>` : ''}${p.ln ? `<span class="chp">${pfIc('loan')}loan</span>` : ''}</div></div>${tm ? `<div class="pft" title="${tm.name}">${tm.em}</div>` : ''}<div class="pfv"><span>${pfIc('coin')}${money(price(p))}</span><span class="mu">${sal(p)} / match · ${p.ct} an${p.ct > 1 ? 's' : ''}</span></div><div class="pfrg"><div><span>Overall</span><div class="pfo">${p.o}</div>${xpB(p, 'h')}</div><div><span>Potential</span><div class="pfo pt">${p.pt && p.age <= 26 ? p.pt : '—'}</div></div></div><button class="pfx" onclick="V.pf=null;V.pn='';render()" aria-label="Close">✕</button></div><div class="pfsc"><div class="pf2"><div class="pc1">${left}${mgC}</div><div class="pc2">${tiles}${attrCard}<div class="pf2r"><div class="pc2s">${infoCard}${trend}</div><div class="pc2s">${contrat}${fl}</div></div></div><div class="pc3">${stats}${shirt}${mgR}</div></div>${V.pn ? `<div style="margin:8px 18px 0"><b>${V.pn}</b></div>` : ''}</div></div></div>`;
+  return `<div class="pfm" onclick="V.pf=null;render()"><div class="pfc${p.pr ? ' prs' : p.c ? ' chr' : ''}" data-fo="pl:${String(p.n).replace(/"/g, '&quot;')}" style="--pc:${pcol}" onclick="event.stopPropagation()"><div class="pfh">${photo(p)}<div style="flex:1 1 auto;min-width:0"><div class="pfn">${p.c ? '★ ' : ''}<span class="${p.pr ? 'prn' : p.c ? 'chn' : ''}">${p.n}</span>${fp(p)}${p.nz ? ' ' + pfIc('sick') : ''}</div><div class="pfch"><span class="chp" style="background:var(--pc);color:#071016">${PN}</span>${tm ? `<span class="chp">${tm.name}</span>` : mkh ? '<span class="chp">Club not disclosed</span>' : ''}<span class="chp" title="${FTN[foot(p)]}">${footIc(p)}${FTN[foot(p)]}</span><span class="chp">${p.age} yrs</span><span class="chp">${mkh ? 'Planet not disclosed' : planet(og)}</span>${p.inj ? `<span class="chp" style="background:#d33;color:#fff">${pfIc('warn')}unavailable ${p.inj} j.</span>` : ''}${p.ln ? `<span class="chp">${pfIc('loan')}loan</span>` : ''}</div></div>${tm ? `<div class="pft" title="${tm.name}">${tm.em}</div>` : ''}<div class="pfv"><span>${pfIc('coin')}${money(price(p))}</span><span class="mu">${sal(p)} / match · ${p.ct} year${p.ct > 1 ? 's' : ''}</span></div><div class="pfrg"><div><span>Overall</span><div class="pfo">${p.o}</div>${xpB(p, 'h')}</div><div><span>Potential</span><div class="pfo pt">${p.pt && p.age <= 26 ? p.pt : '—'}</div></div></div><button class="pfx" onclick="V.pf=null;V.pn='';render()" aria-label="Close">✕</button></div><div class="pfsc"><div class="pf2"><div class="pc1">${left}${mgC}</div><div class="pc2">${tiles}${attrCard}<div class="pf2r"><div class="pc2s">${infoCard}${trend}</div><div class="pc2s">${contrat}${fl}</div></div></div><div class="pc3">${stats}${shirt}${mgR}</div></div>${V.pn ? `<div style="margin:8px 18px 0"><b>${V.pn}</b></div>` : ''}</div></div></div>`;
 }
 // Ajuste les barres de progression.
 function barFix() {
