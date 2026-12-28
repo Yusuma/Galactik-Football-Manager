@@ -2646,7 +2646,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.3.8';
+  GV = '1.51.3.9';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -5697,7 +5697,7 @@ function champView() {
     cards = (k) => mine.reduce((a, [p]) => a + rkV(p, k), 0),
     dtabs = `<div class="dvtb" role="tablist">${[1, 2, 3, 4, 5, 6].map((d) => `<button role="tab" aria-selected="${d == dv}" class="${d == dv ? 'on' : ''}${d == dvOf(my) ? ' me' : ''}" onclick="V.dvv=${d};render()">${DIVS[d][0]}</button>`).join('')}</div>`,
     left = `<div class="card chm">${dtabs}<div class="chmh"><img class="tl" src="${LGL}" alt="Galactik League"><b>${dvName(dv)}</b>${hp('chm')}<span class="chlg">${dv > 1 ? '<i class="chu"></i>Promotion (licence required)' : ''}${dv < DVN ? '<i class="chd"></i>Relegation' : ''}${dv == dvOf(my) ? `<i class="cho"></i>Board objective (top ${obj})` : ''}</span></div><div class="chtw"><table class="cht"><tr><th>#</th><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>${rows}</table></div></div>`,
-    ap = `<div class="card chs"><b>League overview</b><div class="chap"><div><span>Position</span><b>${pos}${pos == 1 ? 'er' : 'e'}</b></div><div><span>Pts</span><b>${my.pts}</b></div><div><span>DB</span><b>${my.gf - my.ga > 0 ? '+' : ''}${my.gf - my.ga}</b></div><div class="chap2"><span>Recent form</span>${chForm(my)}</div></div>${
+    ap = `<div class="card chs"><b>League overview</b><div class="chap"><div><span>Position</span><b>${pos}${pos % 10 == 1 && pos % 100 != 11 ? 'st' : pos % 10 == 2 && pos % 100 != 12 ? 'nd' : pos % 10 == 3 && pos % 100 != 13 ? 'rd' : 'th'}</b></div><div><span>Pts</span><b>${my.pts}</b></div><div><span>DB</span><b>${my.gf - my.ga > 0 ? '+' : ''}${my.gf - my.ga}</b></div><div class="chap2"><span>Recent form</span>${chForm(my)}</div></div>${
       nx
         ? `<div class="chnx"><span>Next match</span><b>${nx.opp.em} ${nx.opp.name}</b><span class="mu">${fmtDay(nx.day)} · ${nx.c == 'C' ? GEN : nx.h ? 'Home' : 'Away'}</span></div>`
         : ''
@@ -8641,7 +8641,7 @@ function prTip(p) {
   return `Base value ${i.b} · performance ${pc(i.fp)} · statistics ${pc(i.fs)}`;
 }
 // Texte du compteur de résultats.
-const mkCnt = (A) => `${A.length} player${A.length > 1 ? 's' : ''} · ${Math.min(A.length, V.mlim || 60)} shown${Math.min(A.length, V.mlim || 60) > 1 ? 's' : ''}`;
+const mkCnt = (A) => `${A.length} player${A.length > 1 ? 's' : ''} · ${Math.min(A.length, V.mlim || 60)} shown`;
 // Actualise la liste sans toucher aux filtres (le champ de recherche garde le focus).
 function mkRef(keepScroll) {
   const e = document.getElementById('mkl'),
@@ -8797,7 +8797,7 @@ function mktViewL() {
     Object.keys(NS)
       .map(
         (k) =>
-          `<div class="card stfc${V.hl == k ? ' stfh' : ''}" data-k="${k}"><span class="stfi">${STI[k]}</span><div class="stft"><b>${NS[k][0]}</b><span class="mu">${NS[k][1]}</span><span class="stfl" title="Level ${S.staff[k]} out of 5">${[1, 2, 3, 4, 5].map((n) => `<i${n <= S.staff[k] ? ' class="on"' : ''}></i>`).join('')}<em>niv. ${S.staff[k]}/5</em></span></div><button onclick="up('${k}')" ${S.staff[k] >= 5 || S.cash < S.staff[k] * 800 ? 'disabled' : ''}>${S.staff[k] >= 5 ? 'Max' : '+ ' + S.staff[k] * 800}</button></div>`,
+          `<div class="card stfc${V.hl == k ? ' stfh' : ''}" data-k="${k}"><span class="stfi">${STI[k]}</span><div class="stft"><b>${NS[k][0]}</b><span class="mu">${NS[k][1]}</span><span class="stfl" title="Level ${S.staff[k]} out of 5">${[1, 2, 3, 4, 5].map((n) => `<i${n <= S.staff[k] ? ' class="on"' : ''}></i>`).join('')}<em>lvl ${S.staff[k]}/5</em></span></div><button onclick="up('${k}')" ${S.staff[k] >= 5 || S.cash < S.staff[k] * 800 ? 'disabled' : ''}>${S.staff[k] >= 5 ? 'Max' : '+ ' + S.staff[k] * 800}</button></div>`,
       )
       .join('') +
     `</div>` +
@@ -9349,13 +9349,13 @@ function svView() {
     D = f ? f.ask + f.sb : 0,
     rt = sp ? slRat(D / price(sp)) : null,
     panel = sp
-      ? `<div class="card svp"><div class="svh"><span class="entpo" style="background:${cn[sp.p]}">${sp.p}</span><b>${sp.n}</b><span class="mu">niv. ${sp.o} · ${sp.age} yrs · value ${money(price(sp))}</span></div>${st('ask', 'Asking price (cr.)', 50, 1)}${st('sb', 'Signing bonus (cr.)', 10, 0)}<div class="ofg"><span>Payment accepted</span><select onchange="svSet('cp',+this.value)"><option value="0" ${f.cp ? '' : 'selected'}>Cash or two instalments</option><option value="1" ${f.cp ? 'selected' : ''}>Cash only</option></select></div><div class="ofg"><span>Listing duration</span><select onchange="svSet('du',+this.value)">${[15, 30, 45].map((d) => `<option value="${d}" ${f.du == d ? 'selected' : ''}>${d} days</option>`).join('')}</select></div><div class="mu" style="margin:6px 0;color:${rt[1]}"><b>${rt[0]}</b>: you're asking ${money(D)} in total (${Math.round((100 * D) / price(sp))}% of value)${t.lu.includes(f.i) ? ' · ⚠ starter: his departure will weaken the team' : ''}${low ? ' · minimum squad reached (11 players)' : ''}</div><div class="mu">The bonus is always paid straight away; the price can be paid in two instalments (60% then the balance 30 days later) if you accept it.</div><div class="ctl" style="margin-top:8px"><button class="p" onclick="svList()" ${low ? 'disabled' : ''}>Put up for sale</button><button onclick="V.vf=null;render()">Cancel</button></div></div>`
+      ? `<div class="card svp"><div class="svh"><span class="entpo" style="background:${cn[sp.p]}">${sp.p}</span><b>${sp.n}</b><span class="mu">lvl ${sp.o} · ${sp.age} yrs · value ${money(price(sp))}</span></div>${st('ask', 'Asking price (cr.)', 50, 1)}${st('sb', 'Signing bonus (cr.)', 10, 0)}<div class="ofg"><span>Payment accepted</span><select onchange="svSet('cp',+this.value)"><option value="0" ${f.cp ? '' : 'selected'}>Cash or two instalments</option><option value="1" ${f.cp ? 'selected' : ''}>Cash only</option></select></div><div class="ofg"><span>Listing duration</span><select onchange="svSet('du',+this.value)">${[15, 30, 45].map((d) => `<option value="${d}" ${f.du == d ? 'selected' : ''}>${d} days</option>`).join('')}</select></div><div class="mu" style="margin:6px 0;color:${rt[1]}"><b>${rt[0]}</b>: you're asking ${money(D)} in total (${Math.round((100 * D) / price(sp))}% of value)${t.lu.includes(f.i) ? ' · ⚠ starter: his departure will weaken the team' : ''}${low ? ' · minimum squad reached (11 players)' : ''}</div><div class="mu">The bonus is always paid straight away; the price can be paid in two instalments (60% then the balance 30 days later) if you accept it.</div><div class="ctl" style="margin-top:8px"><button class="p" onclick="svList()" ${low ? 'disabled' : ''}>Put up for sale</button><button onclick="V.vf=null;render()">Cancel</button></div></div>`
       : '<div class="mu" style="margin-top:8px">Tap a player above to set the terms of his sale.</div>',
     form = `<div class="card"><b>Put a player up for sale</b>${hp('sv')}<div class="mu" style="margin:4px 0 8px">Choose a player, then set your terms. He appears on the market: interested clubs send their offers, which you consider here.</div><div class="pg" style="grid-template-columns:repeat(auto-fill,minmax(100px,1fr))">${all.map(tile).join('')}</div>${panel}</div>`,
     row = (l, li) => {
       const p = t.sq.find((q) => q.n == l.n) || { p: '', o: 0 },
         dl = Math.max(0, l.ex - S.day);
-      return `<div class="card svc"><div class="svh"><span class="entpo" style="background:${cn[p.p] || '#888'}">${p.p}</span><b>${l.n}</b><span class="mu">rating ${p.o} · value ${money(price(p))} · asking ${money(l.ask)}${l.sb ? ' + ' + l.sb + ' bonus' : ''}${l.cp ? ' · comptant' : ''} · ${dl > 0 ? 'still ' + dl + ' j' : 'last day'}</span>${l.of.length ? `<span class="svd" title="Offers to consider">${l.of.length} offer${l.of.length > 1 ? 's' : ''}</span>` : ''}<button onclick="svWd(${li})">Take off sale</button></div>${
+      return `<div class="card svc"><div class="svh"><span class="entpo" style="background:${cn[p.p] || '#888'}">${p.p}</span><b>${l.n}</b><span class="mu">rating ${p.o} · value ${money(price(p))} · asking ${money(l.ask)}${l.sb ? ' + ' + l.sb + ' bonus' : ''}${l.cp ? ' · in full' : ''} · ${dl > 0 ? dl + ' day' + (dl > 1 ? 's' : '') + ' left' : 'last day'}</span>${l.of.length ? `<span class="svd" title="Offers to consider">${l.of.length} offer${l.of.length > 1 ? 's' : ''}</span>` : ''}<button onclick="svWd(${li})">Take off sale</button></div>${
         l.of.length
           ? l.of
               .map((o, oi) => {
@@ -9781,7 +9781,7 @@ function edView() {
       '<h2>Teams</h2><div class="card">' +
       T.map(
         (t, j) =>
-          `<div class="row"><span class="nm">${t[2]} ${t[0]}${ft(t[0])} <span class="mu">niv. ${t[1]}${X[t[0]] ? ' · ' + X[t[0]].length + ' players' : ''}${FMOD.some((m) => m.name == t[0]) ? ' · 📁 mod file' : ''}</span></span><button onclick="edT(${j})">Edit</button></div>`,
+          `<div class="row"><span class="nm">${t[2]} ${t[0]}${ft(t[0])} <span class="mu">lvl ${t[1]}${X[t[0]] ? ' · ' + X[t[0]].length + ' players' : ''}${FMOD.some((m) => m.name == t[0]) ? ' · 📁 mod file' : ''}</span></span><button onclick="edT(${j})">Edit</button></div>`,
       ).join('') +
       '<button style="margin-top:8px" onclick="edT(-1)">+ New team</button></div><h2>📁 “mods” folder</h2><div class="card"><div class="mu">Each .json file placed in the <b>mods</b> folder (and listed in <b>mods/index.json</b>) brings its teams: they appear in the club choice of a new career. The game must be opened from its link (not from a local file).</div>' +
       (FMN.length ? FMN.map(([f, n]) => `<div class="row"><span class="nm">📄 ${f} <span class="mu">${n < 0 ? 'illisible' : n + ' team' + (n > 1 ? 's' : '')}</span></span></div>`).join('') : '<div class="mu" style="margin-top:6px">No mod file loaded.</div>') +
@@ -18924,7 +18924,7 @@ function scoutBody(t, modal, Wd) {
     ins = INS.filter((i) => INS_MAIN.includes(i.k))
       .map((i) => kv(i.l.replace(/ \(.*\)/, ''), i.o[tiV(t, i.k)]))
       .join('');
-  return `<div class="ctl" style="justify-content:space-between;align-items:flex-start"><div><b style="font-size:20px">${t.em} ${t.name}</b><div class="mu">${pos}${pos == 1 ? 'er' : 'e'} · ${t.pts} pts (${t.w || 0}V ${t.d || 0}N ${t.l || 0}D) · diff. ${t.gf - t.ga > 0 ? '+' : ''}${t.gf - t.ga} · starting XI average rating ${avg} ${chForm(t)}</div></div>${modal ? '<button onclick="opClose()">✕ Close</button>' : ''}</div><div class="scm">${nx ? `<span>📅 Next fixture: <b>${fmtDay(nx.day)}</b> (${nx.c == 'C' ? 'Cup, ' + GEN : (nx.h ? 'at home' : 'away') + ', League'})</span>` : '<span class="mu">No more fixtures scheduled.</span>'}${lst ? `<span>Last meeting: ${lst.my}-${lst.op}</span>` : ''}</div><h3 style="margin:12px 0 6px">Tactics ${hp('scout')}</h3><div class="scg">${kv('Academy', t.form)}${kv('Without the ball', fs)}${kv('Mentality', MENT[t.m ?? 1])}${kv('Pressing', PRL[t.pr ?? 1])}${kv('Style', sty.n)}${ins}</div><h3 style="margin:12px 0 6px">Players to watch</h3><div class="opl" style="justify-content:flex-start">${key.map((p) => ch(p, p.p)).join('')}${sc.map((p) => ch(p, p.g + ' goal' + (p.g > 1 ? 's' : ''))).join('')}</div><h3 style="margin:12px 0 6px">Likely line-up</h3><div class="opf">${['ATT', 'MID', 'DEF', 'GK'].map(line).join('')}</div><h3 style="margin:14px 0 6px">Players (tap a card to open his profile)</h3><div class="pg${V.vw == 'l' ? ' l' : ''}">${[...xi, ...bench].map(card).join('')}</div>`;
+  return `<div class="ctl" style="justify-content:space-between;align-items:flex-start"><div><b style="font-size:20px">${t.em} ${t.name}</b><div class="mu">${pos}${pos % 10 == 1 && pos % 100 != 11 ? 'st' : pos % 10 == 2 && pos % 100 != 12 ? 'nd' : pos % 10 == 3 && pos % 100 != 13 ? 'rd' : 'th'} · ${t.pts} pts (${t.w || 0}W ${t.d || 0}D ${t.l || 0}L) · diff. ${t.gf - t.ga > 0 ? '+' : ''}${t.gf - t.ga} · starting XI average rating ${avg} ${chForm(t)}</div></div>${modal ? '<button onclick="opClose()">✕ Close</button>' : ''}</div><div class="scm">${nx ? `<span>📅 Next fixture: <b>${fmtDay(nx.day)}</b> (${nx.c == 'C' ? 'Cup, ' + GEN : (nx.h ? 'at home' : 'away') + ', League'})</span>` : '<span class="mu">No more fixtures scheduled.</span>'}${lst ? `<span>Last meeting: ${lst.my}-${lst.op}</span>` : ''}</div><h3 style="margin:12px 0 6px">Tactics ${hp('scout')}</h3><div class="scg">${kv('Academy', t.form)}${kv('Without the ball', fs)}${kv('Mentality', MENT[t.m ?? 1])}${kv('Pressing', PRL[t.pr ?? 1])}${kv('Style', sty.n)}${ins}</div><h3 style="margin:12px 0 6px">Players to watch</h3><div class="opl" style="justify-content:flex-start">${key.map((p) => ch(p, p.p)).join('')}${sc.map((p) => ch(p, p.g + ' goal' + (p.g > 1 ? 's' : ''))).join('')}</div><h3 style="margin:12px 0 6px">Likely line-up</h3><div class="opf">${['ATT', 'MID', 'DEF', 'GK'].map(line).join('')}</div><h3 style="margin:14px 0 6px">Players (tap a card to open his profile)</h3><div class="pg${V.vw == 'l' ? ' l' : ''}">${[...xi, ...bench].map(card).join('')}</div>`;
 }
 function opBox() {
   if (!V || !V.opw || V.pf || !S) return '';
