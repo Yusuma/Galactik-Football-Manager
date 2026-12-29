@@ -1049,19 +1049,20 @@ function rwSeason(teams, K, mine, cx, X) {
       se = K.se[K.se.length - 1] || {},
       ix = teams.indexOf(T);
     if (cx == 'L' || cx == 'D') {
+      const DV = teams.filter((x) => !x.nat && dvOf(x) == dvOf(T)); // les titres se jouent dans sa division
       if (se.rk == 1) {
         addTt('champ', 'L');
         tbPay('le championnat');
       }
       if ((T.l || 0) == 0 && (T.pl || 0) >= 8) addTt('inv', 'L');
-      const mg = Math.max(...teams.map((t) => t.gf || 0)),
-        ma = Math.min(...teams.map((t) => (t.ga == null ? 999 : t.ga)));
+      const mg = Math.max(...DV.map((t) => t.gf || 0)),
+        ma = Math.min(...DV.map((t) => (t.ga == null ? 999 : t.ga)));
       if (mg > 0 && (T.gf || 0) == mg) addTt('att', 'L');
       if ((T.pl || 0) > 0 && (T.ga || 0) == ma) addTt('def', 'L');
       const L3 = K.se.slice(-3);
       if (L3.length == 3 && L3.every((z) => z.rk == 1)) addTt('dyn', 'L');
       const pv = K.se[K.se.length - 2];
-      if (pv && pv.rk >= Math.ceil(teams.length * 0.6) && se.rk && se.rk <= 3) addTt('ret', 'L');
+      if (pv && pv.rk >= Math.ceil(DV.length * 0.6) && se.rk && se.rk <= 3) addTt('ret', 'L');
       const pl = new Set(T.sq.map((p) => planet(p.og || T.name)));
       if (pl.size >= 7) addTt('cos', 'L');
     }
@@ -2412,7 +2413,7 @@ const useT = () => {
 };
 // Liste des morceaux de partie qui changent quand on passe de la League à la Cup (mode « Les deux
 // »).
-const CF = ['t', 'md', 'fx', 'teams', 'res', 'hist', 'cup', 'obj', 'pal', 'mkt', 'form'];
+const CF = ['t', 'md', 'fx', 'teams', 'res', 'hist', 'cup', 'obj', 'pal', 'mkt', 'form', 'mrp'];
 // CALENDRIER : renvoie le jour de l'année du match numéro d (League : tous les 7 jours, Cup : tous
 // les 14 jours).
 // Jour du match n° d : la pause de mi-saison tombe à la moitié du calendrier (13 matchs sur 26, 17 sur 34...).
@@ -2511,6 +2512,14 @@ const AN =
     );
 // Liste des joueurs disponibles pour une sélection nationale.
 function natPool(pl) {
+  // Anciennes parties : les talents recrutés étaient rangés sous le nom de l'équipe au lieu de la planète.
+  if (S.free)
+    Object.keys(S.free).forEach((k) => {
+      if (k != pl && planet(k) == pl && Array.isArray(S.free[k])) {
+        (S.free[pl] = S.free[pl] || []).push(...S.free[k]);
+        delete S.free[k];
+      }
+    });
   const o = [],
     seen = new Set();
   LGT().forEach((t) =>
@@ -2646,7 +2655,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.4.1';
+  GV = '1.51.4.2';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -2779,7 +2788,7 @@ const hyd = (s) => {
 function natMkt() {
   if (!S.mkt || !S.mkt.length) S.mkt = mkt();
   const t = me(),
-    pl = t.name,
+    pl = planet(t.name),
     pool = natPool(pl),
     inR = new Set(t.ros);
   NAV = pool.filter((p) => !inR.has(p.n)).sort((a, b) => b.o - a.o);
@@ -2849,7 +2858,7 @@ function nk(a, i) {
     return render();
   }
   const t = me(),
-    pl = t.name;
+    pl = planet(t.name);
   if (a == 'rl') {
     const p = t.sq[i];
     if (p && t.ros.length > 11 && !t.lu.includes(i)) {
@@ -2895,7 +2904,7 @@ function nnGo() {
   const o = V.nn;
   if (!o) return;
   const t = me(),
-    pl = t.name;
+    pl = planet(t.name);
   if (o.a == 'cv') {
     const p = NAV.find((q) => q.n == o.n);
     if (p && t.ros.length < 16 && !numUser(o.num, p.n)) {
@@ -4573,12 +4582,13 @@ function tick(M) {
     pl: k,
     fl: !!fl,
     fn: fl ? fx.n : '',
-    fk: fl ? fx.k : '',
+    fxk: fl ? fx.k : '',
     gf: gfl ? 1 : 0,
     gn: gfl ? gp.n : '',
     o: goal ? 'goal' : u < pg + 0.3 || u < pg ? 'save' : 'miss',
   };
   if (u < pg + 0.3) M.st.cad[at]++;
+  stEv(M, goal ? 'g' : u < pg + 0.3 ? 's' : 'w', at, pl, 1);
   if (goal) {
     M.bx = at ? 0.01 : 0.99;
     M.sc[at]++;
@@ -4591,6 +4601,13 @@ function tick(M) {
   } else if (gfl && u < pg + 0.3) M.lg.push(`${m}’ 🧤✨ ${gp.n} utilise le Fluide : arrêt devant ${pl.n} !`);
   else M.lg.push(u < pg + 0.3 ? `${m}’ 🧤 Arrêt du gardien devant ${pl.n}` : `${m}’ ${pl.n} tire à côté`);
   if (gfl && goal) M.lg.push(`${m}’ 🧤 ${gp.n} a utilisé le Fluide, mais ne peut rien faire`);
+}
+// Note chaque tir au moment où il a lieu (but, arrêt, à côté), avec le tireur et le gardien en face :
+// les statistiques d'après-match se calculent sur cette liste, dans toutes les langues.
+function stEv(M, k, at, p, op) {
+  const D = M.t && M.t[1 - at],
+    gi = D && D.lu ? D.lu.find((i) => D.sq[i] && D.sq[i].p == 'GK') : null;
+  (M.se = M.se || []).push({ k, s: at, p, g: gi != null ? D.sq[gi] : null, op });
 }
 // Gère une faute : exclusion de 5 minutes, coup franc, penalty (pas de cartons dans Galactik Football).
 function foulEv(M, at) {
@@ -4648,6 +4665,7 @@ function foulEv(M, at) {
       M.st.cad[at]++;
       M.lg.push(`${m}’ 🧤 Penalty arrêté par le gardien devant ${pl.n}`);
     } else M.lg.push(`${m}’ ${pl.n} rate son penalty`);
+    stEv(M, o == 'goal' ? 'g' : o == 'save' ? 's' : 'w', at, pl, 0);
     M.sx = { k: 'shot', at, pl: j, fl: false, fn: '', o, pen: 1 };
     return true;
   }
@@ -4677,6 +4695,7 @@ function foulEv(M, at) {
       M.st.cad[at]++;
       M.lg.push(`${m}’ 🧤 Le gardien repousse le coup franc de ${pl.n}`);
     } else M.lg.push(`${m}’ Le coup franc de ${pl.n} passe à côté`);
+    stEv(M, o == 'goal' ? 'g' : o == 'save' ? 's' : 'w', at, pl, 0);
     M.sx = { k: 'shot', at, pl: j, fl: false, fn: '', o, fk: 1 };
     return true;
   }
@@ -5670,7 +5689,15 @@ function champView() {
       .filter(([t]) => !t.nat && dvOf(t) == dv)
       .sort((a, b) => b[0].pts - a[0].pts || b[0].gf - b[0].ga - (a[0].gf - a[0].ga) || b[0].gf - a[0].gf),
     my = me(),
-    pos = o.findIndex(([t]) => t == my) + 1,
+    // Position et adversaires se lisent toujours dans sa propre division, même en regardant une autre.
+    om =
+      dv == dvOf(my)
+        ? o
+        : S.teams
+            .map((t, i) => [t, i])
+            .filter(([t]) => !t.nat && dvOf(t) == dvOf(my))
+            .sort((a, b) => b[0].pts - a[0].pts || b[0].gf - b[0].ga - (a[0].gf - a[0].ga) || b[0].gf - a[0].gf),
+    pos = om.findIndex(([t]) => t == my) + 1,
     obj = S.obj || 0,
     all = [],
     mine = [];
@@ -5712,7 +5739,7 @@ function champView() {
         if (!L.length) return '';
         return `<div class="card chs"><b>Suivi des adversaires</b>${L.map((e) => {
           const t = e.opp,
-            r = o.findIndex(([x]) => x == t) + 1;
+            r = om.findIndex(([x]) => x == t) + 1;
           return `<div class="chop"><span>${t.em} <b>${t.name}</b></span><span class="mu">${r}e · ${t.pts} pts</span>${chForm(t)}</div>`;
         }).join('')}</div>`;
       } catch (e) {
@@ -6638,58 +6665,39 @@ function stPost(M) {
       gkOf = (t) => {
         const i = t.lu.find((k) => t.sq[k] && t.sq[k].p == 'GK');
         return i != null ? t.sq[i] : null;
-      },
-      find = (n, s) => {
-        for (const k of [s, 1 - s]) {
-          const q = T2[k].sq.find((p) => p && p.n == n);
-          if (q) return [k, q];
-        }
-        return [-1, null];
       };
-    M.lg.forEach((l) => {
-      let m;
-      if ((m = l.match(/BUT (?:sur penalty |sur coup franc )?! (.+?)<\/b> \((.+?)\)/))) {
-        const op = /BUT !/.test(l);
-        const s = T2.findIndex((t) => t.name == m[2]);
-        if (s < 0) return;
-        const p = T2[s].sq.find((q) => q && q.n == m[1]);
-        if (!p) return;
-        const o = stP(p);
-        o.sh++;
-        o.ot++;
-        pt(p, 'g');
-        if (op && Math.random() < 0.78) {
-          const t = T2[s],
-            sl = slots(t.form),
-            w = t.lu.map((li, k) =>
-              t.sq[li] === p ? 0 : sl[k] == 'MID' ? 3 : sl[k] == 'ATT' ? 2.2 : sl[k] == 'DEF' ? 0.7 : 0,
-            ),
-            tot = w.reduce((x, y) => x + y, 0);
-          if (tot > 0) {
-            let r = Math.random() * tot,
-              k = 0;
-            while ((r -= w[k]) > 0 && k < w.length - 1) k++;
-            const ap = t.sq[t.lu[k]];
-            if (ap) {
-              stP(ap).a++;
-              pt(ap, 'a');
-            }
+    (M.se || []).forEach((e) => {
+      const p = e.p,
+        t = T2[e.s];
+      if (!p || !t || !t.sq.includes(p)) return;
+      const o = stP(p);
+      o.sh++;
+      if (e.k == 'w') return;
+      o.ot++;
+      if (e.k == 's') {
+        if (e.g) {
+          stP(e.g).sv++;
+          pt(e.g, 'sv');
+        }
+        return;
+      }
+      pt(p, 'g');
+      if (e.op && Math.random() < 0.78) {
+        const sl = slots(t.form),
+          w = t.lu.map((li, k) =>
+            t.sq[li] === p ? 0 : sl[k] == 'MID' ? 3 : sl[k] == 'ATT' ? 2.2 : sl[k] == 'DEF' ? 0.7 : 0,
+          ),
+          tot = w.reduce((x, y) => x + y, 0);
+        if (tot > 0) {
+          let r = Math.random() * tot,
+            k = 0;
+          while ((r -= w[k]) > 0 && k < w.length - 1) k++;
+          const ap = t.sq[t.lu[k]];
+          if (ap) {
+            stP(ap).a++;
+            pt(ap, 'a');
           }
         }
-      } else if ((m = l.match(/Arrêt du gardien devant (.+)$/))) {
-        const [s, p] = find(m[1], 0);
-        if (!p) return;
-        const o = stP(p);
-        o.sh++;
-        o.ot++;
-        const g = gkOf(T2[1 - s]);
-        if (g) {
-          stP(g).sv++;
-          pt(g, 'sv');
-        }
-      } else if ((m = l.match(/’ (.+) tire à côté$/))) {
-        const [s, p] = find(m[1], 0);
-        if (p) stP(p).sh++;
       }
     });
     [0, 1].forEach((s) => {
@@ -6814,6 +6822,7 @@ function stRoll() {
     }
   } catch (e) {}
   try {
+    const DN = new Set(); // un joueur présent en club et en sélection n'est archivé qu'une fois
     const roll = (teams, K, mine, cx, X) => {
       const ps = [];
       teams.forEach((t) => (t.sq || []).filter(Boolean).forEach((p) => ps.push([p, t])));
@@ -6842,7 +6851,11 @@ function stRoll() {
           s: S.season,
           rk:
             stdg(
-              t.g != null && S.ctx == 'C' && teams === S.teams ? teams.filter((x) => x.g === t.g) : teams,
+              t.g != null && S.ctx == 'C' && teams === S.teams
+                ? teams.filter((x) => x.g === t.g)
+                : cx == 'L'
+                  ? teams.filter((x) => !x.nat && dvOf(x) == dvOf(t)) // classement dans sa division
+                  : teams,
             ).indexOf(t) + 1,
           pts: t.pts,
           w: t.w,
@@ -6857,6 +6870,8 @@ function stRoll() {
         rwSeason(teams, K, mine, cx, X);
       } catch (e) {}
       ps.forEach(([p]) => {
+        if (DN.has(p)) return;
+        DN.add(p);
         if (p.ss || p.g) {
           const c = (p.cr = p.cr || { g: 0, a: 0, sv: 0, sh: 0, ot: 0, ga: 0, cs: 0, mm: 0 }),
             o = p.ss || {};
@@ -7095,6 +7110,8 @@ function preLoad(i) {
   if (miss || !t.lu || t.lu.length != n || new Set(t.lu).size != n || t.lu.some((ix) => !t.sq[ix] || t.sq[ix].rv || t.sq[ix].inj || t.sq[ix].sus)) {
     autoLU(t);
     swMsg('Des joueurs du préréglage sont indisponibles : composition complétée automatiquement.');
+    // Hors de l'onglet Tactique (Planificateur…), le message est aussi montré en notification.
+    if (V.tab != 'tac') ntf({ i: 'clip', l: 'Préréglage chargé', t: 'Composition complétée automatiquement', s: 'Des joueurs du préréglage sont indisponibles.', d: 4200 });
   }
   const h = swH();
   h.u.length = 0;
@@ -7179,7 +7196,7 @@ function eqPlan(t) {
           `<button class="plf ${t.form == f ? 'on' : ''}" onclick="me().form='${f}';autoLU(me());capSync(me());save();render()">${eqMini(f)}<span>${f}</span></button>`,
       )
       .join('');
-  return `<div class="plw"><div class="card plc"><div class="eqtop"><b>Terrain</b>${hp('plt')}<span class="mu">Note équipe</span> <b>${nf1(teamNote(t))}</b><span class="eqvw"><label>Mentalité <select onchange="me().m=+this.value;save();render()">${MENT.map((m, i) => `<option value="${i}" ${i == t.m ? 'selected' : ''}>${m}</option>`).join('')}</select></label></span></div>${tacPitch(t, s)}<div class="eqtop" style="margin-top:10px"><button onclick="autoLU(me());capSync(me());render()">Composition auto</button><button ${cu ? '' : 'disabled'} onclick="undoSw()">Annuler</button><button ${cr ? '' : 'disabled'} onclick="redoSw()">Rétablir</button></div><div class="plfs">${forms}</div></div>
+  return `<div class="plw"><div class="card plc"><div class="eqtop"><b>Terrain</b>${hp('plt')}<span class="mu">Note équipe</span> <b>${nf1(teamNote(t))}</b><span class="eqvw"><label>Mentalité <select onchange="me().m=+this.value;me().sty=0;save();render()">${MENT.map((m, i) => `<option value="${i}" ${i == t.m ? 'selected' : ''}>${m}</option>`).join('')}</select></label></span></div>${tacPitch(t, s)}<div class="eqtop" style="margin-top:10px"><button onclick="autoLU(me());capSync(me());render()">Composition auto</button><button ${cu ? '' : 'disabled'} onclick="undoSw()">Annuler</button><button ${cr ? '' : 'disabled'} onclick="redoSw()">Rétablir</button></div><div class="plfs">${forms}</div></div>
 <div class="plm"><div class="card plc"><div class="eqseg plg">${tabs}</div><div class="plh"><span>${L.length} joueur${L.length > 1 ? 's' : ''}</span>${vwBtn()}<span>Note ${nbg(eqAvg(L.map(([p]) => p.o)))}</span><span>Âge ${eqAvg(L.map(([p]) => p.age))}</span></div><div class="pg${V.vw == 'l' ? ' l' : ''} plpg">${rows || '<div class="mu" style="padding:18px;text-align:center">Aucun joueur à ce poste.</div>'}</div><div class="plf0"><span class="mu">Touchez un joueur puis un joueur du terrain pour les échanger, ou glissez-déposez. Un fond rouge sur le terrain signale un joueur hors de son poste.</span></div></div>${prePanel(t)}</div>${eqSide(t)}</div>`;
 }
 // Sous-onglet « Personnalisation » : maillots du club.
@@ -8046,7 +8063,7 @@ function render() {
       } else {
         h += `<div class="card">${M.dby ? `<div class="mu" style="text-align:center">${M.dby == 'C' ? '⚡ CLASSICO' : '🔥 DERBY'}</div>` : ''}<div class="scb"><span class="scn l">${M.t[0].name}</span><span class="score">${M.sc[0]} - ${M.sc[1]}</span><span class="scn r">${M.t[1].name}</span><span class="sct">${M.done ? 'Terminé' : M.min + '’'}</span></div>${pitch(M)}<div class="mu">Violet = votre équipe, orange = adversaire. Le ballon prend la couleur de l’équipe qui a la possession ${hp('pitch')}</div>${statsBox(M)}`;
         if (!M.done)
-          h += `<div class="ctl" style="justify-content:center">${V.iv ? `<button data-fk="mplay" data-ic="1" onclick="stop();render()">⏸ Pause</button>` : `<button class="p" data-fk="mplay" data-ic="0" onclick="loop();render()">▶ ${M.min ? 'Reprendre' : 'Coup d’envoi'}</button>`}<select onchange="V.sp=+this.value;if(V.iv)loop()"><option value="0" ${V.sp == 0 ? 'selected' : ''}>Lent</option><option value="1" ${V.sp == 1 ? 'selected' : ''}>Normal</option><option value="2" ${V.sp == 2 ? 'selected' : ''}>Rapide</option></select><label>Mentalité <select onchange="me().m=+this.value">${MENT.map((m, i) => `<option value="${i}" ${i == t.m ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div><div class="mu" style="text-align:center;margin-top:6px">Remplacements restants : ${V.sub}</div><div class="ctl" style="justify-content:center;margin-top:6px">${foSel()}</div>`;
+          h += `<div class="ctl" style="justify-content:center">${V.iv ? `<button data-fk="mplay" data-ic="1" onclick="stop();render()">⏸ Pause</button>` : `<button class="p" data-fk="mplay" data-ic="0" onclick="loop();render()">▶ ${M.min ? 'Reprendre' : 'Coup d’envoi'}</button>`}<select onchange="V.sp=+this.value;if(V.iv)loop()"><option value="0" ${V.sp == 0 ? 'selected' : ''}>Lent</option><option value="1" ${V.sp == 1 ? 'selected' : ''}>Normal</option><option value="2" ${V.sp == 2 ? 'selected' : ''}>Rapide</option></select><label>Mentalité <select onchange="me().m=+this.value;me().sty=0">${MENT.map((m, i) => `<option value="${i}" ${i == t.m ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div><div class="mu" style="text-align:center;margin-top:6px">Remplacements restants : ${V.sub}</div><div class="ctl" style="justify-content:center;margin-top:6px">${foSel()}</div>`;
         else h += `<button class="p" onclick="cont()">Continuer</button>`;
         h += `</div><div class="card log${M.done ? '' : ' cap'}">${
           M.lg
@@ -9125,7 +9142,7 @@ function ofView() {
       let b;
       if (x.st == 'pend') b = `<span class="mu">${x.cl} répondra dans ${Math.max(0, x.dr - S.day)} jour${x.dr - S.day > 1 ? 's' : ''}</span><button onclick="negNo(${j})">Retirer l’offre</button>`;
       else if (x.st == 'pl') b = `<span class="mu">${x.cl} est d’accord ; ${x.n} étudie vos conditions (réponse dans ${Math.max(0, x.dr - S.day)} jour${x.dr - S.day > 1 ? 's' : ''})</span><button onclick="negNo(${j})">Retirer l’offre</button>`;
-      else if (x.st == 'ctr') b = `<span class="oft2">${x.cl} demande <b>${money(x.cf)}</b> (au lieu de ${x.fee})</span><span class="mu">À traiter avant ${fmtDay(x.ex)}</span><button class="p" onclick="negAccept(${j})" ${S.cash < x.cf + x.sb || me().sq.length >= 15 ? 'disabled' : ''}>Accepter (${money(x.cf)})</button><button onclick="negNo(${j})">Refuser</button><button onclick="ofRe(${j})">Négocier</button>`;
+      else if (x.st == 'ctr') b = `<span class="oft2">${x.cl} demande <b>${money(x.cf)}</b> (au lieu de ${x.fee})</span><span class="mu">À traiter avant ${fmtDay(x.ex)}</span><button class="p" onclick="negAccept(${j})" ${S.cash < x.cf + x.sb || sqN(me()) >= 15 ? 'disabled' : ''}>Accepter (${money(x.cf)})</button><button onclick="negNo(${j})">Refuser</button><button onclick="ofRe(${j})">Négocier</button>`;
       else b = `<span class="oft2">${x.n} demande un salaire de <b>${x.pc.sw}</b> / match (au lieu de ${x.sw})</span><span class="mu">À traiter avant ${fmtDay(x.ex)}</span><button class="p" onclick="negAccept(${j})" ${cant ? 'disabled' : ''}>Accepter</button><button onclick="negNo(${j})">Refuser</button><button onclick="ofRe(${j})">Négocier</button>`;
       return `<div class="ofr"><div class="ofc"><b>${x.n}</b><span class="mu">${x.p.p} · note ${x.p.o} · valeur ${money(price(x.p))} · ${x.cl}</span><span class="mu ofct">${ofTerms(x)}</span></div><div class="ofs">${b}</div></div>`;
     };
@@ -9289,6 +9306,10 @@ function svAcc(li, oi) {
 }
 // Chaque jour : versements différés, offres expirées, mises en vente terminées, nouvelles offres.
 function saleTick() {
+  if (S.mode == 'D' && S.ctx == 'C' && S.alt) agInL(saleTick0);
+  else saleTick0();
+}
+function saleTick0() {
   try {
     const t = me();
     S.sp = (S.sp || []).filter((x) => {
@@ -11794,7 +11815,7 @@ const lite = () => !!(ST.anlite || ST.rm);
         }
       }
       const fl = !!sc.fl && onT && ST.anfl !== 0;
-      segs.push({ k: 'wind', a: sc.pl, d: (fl ? 1.25 : 0.6) * f, spot, fl, fk: sc.fk });
+      segs.push({ k: 'wind', a: sc.pl, d: (fl ? 1.25 : 0.6) * f, spot, fl, fk: sc.fxk });
       segs.push({ k: 'shot', a: sc.pl, d: 0.72 * f, t: [gx, ty, tz], o: sc.o, spot, fl });
       segs.push({
         k: 'res',
@@ -13588,7 +13609,7 @@ window.phFit = function (im) {
       col2 = st.kit.c2[t] === col ? '#ffffff' : st.kit.c2[t],
       e = document.createElement('div');
     e.className = 'ancut ' + (type == 'fluid' ? 'fluid' : '') + (lite() ? ' lite' : '');
-    const tcol = type == 'fluid' ? FXV[sc.fk] || '#7a2cff' : col;
+    const tcol = type == 'fluid' ? FXV[sc.fxk] || '#7a2cff' : col;
     e.style.setProperty('--tc', tcol);
     e.style.setProperty('--tt', lum(tcol) > 170 ? '#0a0c22' : '#fff');
     let extra = '';
@@ -16546,7 +16567,8 @@ function gfsTx(v) {
 function gfSafe(v, k, d) {
   if ((d || 0) > 40) return null;
   if (typeof v == 'string') {
-    if (k && GFS_NUM.has(k) && !/^[\w\s.,:’%-]*$/.test(v)) {
+    // Lettres accentuées acceptées : « mm » sert aussi au nom de l'homme du match (« Kyr Ténébrion »).
+    if (k && GFS_NUM.has(k) && !/^[\p{L}\p{N}\s.,:’%-]*$/u.test(v)) {
       GFS_N++;
       return +v.replace(/[^\d.-]/g, '') || 0;
     }
@@ -16941,8 +16963,23 @@ function genOffer(force) {
   );
   S.mail[0].o = { n: p.n, c: ci, fee };
 }
-// Réponse à une offre d'un autre club.
+// Réponse à une offre d'un autre club. Pendant la Cup (mode « Les deux »), l'offre concerne le club :
+// on repasse un instant dans la League pour trouver le joueur et les clubs.
 function actOf(i, j) {
+  if (S.mode == 'D' && S.ctx == 'C' && S.alt) {
+    swapRaw();
+    try {
+      actOf0(i, j);
+    } finally {
+      swapRaw();
+      natSyncAll();
+    }
+    save();
+    return render();
+  }
+  return actOf0(i, j);
+}
+function actOf0(i, j) {
   const m = S.mail[i],
     a = m.a[j],
     o = m.o,
