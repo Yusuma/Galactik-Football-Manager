@@ -1083,7 +1083,7 @@ function rtYoung(t, old) {
   const U = new Set(S.teams.flatMap((x) => x.sq.map((p) => p.n))),
     r = Math.random;
   return {
-    n: uname(U, rtNames[0], rtNames[1]),
+    ...nomNG(planet(t.name), U),
     p: old.p,
     o: Math.max(45, Math.min(70, old.o - 8)),
     e: 100,
@@ -2562,7 +2562,7 @@ function natFill(pl) {
     ps = [0, 1, 1, 2, 2, 2, 3, 3, 1, 2, 3, 0];
   for (let i = 0; i < need; i++)
     f.push({
-      n: uname(U, AN, BN),
+      ...nomNG(pl, U),
       p: POS[ps[i % 12]],
       o: Math.round(46 + lv * 1.4 + Math.random() * 14),
       e: 100,
@@ -2655,7 +2655,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.4.2';
+  GV = '1.51.4.3';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -4006,8 +4006,11 @@ function init(ti, mode, ni) {
           } else {
             const fo = fi < nf && others.length && r() < 0.35 ? others[(r() * others.length) | 0].n : null;
             if (fo) fi++;
+            // Nom dans la langue de la planète d'origine du joueur (js/noms.js).
+            const nn = nomGen(planet(fo || name), used, r);
             sq.push({
-              n: nm(),
+              n: nn.n,
+              g_: nn.g,
               p,
               o: Math.round(base - 6 + r() * 14 - (j > 1 ? 4 : 0)),
               e: 100,
@@ -7555,7 +7558,7 @@ function acIntake(n, sil) {
       ),
       o = Math.round(33 + (pt - 58) * 0.15 + Math.random() * 6 + (age - 15) * 2.5 + y0),
       y = {
-        n: uname(U, AN, BN),
+        ...nomNG(planet(lgT().name), U),
         p: POS[pos],
         o,
         pt,
@@ -8479,7 +8482,7 @@ function mkt() {
       f: (30 + r() * 60) | 0,
       g: 0,
       og: S && S.ctx == 'C' && S.teams[S.t] ? S.teams[S.t].name : S && S.ctx != 'C' && S.teams && S.teams[S.t] && r() < 0.2 ? S.teams[S.t].name : T[(r() * T.length) | 0][0],
-    })),
+    })).map((p) => Object.assign(p, nomNG(planet(p.og || ''), U))), // noms selon la planète d'origine
     used = new Set(),
     put = (pool, pr) => {
       const fr = pool.filter((x) => !U.has(x[0]));
@@ -9873,7 +9876,8 @@ function genP() {
   ].forEach(([p, k]) => {
     for (let j = 0; j < k; j++)
       V.ep.push({
-        n: uname(
+        ...nomNG(
+          '', // équipe de mod : planète inconnue, langue au hasard
           new Set(
             V.ep
               .map((x) => x.n)
@@ -9883,8 +9887,6 @@ function genP() {
                   .map((x) => x.n),
               ),
           ),
-          A,
-          B,
         ),
         p,
         o: Math.round(44 + l * 1.4 + r() * 10),
@@ -20460,11 +20462,7 @@ function youth1() {
   const t = me(),
     U = new Set(S.teams.flatMap((x) => x.sq.map((p) => p.n)));
   t.sq.push({
-    n: uname(
-      U,
-      ['Kael', 'Nyra', 'Zane', 'Orin', 'Juno', 'Mira', 'Tovi', 'Wren'],
-      ['Voss', 'Korr', 'Nyx', 'Reyes', 'Storm', 'Fenn', 'Kell', 'Doyle'],
-    ),
+    ...nomNG(planet(t.name), U),
     p: POS[(1 + Math.random() * 3) | 0],
     o: 45 + stL('y') * 4 + ((Math.random() * 8) | 0),
     e: 100,
