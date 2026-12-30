@@ -2655,7 +2655,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.4.3';
+  GV = '1.51.4.6';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -2714,13 +2714,10 @@ const hyd = (s) => {
   // Sauvegardes créées avant le jeu de cartes : le mode Galactik Cartes y est activé automatiquement
   // (une carrière où il a été décoché à la création garde tcg = null et reste sans jeu de cartes).
   if (s && s.tcg === undefined) s.tcg = { on: 1 };
-  // Contenu caché : fenêtre d'apparition (journées 4 à 10 de la saison 1 ; anciennes sauvegardes : prochaine fenêtre possible).
-  if (s && s.mkl === undefined && !s.mk) {
-    const lg = s.ctx == 'C' && s.alt ? s.alt : s,
-      md = lg.md || 0,
-      late = (s.season || 1) > 1 || md > 3,
-      left = (lg.fx || []).length - md;
-    s.mkl = late ? (left >= 4 ? { st: 'wait', ws: s.season || 1, wm: Math.max(3, md) } : { st: 'wait', ws: (s.season || 1) + 1, wm: 3 }) : { st: 'wait', ws: 1, wm: 3 };
+  // Ancienne trame de FC Moukir (prêt mystère) : retirée, FC Moukir est devenu un mod.
+  if (s) {
+    delete s.mkl;
+    delete s.mk;
   }
   // Les interviews ne passent plus par la messagerie (fenêtre de conférence de presse) : on retire les anciens mails d'interview.
   if (s && Array.isArray(s.mail)) s.mail = s.mail.filter((m) => !/^Interview/.test(m.t || ''));
@@ -3087,10 +3084,11 @@ function newTeams() {
 }
 // Remet à zéro les compétitions pour une nouvelle saison.
 function resetC() {
-  mkJoin();
   const nw = newTeams();
   // Ligue : montées et descentes décidées en fin de saison.
   if (S.ctx != 'C') lgApply();
+  // Clubs des mods activés pendant la saison : ils entrent en dernière division.
+  modJoin();
   
   S.teams.forEach((t) => {
     t.pts = t.pl = t.gf = t.ga = t.w = t.d = t.l = 0;
@@ -3858,8 +3856,10 @@ function applyMod() {
   T = TL = JSON.parse(JSON.stringify(T0));
   FX = JSON.parse(JSON.stringify(FX0));
   X = {};
-  FMOD.filter((m) => !MOD.teams.some((x) => x.name == m.name))
-    .concat(MOD.teams)
+  // Mods des fichiers : seulement ceux activés dans l'onglet Mods. Équipes de l'éditeur : mode développeur uniquement.
+  const ED = typeof dbgOk == 'function' && dbgOk() ? MOD.teams : [];
+  FMOD.filter((m) => modOn('f:' + m._f) && !ED.some((x) => x.name == m.name))
+    .concat(ED)
     .forEach((m) => {
     const i = T.findIndex((t) => t[0] == m.name),
       r = [m.name, m.l, m.em || '🏟️'];
@@ -3944,7 +3944,6 @@ function init(ti, mode, ni) {
     res: [],
     evt: V.evt !== 0,
     tcg: V.tcg !== 0 ? { on: 1 } : null,
-    mkl: { st: 'wait', ws: 1, wm: 3 },
     cash: 5000,
     staff: { c: 1, k: 1, a: 1, y: 1 },
     cup: null,
@@ -6328,27 +6327,14 @@ const DBGC = {
       }
     },
   },
-  unlock: {
-    h: 1,
-    d: '',
+  mods: {
+    d: 'mods: opens the mod editor (development only)',
     f: () => {
-      try {
-        localStorage.setItem('gm_mk', '1');
-      } catch (e) {}
-      try {
-        mkSync();
-      } catch (e) {}
-      return 'Secret flag on.';
-    },
-  },
-  lock: {
-    h: 1,
-    d: '',
-    f: () => {
-      try {
-        localStorage.removeItem('gm_mk');
-      } catch (e) {}
-      return 'Secret flag off (start a new game for it to take effect).';
+      V.menu = 0;
+      V.mods = 0;
+      V.ed = 1;
+      V.et = null;
+      return 'Mod editor opened.';
     },
   },
   give: {
@@ -6461,7 +6447,7 @@ const DBGC = {
 // Exécute une commande tapée dans la console.
 function dbgRun(line) {
   const t = line.trim().split(/\s+/),
-    c = (t.shift() || '').toLowerCase();
+    c = (t.shift() || '').toLowerCase().replace(/^\//, '');
   if (!c) return;
   dbgOut('> ' + line, '#9ad');
   const k = DBGC[c];
@@ -7605,6 +7591,8 @@ function acPush(y, t) {
     pt: y.pt,
     mo: 70,
     yg: 1,
+    // Genre tiré à la création du jeune (1.51.4.6) : garde le bon portrait, même avec un prénom neutre.
+    ...(y.g_ ? { g_: y.g_ } : {}),
   });
 }
 // Chaque jour : les jeunes progressent.
@@ -7976,6 +7964,10 @@ function render() {
     a.innerHTML = '<button onclick="V.hv=0;V.menu=1;render()">← Menu</button>' + tutoView();
     return;
   }
+  if (V.mods) {
+    a.innerHTML = '<div class="edm"></div>' + modsView();
+    return;
+  }
   if (V.ed) {
     a.innerHTML = '<div class="edm"></div>' + edView() + profBox();
     return;
@@ -8148,7 +8140,7 @@ const PRISM = [
 ];
 // Logos des équipes (codés en texte) : celui de l'équipe cachée est ici, les autres sont dans js/images.js (LGX).
 const LGB = {
-    mk: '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',
+    mk: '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',
   },
   LGK = {
     'Snow Kids': '⟦sk⟧', Shadows: '⟦sh⟧', 'Team Paradisia': '⟦pa⟧', Lightnings: '⟦lt⟧', Wambas: '⟦wa⟧', Rykers: '⟦ry⟧',
@@ -8321,7 +8313,7 @@ function lgSync() {
   );
 }
 
-// Contenu caché : données.
+// Mod FC Moukir : données du club.
 const MKD = JSON.parse(
   decodeURIComponent(
     escape(
@@ -8333,18 +8325,55 @@ const MKD = JSON.parse(
 );
 LGK[MKD.n] = '⟦mk⟧';
 MKD.em = '⟦mk⟧';
-// Contenu caché : indique si c'est débloqué.
-const mkU = () => {
+// ======================================================================
+// MODS OFFICIELS (onglet « Mods » du menu, 1.51.4.5)
+// ======================================================================
+// Les joueurs n'importent plus de fichiers : chaque mod est listé ici (ou dans mods/index.json), puis
+// installé et activé depuis l'onglet Mods. gm_mods (navigateur) = { id: { on: 1 } }.
+// Un mod qui ajoute des clubs : actif à la création d'une carrière, il les place dans la Ligue
+// (dernière division) ; activé pendant une carrière, ils arrivent au début de la saison suivante (S.modq).
+const MODCAT = [
+  {
+    id: 'fcm',
+    n: 'FC Moukir',
+    kind: 'off',
+    by: 'Yusu',
+    ver: '1.0',
+    cl: 1,
+    what: '1 club · 23 players · 1 ball',
+    d: 'The Earth club joins the Galactik League with 23 players, its Flux, its ball and its black and gold colours. It starts in the bottom division.',
+    tag: 'Teams',
+  },
+];
+const modSt = () => {
   try {
-    return localStorage.getItem('gm_mk') == '1';
+    return JSON.parse(localStorage.getItem('gm_mods') || '{}') || {};
   } catch (e) {
-    return false;
+    return {};
   }
 };
-// Contenu caché.
+const modSave = (o) => {
+  try {
+    localStorage.setItem('gm_mods', JSON.stringify(o));
+  } catch (e) {}
+};
+const modOn = (id) => !!(modSt()[id] || {}).on;
+const modIn = (id) => !!modSt()[id];
+// Ancien déblocage de FC Moukir (gm_mk) : le mod est installé et activé automatiquement.
+try {
+  if (localStorage.getItem('gm_mk') == '1') {
+    const o = modSt();
+    if (!o.fcm) o.fcm = { on: 1 };
+    modSave(o);
+    localStorage.removeItem('gm_mk');
+  }
+} catch (e) {}
+// FC Moukir est disponible quand son mod est activé.
+const mkU = () => modOn('fcm');
+// Mod FC Moukir : effectif.
 const mkRos = () =>
   MKD.ro.map(([n, p, o, f, age]) => ({ n, p, o, e: 100, f, g: 0, og: MKD.nat, age, pr: 1 }));
-// Contenu caché.
+// Mod FC Moukir : Fluide, couleurs et planète.
 function mkReg() {
   FX[MKD.n] = BR.aura;
   FX[MKD.nat] = BR.aura;
@@ -8353,14 +8382,14 @@ function mkReg() {
   PL[MKD.n] = MKD.nat;
   if (!X[MKD.n]) X[MKD.n] = mkRos();
 }
-// Contenu caché.
+// Le club est-il dans la partie ?
 function mkHas(n) {
   return !!S && [S.teams, S.alt && S.alt.teams].some((a) => a && a.some((t) => t.name == n));
 }
-// Contenu caché.
+// Ajoute ou retire FC Moukir des listes de clubs (Ligue) et de sélections (Cup).
 function mkSync() {
   mkReg();
-  const wl = !!V.mkp || mkHas(MKD.n),
+  const wl = !!V.mkp || mkHas(MKD.n) || ((!S || V.cr) && mkU()),
     wt = !!V.mkp || mkHas(MKD.nat) || (!S && mkU()),
     il = TL.findIndex((x) => x[0] == MKD.n),
     it = TN.findIndex((x) => x[0] == MKD.nat);
@@ -8370,98 +8399,20 @@ function mkSync() {
   else if (!wt && it >= 0) TN.splice(it, 1);
   useT();
 }
-// Contenu caché : arrivée du club après le prêt.
-function mkJoinLn(k) {
-  const u = me(),
-    kp = u.sq.find((p) => p.n == MKD.b && p.ln && p.ln.own == -1) || k.back || mkRos().find((p) => p.n == MKD.b);
-  if (u.sq.includes(kp)) rmP(u, kp);
-  delete kp.ln;
-  kp.e = 100;
-  kp.og = MKD.nat;
-  const t = { name: MKD.n, em: MKD.em, sq: mkRos().filter((p) => p.n != MKD.b).concat([kp]), form: '2-3-1', m: 1, lu: [], pts: 0, pl: 0, gf: 0, ga: 0, w: 0, d: 0, l: 0 };
-  autoLU(t);
-  S.teams.push(t);
-  k.in = S.season + 1;
-  delete k.back;
-  try {
-    localStorage.setItem('gm_mk', '1');
-  } catch (e) {}
-  mkSync();
-  mail(
-    'Message from ' + MKD.n,
-    'Manager,\n\nThank you for welcoming ' + MKD.b + ' for the length of his loan. ' + MKD.n + ' joins the Galactik League this season, and ' + MKD.b + ' is back with us.\n\nWe will meet again on the pitch.',
-  );
-  S.mail[0].f = { n: 'Management of ' + MKD.n, e: 'direction@' + slug(MKD.n) + '.gal', i: MKD.em, k: MKD.pal[1] };
-}
-// Contenu caché.
-function mkJoin() {
-  const k = S.mk;
-  if (!k || k.in || S.ctx == 'C' || S.teams.some((t) => t.name == MKD.n)) return;
-  if (k.ln) return mkJoinLn(k);
-  const t = {
-      name: MKD.n,
-      em: MKD.em,
-      sq: mkRos().filter((p) => p.n != MKD.b),
-      form: '2-3-1',
-      m: 1,
-      lu: [],
-      pts: 0,
-      pl: 0,
-      gf: 0,
-      ga: 0,
-      w: 0,
-      d: 0,
-      l: 0,
-    },
-    u = me(),
-    kp = u.sq.find((p) => p.n == MKD.b);
-  let g = 0;
-  if (kp) {
-    g = Math.round(k.pp * 2.5);
-    rmP(u, kp);
-    delete kp.nz;
-    kp.e = 100;
-    kp.og = MKD.nat;
-    t.sq.push(kp);
-  } else t.sq.push(mkRos().find((p) => p.n == MKD.b));
-  autoLU(t);
-  S.teams.push(t);
-  k.in = S.season + 1;
-  try {
-    localStorage.setItem('gm_mk', '1');
-  } catch (e) {}
-  mkSync();
-  if (g) {
-    S.cash += g;
-    S.fn['Transfers'] = (S.fn['Transfers'] || 0) + g;
-    S.tx.unshift([S.md + 1, 'Transfers', g]);
-  }
-  mail(
-    kp ? 'Buy-back offer: ' + MKD.b : 'Message from ' + MKD.n,
-    kp
-      ? 'Manager,\n\n' +
-          MKD.n +
-          ' joins the Galactik League this season. We have learned that you signed ' +
-          MKD.b +
-          ': he belongs to us, and we are taking him back.\n\nOur offer is not negotiable: ' +
-          money(g) +
-          ', i.e. 2.5 times the ' +
-          money(k.pp) +
-          ' you paid. The sum is already in the club\'s account and ' +
-          MKD.b +
-          ' has joined our squad.\n\nWe will meet again on the pitch.'
-      : 'Manager,\n\n' +
-          MKD.n +
-          ' joins the Galactik League this season. We were looking for ' +
-          MKD.b +
-          ', but he has already left your club: we have made other arrangements.\n\nWe will meet again on the pitch.',
-  );
-  S.mail[0].f = {
-    n: 'Management of ' + MKD.n,
-    e: 'direction@' + slug(MKD.n) + '.gal',
-    i: MKD.em,
-    k: MKD.pal[1],
-  };
+// Mods de clubs activés pendant une carrière : les clubs entrent dans la Ligue au début de la saison.
+function modJoin() {
+  if (!S || S.ctx == 'C' || !Array.isArray(S.modq) || !S.modq.length) return;
+  S.modq.forEach((id) => {
+    if (id == 'fcm' && !S.teams.some((t) => t.name == MKD.n)) {
+      const t = { name: MKD.n, em: MKD.em, sq: mkRos(), form: '2-3-1', m: 1, lu: [], pts: 0, pl: 0, gf: 0, ga: 0, w: 0, d: 0, l: 0 };
+      autoLU(t);
+      S.teams.push(t);
+      mkSync();
+      mail('New club: ' + MKD.n, MKD.n + ' joins the Galactik League this season, in ' + dvName(DVN) + ' (mod “' + MKD.n + ' »).');
+      S.mail[0].f = { n: 'Management of ' + MKD.n, e: 'direction@' + slug(MKD.n) + '.gal', i: MKD.em, k: MKD.pal[1] };
+    }
+  });
+  S.modq = [];
 }
 
 
@@ -8863,10 +8814,6 @@ function buyAt(np, fee) {
     const j = ow.sq.findIndex((q) => q.n == np.n);
     if (j >= 0) ow.sq.splice(j, 1);
     autoLU(ow);
-  }
-  if (np.mkb) {
-    S.mk = { b: S.season, pp: price(np) };
-    delete np.mkb;
   }
   t.sq.push(np);
   join(np, t);
@@ -11023,7 +10970,24 @@ function gOf(p) {
   if (pl == 'Technoïd') return 'N';
   if (GOV[f]) return GOV[f];
   if (p.g_) return p.g_;
+  // Prénoms féminins des listes par planète (noms.js) : répare aussi les jeunes promus avant 1.51.4.6,
+  // qui avaient perdu leur genre en rejoignant l'équipe.
+  if (nomFem().has(f)) return 'F';
   return GFW.has(f) ? 'F' : 'M';
+}
+let NOMF = null;
+// Prénoms seulement féminins (absents des listes masculines et neutres) de toutes les langues.
+function nomFem() {
+  if (NOMF) return NOMF;
+  NOMF = new Set();
+  try {
+    const M = new Set(),
+      L = Object.values(window.NOM_LG || {});
+    const ls = (x) => (Array.isArray(x) ? x : String(x || '').split(/\s+/)).filter(Boolean);
+    L.forEach((g) => ['m', 'n'].forEach((k) => ls(g[k]).forEach((x) => M.add(x))));
+    L.forEach((g) => ls(g.f).forEach((x) => !M.has(x) && NOMF.add(x)));
+  } catch (e) {}
+  return NOMF;
 }
 // Planètes dont les portraits sont ACTIFS. Pour activer d'autres équipes : ajouter leur nom ici
 // (ex. ['Xzion','Cyclopia']).
@@ -14965,7 +14929,7 @@ const HELP = {
   m_new: 'Starts a new game: choice of club, difficulty and events.',
   m_cont: 'Resumes your current career where you left it. The card shows artwork of your club, the matchday and the mails to handle.',
   m_load: 'Loads one of your 5 saves or the autosave.',
-  m_ed: 'Create your own teams, players and Fluxes (mods).',
+  m_ed: 'Official and verified content to install: new clubs, balls… An active club mod joins your new careers, or the next season of a career in progress.',
   m_tuto: 'The game\'s full tutorial, section by section, with help on mails and opponents.',
   m_vid:
     'Opens on YouTube a video of about 14 minutes, made by @andsboy (all rights reserved to its author), presenting the story and universe of Galactik Football, for those discovering the series. External link, unrelated to the game. (In French.)',
@@ -15930,7 +15894,7 @@ const lfee = (p, m) => Math.round(price(p) * 0.012 * m),
 // Joueur d'un autre club proposé en prêt.
 function lop(i) {
   const o = (S.lo || [])[i];
-  if (o && o[0] == -1) return S.mkl && S.mkl.p && S.mkl.st == 'shown' ? S.mkl.p : null; // contenu caché
+  if (o && o[0] == -1) return null;
   return o && S.teams[o[0]] ? S.teams[o[0]].sq.find((p) => p.n == o[1]) : null;
 }
 // Renouvelle la liste des prêts à chaque journée (avec rumeur d'Arcadia News pour les joueurs les plus forts).
@@ -15939,7 +15903,6 @@ function loRefresh() {
   if (S.lod === S.md && S.lo) return;
   S.lo = offers();
   S.lod = S.md;
-  mkLoan();
   try {
     const seen = (S.lorm = S.lorm || []),
       avg = me().sq.reduce((a, p) => a + p.o, 0) / Math.max(1, me().sq.length),
@@ -15956,29 +15919,6 @@ function loRefresh() {
       if (S.mail[0] && /rumour/.test(S.mail[0].t)) S.mail[0].pl = [{ ...p }];
     }
   } catch (e) {}
-}
-// Contenu caché.
-function mkLoan() {
-  const k = S.mkl;
-  if (!k || S.mk || mkU() || S.ctx == 'C' || (k.st != 'wait' && k.st != 'shown')) return;
-  const inW = S.season == k.ws && S.md >= k.wm && S.md <= k.wm + 6,
-    past = S.season > k.ws || (S.season == k.ws && S.md > k.wm + 6);
-  if (past) {
-    if (k.st == 'shown') k.st = 'missed';
-    else if (k.st == 'wait') {
-      k.ws = S.season + (S.md > 3 ? 1 : 0);
-      k.wm = 3;
-    }
-    return;
-  }
-  if (!inW) return;
-  if (!k.p) {
-    const b = MKD.ro.find((x) => x[0] == MKD.b);
-    if (!b) return;
-    k.p = { n: b[0], p: b[1], o: b[2], e: 100, f: b[3], g: 0, og: MKD.nat, age: b[4], pr: 1 };
-  }
-  k.st = 'shown';
-  S.lo.splice((Math.random() * (S.lo.length + 1)) | 0, 0, [-1, MKD.b]);
 }
 // Génère les offres de prêt des autres clubs.
 function offers() {
@@ -16023,39 +15963,12 @@ function loanView() {
     '</div>'
   );
 }
-// Contenu caché : prêt jusqu'à la fin de la saison au plus tard, sans option d'achat.
-function mkBorrow(i) {
-  const k = S.mkl,
-    t = me(),
-    p = k && k.p;
-  if (!p) return;
-  const m = Math.max(1, Math.min(V.ln.m, S.fx.length - S.md)),
-    f = lfee(p, m);
-  if (!lgCan(t, p)) return lgToast(p);
-  if (S.cash < f || sqN(t) >= 15) {
-    mail('Loan not possible', 'Insufficient credits or squad full (15 players maximum).');
-    return render();
-  }
-  tx('Loans', -f);
-  tlog('lin', p, 'Club not disclosed', f);
-  ensure(p);
-  p.ln = { own: -1, left: m, opt: 0 };
-  t.sq.push(p);
-  join(p, t);
-  S.lo.splice(i, 1);
-  k.st = 'taken';
-  k.p = null;
-  S.mk = { b: S.season, pp: f, ln: 1 };
-  mail('Loan accepted', p.n + ' is loaned for ' + m + ' matches. Fees: ' + money(f) + '. He will return to his club at the latest at the end of the season.');
-  save();
-  render();
-}
 // Emprunte un joueur à un autre club.
 function borrow(i) {
   const o = S.lo[i],
     t = me();
   if (!o) return;
-  if (o[0] == -1) return mkBorrow(i);
+  if (o[0] == -1) return;
   const ow = S.teams[o[0]],
     k = ow.sq.findIndex((p) => p.n == o[1]);
   if (k < 0) return;
@@ -16163,10 +16076,9 @@ function loans() {
         const was = p.ln,
           o = S.teams[was.own];
         if (was.own == -1) {
-          // contenu caché : retour dans son club d'origine
+          // anciennes sauvegardes : retour du joueur dans son club d'origine
           rmP(t, p);
           delete p.ln;
-          if (S.mk) S.mk.back = p;
           if (ti == S.t) mail('End of loan', p.n + ' returns to his parent club.');
           return;
         }
@@ -16786,27 +16698,38 @@ const LEGD = {
   mn: [
     '📋',
     'Legal notice',
-    `<h3>Publisher and nature of the game</h3><p><b>Galactik Manager</b> (“GFM”) is a <b>free, entirely non-profit</b> management game, made by a fan as a hobby: no revenue, advertising, sales or donations are associated with the game. It is distributed without ads, in-app purchases or subscriptions.</p><p>Contact: use the “Report a bug / an idea” button on the home screen.</p><h3>Work the game is inspired by</h3><p>The game is an <b>unofficial fan project</b>. It is not affiliated with, endorsed by or sponsored by the rights holders of the animated series “Galactik Football”. The names, characters, teams and universe mentioned remain the property of their respective owners and are used only as a tribute.</p><p>If you are a rights holder and wish to request a change or removal, contact the author using the button above: it will be dealt with promptly.</p><h3>Hosting</h3><p>The game is a static web page. It is hosted on GitHub Pages (GitHub, Inc., United States) or on the platform that gave you the link.</p><h3>Fonts and third-party resources</h3><p>Fonts are loaded from Google Fonts. No other library or external service is loaded. The team files you export or import in the mod editor are read and created only on your device.</p>`,
+    `<h3>Publisher and nature of the game</h3><p><b>Galactik Manager</b> (“GFM”) is a <b>free, entirely non-profit</b> management game, made by a fan as a hobby: no revenue, advertising, sales or donations are associated with the game. It is distributed without ads, in-app purchases or subscriptions.</p><p>Contact: use the “Report a bug / an idea” button on the home screen.</p><h3>Work the game is inspired by</h3><p>The game is an <b>unofficial fan project</b>. It is not affiliated with, endorsed by or sponsored by the rights holders of the animated series “Galactik Football”. The names, characters, teams and universe mentioned remain the property of their respective owners and are used only as a tribute.</p><p>If you are a rights holder and wish to request a change or removal, contact the author using the button above: it will be dealt with promptly.</p><h3>Hosting</h3><p>The game is a static web page. It is hosted on GitHub Pages (GitHub, Inc., United States) or on the platform that gave you the link.</p><h3>Fonts and third-party resources</h3><p>Fonts are loaded from Google Fonts. No other library or external service is loaded. Mods are installed from the “Mods” tab: they are official content or content from verified creators, chosen by the author. No outside file can be imported.</p>`,
   ],
   cg: [
     '📋',
     'Terms of use',
-    `<h3>1. Purpose</h3><p>These terms govern the use of the Galactik Manager game. By using it, you accept them.</p><h3>2. Access and free of charge</h3><p>The game is free and provided <b>“as is”</b>, with no guarantee of availability, accuracy or freedom from bugs. It is currently in <b>beta</b>: features may change, be removed or be rebalanced at any time.</p><h3>3. Your games</h3><p>Your games and the teams you create or import are saved <b>only on your device</b>. The author has no access to them and cannot recover them. Remember to <b>export</b> them from the “Saves” screen. An update may make an old save incompatible; compatibility information is shown before a game is created.</p><h3>4. Acceptable use</h3><p>You agree not to try to disrupt the game's hosting, not to redistribute it as if it were yours and not to sell it. The mods, teams and saves you create or share must respect the rights of third parties. A team file received from someone else is imported at your own risk: the game keeps only text and numbers from it and ignores any other content, but you remain responsible for what you choose to import and share.</p><h3>5. Intellectual property</h3><p>The game's code and original elements belong to their author. Elements from the “Galactik Football” universe belong to their rights holders (see Legal notice). Any commercial use is forbidden without prior agreement.</p><h3>6. Feedback and reports</h3><p>Messages sent via the feedback button are voluntary and described on the “Privacy” page. By sending an idea, you allow the author to use it freely in the game.</p><h3>7. Liability</h3><p>To the extent permitted by law, the author cannot be held liable for loss of data, interruption of service or any damage related to the use of the game.</p><h3>8. Changes</h3><p>These terms may change along with the game. The applicable version is the one shown here.</p>`,
+    `<h3>1. Purpose</h3><p>These terms govern the use of the Galactik Manager game. By using it, you accept them.</p><h3>2. Access and free of charge</h3><p>The game is free and provided <b>“as is”</b>, with no guarantee of availability, accuracy or freedom from bugs. It is currently in <b>beta</b>: features may change, be removed or be rebalanced at any time.</p><h3>3. Your games</h3><p>Your games, settings and installed mods are saved <b>only on your device</b>. The author has no access to them and cannot recover them. Remember to <b>export</b> them from the “Saves” screen. An update may make an old save incompatible; compatibility information is shown before a game is created.</p><h3>4. Acceptable use</h3><p>You agree not to try to disrupt the game's hosting, not to redistribute it as if it were yours and not to sell it. The saves you share must respect the rights of third parties. Mods from verified creators remain the property of their creators.</p><h3>5. Intellectual property</h3><p>The game's code and original elements belong to their author. Elements from the “Galactik Football” universe belong to their rights holders (see Legal notice). Any commercial use is forbidden without prior agreement.</p><h3>6. Feedback and reports</h3><p>Messages sent via the feedback button are voluntary and described on the “Privacy” page. By sending an idea, you allow the author to use it freely in the game.</p><h3>7. Liability</h3><p>To the extent permitted by law, the author cannot be held liable for loss of data, interruption of service or any damage related to the use of the game.</p><h3>8. Changes</h3><p>These terms may change along with the game. The applicable version is the one shown here.</p>`,
   ],
   pc: [
     '🔒',
     'Privacy',
-    `<h3>In short</h3><p><b>No account, no ads, no trackers, no audience analytics.</b> The game neither collects nor sells personal data.</p><h3>Data kept on your device</h3><p>The game saves in your browser's local storage: your games (autosave and slots), your settings (text size, sounds, display…), your mods (teams created or imported), and a few markers (introduction or guided tour already seen). This data does <b>not</b> leave your device. The name you give your manager stays in your save.</p><h3>Connections to third-party services</h3><p>When the page loads, your browser contacts <b>Google Fonts</b> (fonts). Like any website, this service receives your IP address and standard technical information, in accordance with its own policy. The host (GitHub Pages) may also keep technical logs.</p><h3>Team files</h3><p>Exporting creates a file on your device; importing reads a file you choose, on your device. Nothing is sent to a server. The game also reads the files in the “mods” folder of its hosting, like any page of the site.</p><h3>“Report a bug / an idea” button</h3><p>Nothing is sent automatically. If you choose “Send to GitHub”, a GitHub page opens with your message pre-filled: you review it and publish it yourself (with your GitHub account, the message is then public). Technical info (game version, browser, club and matchday) is only attached if the box is ticked. Avoid entering personal information.</p><h3>Your rights</h3><p>As your data is stored on your side, you stay in control: you can export it, delete it from the “Saves” screen or by clearing the site data in your browser. For any question, use the feedback button.</p><h3>Minors</h3><p>The game asks for no personal data; younger players are invited to play with a parent's agreement.</p>`,
+    `<h3>In short</h3><p><b>No account, no ads, no trackers, no audience analytics.</b> The game neither collects nor sells personal data.</p><h3>Data kept on your device</h3><p>The game saves in your browser's local storage: your games (autosave and slots), your settings (text size, sounds, display…), your installed and active mods, and a few markers (introduction or guided tour already seen). This data does <b>not</b> leave your device. The name you give your manager stays in your save.</p><h3>Connections to third-party services</h3><p>When the page loads, your browser contacts <b>Google Fonts</b> (fonts). Like any website, this service receives your IP address and standard technical information, in accordance with its own policy. The host (GitHub Pages) may also keep technical logs.</p><h3>Mods and save files</h3><p>Mods come with the game or are read from the “mods” folder of its hosting, like any page of the site. Installing them sends nothing to a server. Exporting a save creates a file on your device; importing reads a file you choose. Nothing is sent to a server.</p><h3>“Report a bug / an idea” button</h3><p>Nothing is sent automatically. If you choose “Send to GitHub”, a GitHub page opens with your message pre-filled: you review it and publish it yourself (with your GitHub account, the message is then public). Technical info (game version, browser, club and matchday) is only attached if the box is ticked. Avoid entering personal information.</p><h3>Your rights</h3><p>As your data is stored on your side, you stay in control: you can export it, delete it from the “Saves” screen or by clearing the site data in your browser. For any question, use the feedback button.</p><h3>Minors</h3><p>The game asks for no personal data; younger players are invited to play with a parent's agreement.</p>`,
   ],
   ck: [
     '🛡',
     'Cookies and local storage',
-    `<h3>Cookies</h3><p>The game <b>uses no cookies</b>: no advertising cookies, no audience-measurement cookies, no tracking cookies. No consent banner is therefore needed.</p><h3>Local storage (localStorage)</h3><p>To work, the game uses your browser's local storage, strictly necessary to save your games and settings:</p><ul><li><b>Games</b>: autosave and 5 slots.</li><li><b>Settings</b>: text size, contrast, sounds, player display, difficulty…</li><li><b>Mods</b>: your teams created in the editor or imported from a file.</li><li><b>Markers</b>: introduction and guided tour already seen.</li></ul><p>None of this is sent to a server.</p><h3>Offline (PWA)</h3><p>If you install the game, a <i>service worker</i> may keep a copy of the game's files so that it works offline.</p><h3>Clearing it</h3><p>Delete your games from “Saves”, or clear the site data in your browser settings. <b>Warning</b>: this permanently erases your games that haven't been exported.</p>`,
+    `<h3>Cookies</h3><p>The game <b>uses no cookies</b>: no advertising cookies, no audience-measurement cookies, no tracking cookies. No consent banner is therefore needed.</p><h3>Local storage (localStorage)</h3><p>To work, the game uses your browser's local storage, strictly necessary to save your games and settings:</p><ul><li><b>Games</b>: autosave and 5 slots.</li><li><b>Settings</b>: text size, contrast, sounds, player display, difficulty…</li><li><b>Mods</b>: the list of installed and active mods.</li><li><b>Markers</b>: introduction and guided tour already seen.</li></ul><p>None of this is sent to a server.</p><h3>Offline (PWA)</h3><p>If you install the game, a <i>service worker</i> may keep a copy of the game's files so that it works offline.</p><h3>Clearing it</h3><p>Delete your games from “Saves”, or clear the site data in your browser settings. <b>Warning</b>: this permanently erases your games that haven't been exported.</p>`,
   ],
+};
+// Version PC (application Windows, Tauri) : mêmes pages, adaptées à un jeu installé (1.51.4.6).
+// NOTE POUR LE PORTAGE UNREAL : reprendre ces textes PC, en adaptant deux points : les polices sont
+// intégrées au jeu (pas de Google Fonts) et le paragraphe « Mises à jour » / GitHub ne vaut que si
+// la version Unreal vérifie les mises à jour. Le chemin du dossier de données est aussi à adapter.
+const LEGP = {
+  mn: `<h3>Publisher and nature of the game</h3><p><b>Galactik Manager</b> (“GFM”) is a <b>free, entirely non-profit</b> management game, made by a fan as a hobby: no revenue, advertising, sales or donations are associated with the game. It is distributed without ads, in-app purchases or subscriptions.</p><p>Contact: use the “Report a bug / an idea” button on the home screen.</p><h3>Work the game is inspired by</h3><p>The game is an <b>unofficial fan project</b>. It is not affiliated with, endorsed by or sponsored by the rights holders of the animated series “Galactik Football”. The names, characters, teams and universe mentioned remain the property of their respective owners and are used only as a tribute.</p><p>If you are a rights holder and wish to request a change or removal, contact the author using the button above: it will be dealt with promptly.</p><h3>Distribution</h3><p>The PC version is a Windows application distributed free of charge on the game's GitHub page (GitHub, Inc., United States). The installer and updates come only from that page. A copy obtained elsewhere is not provided by the author.</p><h3>Components and third-party resources</h3><p>The application displays the game with the Windows web engine (Microsoft Edge WebView2). Fonts are loaded from Google Fonts when a connection is available; offline, the game uses fallback fonts. Mods are installed from the “Mods” tab: they are official content or content from verified creators, chosen by the author. No outside file can be imported.</p>`,
+  cg: `<h3>1. Purpose</h3><p>These terms govern the use of the Galactik Manager application for PC. By installing or using it, you accept them.</p><h3>2. Access and free of charge</h3><p>The application is free and provided <b>“as is”</b>, with no guarantee that it works on every PC, nor of accuracy or freedom from bugs. It is currently in <b>beta</b>: features may change, be removed or be rebalanced at any time. Only download it from the game's official GitHub page.</p><h3>3. Your games</h3><p>Your games, settings and installed mods are saved <b>only on your PC</b>, in the application's data folder. The author has no access to them and cannot recover them. Remember to <b>export</b> them from the “Saves” screen. An update may make an old save incompatible; compatibility information is shown before a game is created.</p><h3>4. Acceptable use</h3><p>You agree not to modify the application in order to redistribute it, not to present it as yours and not to sell it. The saves you share must respect the rights of third parties. Mods from verified creators remain the property of their creators.</p><h3>5. Intellectual property</h3><p>The game's code and original elements belong to their author. Elements from the “Galactik Football” universe belong to their rights holders (see Legal notice). Any commercial use is forbidden without prior agreement.</p><h3>6. Updates</h3><p>At launch, the application checks whether a new version exists. It only installs it with your agreement, then restarts. Your saves are kept.</p><h3>7. Feedback and reports</h3><p>Messages sent via the feedback button are voluntary and described on the “Privacy” page. By sending an idea, you allow the author to use it freely in the game.</p><h3>8. Liability</h3><p>To the extent permitted by law, the author cannot be held liable for loss of data, a malfunction of the application or any damage related to its use.</p><h3>9. Changes</h3><p>These terms may change along with the game. The applicable version is the one shown in the application.</p>`,
+  pc: `<h3>In short</h3><p><b>No account, no ads, no trackers, no audience analytics.</b> The application neither collects nor sells personal data.</p><h3>Data kept on your PC</h3><p>The application saves in its data folder, on your PC (on Windows: <i>AppData › Local › com.yusuma.galactikmanager</i>): your games (autosave and slots), your settings (text size, sounds, display…), your installed and active mods, and a few markers (introduction or guided tour already seen). This data does <b>not</b> leave your PC. The name you give your manager stays in your save.</p><h3>Internet connections</h3><p>The application works without an account and can be played offline. When a connection is available, it contacts:</p><ul><li><b>GitHub</b>, at launch, to find out whether an update exists, then to download it if you accept;</li><li><b>Google Fonts</b>, for the fonts.</li></ul><p>Like any website, these services receive your IP address and standard technical information, according to their own privacy policy.</p><h3>Mods and save files</h3><p>Mods come with the application. Installing them sends nothing to a server. Exporting a save creates a file on your PC; importing reads a file you choose.</p><h3>“Report a bug / an idea” button</h3><p>Nothing is sent automatically. If you choose “Send to GitHub”, a GitHub page opens with your message pre-filled: you review it and publish it yourself (with your GitHub account, the message is then public). Technical info (game version, system, club and matchday) is only attached if the box is ticked. Avoid entering personal information.</p><h3>Your rights</h3><p>As your data is stored on your side, you stay in control: you can export it or delete it from the “Saves” screen. To erase everything, uninstall the application and ask for its data to be deleted, or delete its data folder. For any question, use the feedback button.</p><h3>Minors</h3><p>The game asks for no personal data; younger players are invited to play with a parent's agreement.</p>`,
+  ck: `<h3>Cookies</h3><p>The application <b>uses no cookies</b>: no advertising cookies, no audience-measurement cookies, no tracking cookies.</p><h3>Local storage</h3><p>To work, the application saves data in its folder on your PC, strictly necessary for your games and settings:</p><ul><li><b>Games</b>: autosave and 5 slots.</li><li><b>Settings</b>: text size, contrast, sounds, player display, difficulty…</li><li><b>Mods</b>: the list of installed and active mods.</li><li><b>Markers</b>: introduction and guided tour already seen.</li></ul><p>None of this is sent to a server.</p><h3>Game files</h3><p>All the game's files (images, music, texts) are installed with the application: it doesn't need to download them to work.</p><h3>Clearing it</h3><p>Delete your games from “Saves”, or uninstall the application and ask for its data to be deleted. <b>Warning</b>: this permanently erases your games that haven't been exported.</p>`,
 };
 // Fenêtre qui affiche un texte juridique.
 function legBox() {
-  const d = LEGD[V.lg];
+  const d0 = LEGD[V.lg],
+    d = d0 && window.__TAURI__ && LEGP[V.lg] ? [d0[0], d0[1], LEGP[V.lg]] : d0;
   if (!d) return '';
   return `<div style="position:fixed;inset:0;background:#0008;z-index:76;display:flex;align-items:center;justify-content:center;padding:12px" onclick="V.lg=0;render()"><div class="card legd" style="max-width:640px;width:100%;max-height:90vh;overflow:auto" onclick="event.stopPropagation()"><div class="ctl" style="gap:6px;margin-bottom:8px">${Object.entries(
     LEGD,
@@ -16816,7 +16739,7 @@ function legBox() {
     )
     .join(
       '',
-    )}</div><b style="font-size:18px">${d[0]} ${d[1]}</b><div class="mu" style="margin:2px 0 6px">Galactik Manager · version ${GV} · free fan project</div><div class="legt">${d[2]}</div><div class="ctl" style="margin-top:12px"><button class="p" onclick="V.lg=0;render()">Close</button></div></div></div>`;
+    )}</div><b style="font-size:18px">${d[0]} ${d[1]}</b><div class="mu" style="margin:2px 0 6px">Galactik Manager${window.__TAURI__ ? ' for PC' : ''} · version ${GV} · free fan project</div><div class="legt">${d[2]}</div><div class="ctl" style="margin-top:12px"><button class="p" onclick="V.lg=0;render()">Close</button></div></div></div>`;
 }
 // Liens vers les textes juridiques en bas du menu.
 const legLinks = () =>
@@ -19723,9 +19646,10 @@ function palette(P) {
   const D = P[0],
     X = P[1],
     base = lm(D) > 0.5 ? (lm(X) > 0.5 ? '#3a3f5c' : X) : D,
-    bg = mx(base, '#05070d', 0.9),
-    card = mx(base, '#05070d', 0.8),
-    sb = mx(base, '#05070d', 0.5),
+    // Nouvelle DA : fonds bleu nuit de l'espace, à peine teintés par le club.
+    bg = mx(base, '#0b0e1d', 0.93),
+    card = mx(base, '#171b33', 0.87),
+    sb = mx(base, '#0d1024', 0.8),
     tx = '#eef1f8',
     cand = [D, X].map((c) => [c, cr(c, bg)]).sort((a, b) => b[1] - a[1]),
     ac = ens(cand[0][0], bg);
@@ -19895,7 +19819,6 @@ function join(p, t) {
 // Section « Origine et Fluide » de la fiche d'un joueur.
 function fluSec(p, t) {
   const og = p.og || (t ? t.name : '?');
-  if (p.n == MKD.b && !mkHas(MKD.n)) return '<h2>Origin and Flux</h2><div>Origin and Flux not disclosed.</div>'; // contenu caché
   return (
     `<h2>Origin and Flux</h2><div>Planet: <b>${planet(og)}</b> · Flux of origin: <b>${fluK(p) == 'multi' ? 'Multiflux (compatible with every Flux)' : fluK(p) == 'none' ? (p.og == 'Tigres Rouges' ? 'None (the Breath of Akillian has not yet shown itself in the Tigres Rouges; made up for by their cybernetic boots)' : 'None (the Pirates have no Flux; made up for by more physique, stamina and determination)') : (FX[og] || {}).n || '—'}</b></div>${p.nz ? `<div style="color:#d33"><b>${p.nz.x ? '🛌 Severe rejection' : '🤢 Nausea'}</b>: rejection of the team's Flux${p.nz.x && p.inj ? ', unable to play for another ' + p.inj + ' match' + (p.inj > 1 ? 's' : '') : ''}, adapting in ~${Math.ceil(p.nz.l)} match${Math.ceil(p.nz.l) > 1 ? 's' : ''}</div>` : '<div class="mu">State: 🙂 comfortable with his team\'s Flux</div>'}<details class="dd" style="margin-top:4px"><summary class="mu">▸ Compatibility with each Flux (your team: ${t ? compat(p, t.name) + ' %' : '—'})</summary><div class="fc">` +
     T.map((x) => {
@@ -19972,7 +19895,7 @@ function profBox() {
     pcol = { GK: '#e0a526', DEF: '#3b8fe8', MID: '#2fb36b', ATT: '#e5484d' }[p.p] || '#888',
     PN = { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', ATT: 'Forward' }[p.p],
     og = p.og || T0.name,
-    mkh = p.n == MKD.b && !mkHas(MKD.n), // contenu caché : origine non communiquée
+    mkh = false,
     cp = compat(p, T0.name),
     rp = p.rp || [],
     avg = rp.length ? (rp.reduce((a, b) => a + b, 0) / rp.length).toFixed(1) : null;
@@ -20686,7 +20609,132 @@ function menuView() {
       : au
         ? T('m c1', `${teamPh(au.t)}<span class="bd">▶</span>`, 'Resume the autosave', `${au.t} · season ${au.sn} · matchday ${au.md + 1} · ${au.dt}`, "slotAct('l',0)", 'm_cont')
         : T('m c1 off', `${PH}<span class="bd">–</span>`, 'Continue career', 'No game in progress. Start a new career.', '', 'm_cont');
-  return `<div class="mm"><div class="mbg"></div><div class="mw gx gxa2"><div class="mh"><h1>GFM</h1><small class="gv">${GV}</small><span class="gxi">${[['V.nw=1', '✨', 'What\'s new', 'm_news'], ['V.rm=1', '🚀', 'Roadmap', 'm_road'], ...(PWAS() ? [] : [['V.mob=1', '📲', 'Install on mobile / tablet', 'm_mob']]), ['V.fb=1', '💬', 'Report a bug / an idea', 'm_fb'], ...(PWAS() || !PCON ? [] : [['pwaI()', '📥', 'Download / install on PC', 'm_inst']]), ['V.stp=1', '⚙️', 'Settings', 'm_pref'], ...(LANGOK() ? [[`setLang('${LANG() == 'en' ? 'fr' : 'en'}')`, '🌐', LANG() == 'en' ? 'Français' : 'English', 'm_lang']] : []), ['quit()', '⏻', 'Quit', 'm_quit']].map(([f, ic, t, k]) => `<button class="gxb" onclick="${f};render()" title="${t}" aria-label="${t}">${ic}<span>${t}</span></button>`).join('')}</span></div><div class="mtg">${cont}${T('m c2', `${PH}<span class="bd">+</span>`, 'New career', '60 clubs · 6 divisions', 'menuNew()', 'm_new')}${T('m ch', '', 'Load a game', '5 slots and autosave', "V.sv=1;V.sn='';render()", 'm_load')}${T('n md', '', 'Mod editor', 'Teams, players, Fluxes, colours', 'V.menu=0;V.ed=1;V.et=null;render()', 'm_ed')}${T('n tu', '', 'Tutorial', 'Squad, tactics, Fluxes, finances', 'V.hv=1;V.menu=0;render()', 'm_tuto')}${T('n v', '', 'Guided tour', TOURL().length + ' steps with Clamp', 'menuTour()', 'm_tour')}${O('▶', 'Discover the series', 'Video by @andsboy · 14 min · YouTube (French)', "window.open('https://www.youtube.com/watch?v=3w1j_jVfzYE','_blank','noopener')", 'm_vid')}${O('⚙️', 'Settings', '', 'V.stp=1;render()', 'm_pref')}${O('⏻', 'Quit', '', 'quit()', 'm_quit')}</div><div class="gxz"><div class="gxc"><span>60 clubs</span><span>6 divisions</span><span>2 competitions</span><span>7-a-side</span></div><div class="gxw"><b>Unofficial fan project</b> · free and entirely non-profit · not affiliated with the rights holders of “Galactik Football”.</div><div class="gxf">${legLinks()}</div></div></div>${nw}${rmb}${owb}${mob}${ins}${bye}</div>`;
+  return `<div class="mm"><div class="mbg"></div><div class="mw gx gxa2"><div class="mh"><h1>GFM</h1><small class="gv">${GV}</small><span class="gxi">${[['V.nw=1', '✨', 'What\'s new', 'm_news'], ['V.rm=1', '🚀', 'Roadmap', 'm_road'], ...(PWAS() ? [] : [['V.mob=1', '📲', 'Install on mobile / tablet', 'm_mob']]), ['V.fb=1', '💬', 'Report a bug / an idea', 'm_fb'], ...(PWAS() || !PCON ? [] : [['pwaI()', '📥', 'Download / install on PC', 'm_inst']]), ['V.stp=1', '⚙️', 'Settings', 'm_pref'], ...(LANGOK() ? [[`setLang('${LANG() == 'en' ? 'fr' : 'en'}')`, '🌐', LANG() == 'en' ? 'Français' : 'English', 'm_lang']] : []), ['quit()', '⏻', 'Quit', 'm_quit']].map(([f, ic, t, k]) => `<button class="gxb" onclick="${f};render()" title="${t}" aria-label="${t}">${ic}<span>${t}</span></button>`).join('')}</span></div><div class="mtg">${cont}${T('m c2', `${PH}<span class="bd">+</span>`, 'New career', '60 clubs · 6 divisions', 'menuNew()', 'm_new')}${T('m ch', '', 'Load a game', '5 slots and autosave', "V.sv=1;V.sn='';render()", 'm_load')}${T('n md', '', 'Mods', 'Official and verified content', "V.menu=0;V.mods=1;V.mdt='cat';render()", 'm_ed')}${T('n tu', '', 'Tutorial', 'Squad, tactics, Fluxes, finances', 'V.hv=1;V.menu=0;render()', 'm_tuto')}${T('n v', '', 'Guided tour', TOURL().length + ' steps with Clamp', 'menuTour()', 'm_tour')}${O('▶', 'Discover the series', 'Video by @andsboy · 14 min · YouTube (French)', "window.open('https://www.youtube.com/watch?v=3w1j_jVfzYE','_blank','noopener')", 'm_vid')}${O('⚙️', 'Settings', '', 'V.stp=1;render()', 'm_pref')}${O('⏻', 'Quit', '', 'quit()', 'm_quit')}</div><div class="gxz"><div class="gxc"><span>60 clubs</span><span>6 divisions</span><span>2 competitions</span><span>7-a-side</span></div><div class="gxw"><b>Unofficial fan project</b> · free and entirely non-profit · not affiliated with the rights holders of “Galactik Football”.</div><div class="gxf">${legLinks()}</div></div></div>${nw}${rmb}${owb}${mob}${ins}${bye}</div>`;
+}
+// ======================================================================
+// ONGLET « MODS » : catalogue, fiche et bibliothèque
+// ======================================================================
+// Catalogue complet : mods du jeu + fichiers du dossier mods (un mod par fichier).
+function modList() {
+  const L = MODCAT.slice();
+  (FMN || []).forEach(([f, n]) => {
+    if (n > 0) L.push({ id: 'f:' + f, n: f.replace(/\.json$/i, ''), kind: 'ver', by: 'Verified creator', ver: '1.0', cl: 1, what: n + (n > 1 ? ' clubs' : ' club'), d: 'Verified community mod.', tag: 'Teams' });
+  });
+  return L;
+}
+// Image d'un mod : couleurs du club et écusson.
+const modArt = (m) =>
+  m.id == 'fcm'
+    ? `<span class="mdi" style="background:radial-gradient(circle at 78% 20%,${MKD.ac}66,transparent 55%),linear-gradient(135deg,${MKD.pal[0]},#2a2210 60%,${MKD.pal[1]}55)"><img alt="" src="${lgU('mk')}"></span>`
+    : `<span class="mdi" style="background:radial-gradient(circle at 78% 20%,#3ddc9766,transparent 55%),linear-gradient(135deg,#141833,#1d2a4a)"><b>${m.n.slice(0, 2).toUpperCase()}</b></span>`;
+// Le club d'un mod est-il déjà dans la carrière en cours ?
+const modInCar = (m) => !!S && m.id == 'fcm' && (mkHas(MKD.n) || (S.modq || []).includes('fcm'));
+function modsView() {
+  const L = modList(),
+    st = modSt(),
+    tab = V.mdt || 'cat',
+    cur = L.find((m) => m.id == V.mds) || L[0],
+    kind = (m) => `<span class="mdk ${m.kind}">${m.kind == 'off' ? 'Official' : 'Verified'}</span>`,
+    tile = (m) =>
+      `<div role="button" tabindex="0" class="mdc${m.id == cur.id ? ' on' : ''}" onclick="V.mds='${m.id}';V.mdt='cat';render()">${modArt(m)}${st[m.id] ? '<i class="mdok">Installed</i>' : ''}<b>${m.n}</b><small>${m.kind == 'off' ? 'Official' : 'Verified'} · ${m.by}</small><small>${m.what}</small></div>`,
+    note = (m) =>
+      m.cl
+        ? modInCar(m)
+          ? 'This club is already in your current career.'
+          : S
+            ? 'Adds a club: in your current career, it will join the League at the start of next season.'
+            : 'Adds a club: it will join the League in your next career.'
+        : 'Changes no club: can be turned on at any time.',
+    btn = (m) =>
+      !st[m.id]
+        ? `<button class="p mdb" onclick="modAsk('${m.id}')">Install</button>`
+        : `<button class="mdb" onclick="modTog('${m.id}')">${st[m.id].on ? 'Turn off' : 'Turn on'}</button>`,
+    tabs = [
+      ['cat', 'Featured'],
+      ['eq', 'Teams'],
+      ['lib', 'My library'],
+    ]
+      .map(([k, l]) => `<button class="${tab == k ? 'on' : ''}" onclick="V.mdt='${k}';render()">${l}</button>`)
+      .join('');
+  let body;
+  if (tab == 'lib') {
+    const I = L.filter((m) => st[m.id]);
+    body = I.length
+      ? `<p class="mu">Active mods apply to your new careers. A club that has already joined a career stays there, even if you turn its mod off.</p>` +
+        I.map(
+          (m, i) =>
+            `<div class="mdl"><span class="mdn">${i + 1}</span>${modArt(m)}<span class="mdlt"><b>${m.n}</b><small>${m.by} · ${m.what}</small></span><label class="sw" title="Turn on or off"><input type="checkbox" aria-label="Turn on ${m.n}"${st[m.id].on ? ' checked' : ''} onchange="modTog('${m.id}')"><i></i></label><button class="mdx" onclick="modDel('${m.id}')">Uninstall</button></div>`,
+        ).join('')
+      : '<div class="card"><p class="mu">No mod installed yet. Open “Featured” to pick one.</p></div>';
+  } else {
+    const F = L[0];
+    body =
+      `<div class="mdg"><div class="mdm">` +
+      (tab == 'cat'
+        ? `<div role="button" tabindex="0" class="mdh" onclick="V.mds='${F.id}';render()">${modArt(F)}<span class="mdht"><i class="mdk off">Featured · ${F.kind == 'off' ? 'Official' : 'Verified'}</i><b>${F.n}</b><small>${F.d}</small></span></div>`
+        : '') +
+      `<h2>Teams</h2><div class="mdgr">${L.filter((m) => m.tag == 'Teams').map(tile).join('')}</div>` +
+      `<div class="card mdv"><b>Verified creators</b><span class="mu">Every community mod is tested and approved before it appears here. No outside file can be imported into the game.</span></div></div>` +
+      `<aside class="card mdf">${modArt(cur)}<h2>${cur.n}</h2><div class="mdby">${kind(cur)} ${cur.by}</div><p>${cur.d}</p><div class="mdfg"><div><small>Content</small><b>${cur.what}</b></div><div><small>Version</small><b>${cur.ver}</b></div></div><div class="mdw">${note(cur)}</div>${btn(cur)}</aside></div>`;
+  }
+  const dlg = V.mdq
+    ? `<div class="mo" onclick="V.mdq=null;render()"><div class="card" style="max-width:520px" onclick="event.stopPropagation()"><h2>Add ${(L.find((m) => m.id == V.mdq) || {}).n} to your career?</h2><p>A season is under way: a new club can’t join a league that has already started.</p><div class="mdw">① The club joins the League at the start of next season, in ${dvName(DVN)}.<br>② It will also appear in your next new careers.</div><div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px"><button onclick="V.mdq=null;render()">Cancel</button><button onclick="modInst('${V.mdq}',0)">Next careers only</button><button class="p" onclick="modInst('${V.mdq}',1)">Add to my career</button></div></div></div>`
+    : '';
+  return `<div class="mds"><div class="mdtop"><button onclick="V.mods=0;V.menu=1;render()">← Menu</button><h1>Mods</h1><span class="mu">Selected and verified content for Galactik Manager</span></div><nav class="mdtabs">${tabs}</nav>${body}</div>${dlg}`;
+}
+// Bouton « Installer » : demande confirmation si le mod ajoute un club à la carrière en cours.
+function modAsk(id) {
+  const m = modList().find((x) => x.id == id);
+  if (m && m.cl && S && !modInCar(m)) {
+    V.mdq = id;
+    return render();
+  }
+  modInst(id, 0);
+}
+// Installe et active un mod ; avec car=1, son club rejoindra la carrière en cours la saison suivante.
+function modInst(id, car) {
+  const o = modSt();
+  o[id] = { on: 1 };
+  modSave(o);
+  if (car && S && id == 'fcm') {
+    S.modq = (S.modq || []).filter((x) => x != id).concat([id]);
+    save();
+  }
+  V.mdq = null;
+  modApply();
+  render();
+}
+function modTog(id) {
+  const o = modSt();
+  if (!o[id]) return;
+  if (!o[id].on) return modAsk(id);
+  o[id].on = 0;
+  modSave(o);
+  // Désactivé avant le début de la saison suivante : le club n'arrive plus dans la carrière en cours.
+  if (!o[id].on && S && Array.isArray(S.modq)) {
+    S.modq = S.modq.filter((x) => x != id);
+    save();
+  }
+  modApply();
+  render();
+}
+function modDel(id) {
+  const o = modSt();
+  delete o[id];
+  modSave(o);
+  if (S && Array.isArray(S.modq)) {
+    S.modq = S.modq.filter((x) => x != id);
+    save();
+  }
+  modApply();
+  render();
+}
+// Remet à jour les clubs disponibles après un changement de mods.
+function modApply() {
+  try {
+    applyMod();
+    mkSync();
+  } catch (e) {}
 }
 // Bouton « Quitter » : sauvegarde automatique puis message d'au revoir.
 function quit() {
