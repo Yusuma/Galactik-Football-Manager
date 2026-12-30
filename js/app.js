@@ -2008,180 +2008,399 @@ const stLang = () =>
 // ======================================================================
 // Construit toute la page « Paramètres » (affichage, musique, notifications, sons, animation,
 // difficulté…).
-function setView() {
-  // Paramètres en onglets : chaque section est rangée dans un onglet ; « Audio » et « Musique » sont
-  // réunis dans « Audio et musique ». V.stt = onglet ouvert (le premier par défaut).
-  // Onglets regroupés : « Audio » + « Musique » → « Audio et musique » ; « Animation des matchs » +
-  // « Fonctionnement du jeu » → « Jeu ». Chaque partie garde son sous-titre dans l'onglet.
-  const GRP = [
-    { re: /^(Audio|Musique|Music)$/, i: '🔊', t: 'Audio et musique' },
-    { re: /^(Animation des matchs|Match animation|Fonctionnement du jeu|How the game works)$/, i: '⚽', t: 'Jeu' },
+// Paramètres (1.51.4.8) : disposition de la maquette « nouvelle DA ». Onglets en haut (Q / E),
+// réglages en lignes à gauche (‹ valeur ›), panneau d'explication à droite (texte, valeur par défaut),
+// barre du bas (Échap : retour, R : réglages par défaut de l'onglet). Les réglages s'appliquent
+// et s'enregistrent tout de suite, comme avant.
+// STR = lignes de l'onglet affiché (reconstruites à chaque affichage) ; V.sth = ligne mise en avant.
+let STR = [];
+const ONF = [
+  [0, 'Non'],
+  [1, 'Oui'],
+];
+// Liste des musiques seule (pour le tiroir de l'onglet Audio).
+const musList = () => {
+  const h = musSec(),
+    i = h.indexOf('<div class="mu" style="margin:8px 0 4px">');
+  return i >= 0 ? h.slice(i) : '';
+};
+// Fabrique de lignes. c = choix (‹ ›), s = curseur 0-100 %, a = action (bouton).
+const stC = (l, d, opts, get, set, def, x) => Object.assign({ t: 'c', l, d, opts, get, set, def }, x || {});
+const stKey = (k, l, d, opts, x) => stC(l, d, opts || ONF, () => ST[k], (v) => setS(k, v), STD[k], Object.assign({ k }, x || {}));
+const stS = (k, l, d, x) => Object.assign({ t: 's', k, l, d, def: STD[k] }, x || {});
+const stA = (l, d, btn, x) => Object.assign({ t: 'a', l, d, btn }, x || {});
+function stTabs() {
+  const vw = (v) => {
+    V.vw = v;
+    try {
+      localStorage.setItem('gmvw', v);
+    } catch (e) {}
+    render();
+  };
+  return [
+    {
+      k: 'audio',
+      t: 'Audio',
+      secs: [
+        {
+          t: 'Sons',
+          rows: [
+            stKey('snd', 'Sons activés', 'Sons synthétisés pour l’interface et les matchs. Désactivés, le jeu est silencieux (la musique se règle à part).'),
+            stS('vol', 'Volume des sons', 'Volume de tous les sons du jeu, de 0 à 100 %. Il suit l’oreille : 20 % sonne vraiment comme 20 % du maximum. À chaque lancement, il repart à 20 %.', { test: 1 }),
+            stKey('su', 'Sons d’interface', 'Clics sur les boutons et les menus.'),
+            stKey('sm', 'Sons de match', 'Buts et coups de sifflet pendant le match en direct.'),
+            stKey('sn', 'Sons de notification', 'Un son quand un nouveau message arrive dans la boîte de réception.'),
+          ],
+        },
+      ],
+    },
+    {
+      k: 'mus',
+      t: 'Musique',
+      secs: [
+        {
+          t: 'Lecture',
+          rows: [
+            stKey('mus', 'Musique activée', 'Lecture continue des pistes cochées dans la liste des musiques, juste en dessous.'),
+            stS('musv', 'Volume de la musique', 'Volume de la musique, de 0 à 100 %. À chaque lancement, il repart à 20 %.'),
+            stKey('mtn', 'Notification de piste', 'Affiche le titre et l’artiste en bas à droite à chaque changement de piste.'),
+            stKey('mshuf', 'Lecture aléatoire', 'Oui : les pistes sont tirées au hasard. Non : elles se suivent dans l’ordre de la liste.'),
+          ],
+          drawer: 1,
+        },
+      ],
+    },
+    {
+      k: 'jeu',
+      t: 'Jeu',
+      secs: [
+        {
+          t: 'Partie',
+          rows: [
+            stKey('as', 'Sauvegarde automatique', 'Sauvegarde la partie après chaque match, au retour au menu, toutes les 3 minutes si la partie a changé, et quand tu quittes le jeu.'),
+            stC(
+              'Difficulté',
+              'Facile : adversaires moins forts et budget plus large. Difficile : l’inverse. Elle s’applique aux nouvelles parties.',
+              [
+                [0, 'Facile'],
+                [1, 'Normal'],
+                [2, 'Difficile'],
+              ],
+              () => V.df ?? 1,
+              (v) => {
+                V.df = v;
+                render();
+              },
+              1,
+              { n: 'Ne change pas la partie en cours.' },
+            ),
+            stC(
+              'Événements de scénario',
+              'Police, sabotages, rumeurs… Des événements qui pimentent la carrière. Ils s’appliquent aux nouvelles parties.',
+              ONF,
+              () => (V.evt !== 0 ? 1 : 0),
+              (v) => {
+                V.evt = v;
+                render();
+              },
+              1,
+              { n: 'Ne change pas la partie en cours.' },
+            ),
+          ],
+        },
+      ],
+    },
+    {
+      k: 'match',
+      t: 'Match',
+      secs: [
+        {
+          t: 'Déroulement',
+          rows: [
+            stKey('sp', 'Vitesse des matchs', 'Vitesse d’affichage du match en direct.', [
+              [0, 'Lent'],
+              [1, 'Normal'],
+              [2, 'Rapide'],
+            ]),
+            stKey('anp', 'Rythme du match', 'Temps forts seulement : les phases sans tir passent très vite.', [
+              [0, 'Complet'],
+              [1, 'Temps forts'],
+            ]),
+            stKey('ht', 'Pause à la mi-temps', 'Arrête le match à la mi-temps pour modifier ton équipe et ta tactique.'),
+          ],
+        },
+        {
+          t: 'Animation',
+          rows: [
+            stKey('an', 'Nouvelle animation de match', 'Terrain 2D aux couleurs de la planète, passes et tirs fidèles au journal. Non : ancien terrain simple.'),
+            stKey('anfl', 'Aura de Fluide', 'Halo aux couleurs de l’équipe autour du joueur qui tire avec un Fluide (tirs cadrés uniquement).'),
+            stKey('anamb', 'Ambiance de foule', 'Bruits de stade pendant le match. Il faut aussi « Sons activés » et un volume au-dessus de 0.'),
+            stKey('anlite', 'Animations allégées', 'Moins d’effets, image plus légère : pour les ordinateurs modestes. Réduit aussi les ralentis visuels.'),
+          ],
+        },
+      ],
+    },
+    {
+      k: 'ui',
+      t: 'Interface',
+      secs: [
+        {
+          t: 'Langue et lisibilité',
+          rows: [
+            ...(LANGOK()
+              ? [
+                  stC(
+                    'Langue · Language',
+                    'Langue du jeu : français ou anglais. La page se recharge et ta partie est sauvegardée avant. Les anciens mails restent dans leur langue.',
+                    [
+                      ['fr', 'Français'],
+                      ['en', 'English'],
+                    ],
+                    LANG,
+                    (v) => setLang(v),
+                    'fr',
+                  ),
+                ]
+              : []),
+            stKey('zoom', 'Taille du texte', 'Agrandit le texte et toute l’interface.', [
+              [0, 'Normale'],
+              [1, '115 %'],
+              [2, '130 %'],
+            ]),
+            stKey('hc', 'Contraste élevé', 'Renforce les textes secondaires et les bordures pour qu’ils se lisent mieux.'),
+            stKey('hpb', 'Bulles d’aide « ? »', 'Affiche les petites bulles « ? » qui expliquent chaque élément du jeu.'),
+          ],
+        },
+        {
+          t: 'Affichage',
+          rows: [
+            stC(
+              'Affichage des joueurs',
+              'Cartes : une carte par joueur, avec sa photo. Liste : un tableau plus compact.',
+              [
+                ['c', 'Cartes'],
+                ['l', 'Liste'],
+              ],
+              () => (V.vw == 'l' ? 'l' : 'c'),
+              vw,
+              'c',
+            ),
+            stC(
+              'Couleurs du club',
+              'Oui : l’interface prend les couleurs de ton club. Non : thème violet par défaut.',
+              ONF,
+              () => (V.nth ? 0 : 1),
+              (v) => {
+                V.nth = !v;
+                render();
+              },
+              1,
+            ),
+            stKey('uxa', 'Animations de l’interface', 'Retour visible quand une action réussit, budget qui défile, transitions, rebond en bas de page. Non : l’écran change sans animation.'),
+            stKey('rm', 'Réduire les animations', 'Supprime les défilements et les transitions, pour un écran plus calme.'),
+          ],
+        },
+      ],
+    },
+    {
+      k: 'cmd',
+      t: 'Commandes',
+      secs: [
+        {
+          t: 'Clavier et confirmations',
+          rows: [
+            stKey(
+              'kb',
+              'Raccourcis clavier',
+              'Espace : continuer ou pause · M : messagerie · T : tactique · E : équipe · C : calendrier · F : finances · G : gestion · P : paramètres · Échap : fermer. Dans les paramètres : Q / E pour changer d’onglet, ↑ ↓ pour choisir un réglage, ← → pour le modifier.',
+            ),
+            stKey('cf', 'Confirmer en deux temps', 'Achats, ventes et prêts demandent un second clic pour confirmer : pas de mauvaise surprise.'),
+          ],
+        },
+      ],
+    },
+    {
+      k: 'ntf',
+      t: 'Notifications',
+      secs: [
+        {
+          t: 'Messages',
+          rows: [
+            stKey('ntm', 'Nouveaux mails', 'Prévient quand un message arrive dans la boîte de réception.'),
+            stKey('crm', 'Comptes rendus de match', 'Après chaque match, l’entraîneur adjoint envoie un compte rendu par mail.'),
+          ],
+        },
+        {
+          t: 'Progression',
+          rows: [
+            stKey('ntu', 'Déblocages', 'Titres, décorations, pistes et autres récompenses débloquées.'),
+            stKey('ntk', 'Compétences de manager', 'Prévient quand un point de compétence est disponible.'),
+            stKey('nta', 'Sauvegarde automatique', 'Affiche un message à chaque sauvegarde automatique de la partie.'),
+          ],
+        },
+      ],
+    },
+    {
+      k: 'data',
+      t: 'Données',
+      secs: [
+        {
+          t: 'Parties et réglages',
+          rows: [
+            stA('Sauvegardes', '5 emplacements et une sauvegarde automatique. Exporte une partie dans un fichier pour la garder ou la reprendre sur un autre appareil.', `<button onclick="V.sv=1;V.sn='';V.stp=0;V.menu=0;render()">Ouvrir</button>`),
+            stA('Tous les réglages par défaut', 'Remet tous les réglages de tous les onglets à leur valeur de départ. Tes parties ne changent pas.', `<button onclick="if(confirm('Remettre tous les réglages par défaut ?'))stReset()">Réinitialiser</button>`),
+          ],
+        },
+        {
+          t: 'Informations légales',
+          rows: [
+            stA('Mentions et confidentialité', 'Projet de fans non officiel, gratuit et sans but lucratif, non affilié aux ayants droit de « Galactik Football ». Sans cookie ni compte.', `<button onclick="V.lg='mn';render()">Lire</button>`),
+          ],
+        },
+      ],
+    },
   ];
-  const L = [],
-    sec = (i, t, b) => {
-      const g = GRP.find((x) => x.re.test(t));
-      if (!g) {
-        L.push({ i, t, b });
-        return '';
+}
+// Texte d'une valeur de choix (ou du défaut).
+const stOptL = (r, v) => ((r.opts || []).find((o) => String(o[0]) == String(v)) || [, ''])[1];
+const stDefL = (r) => (r.t == 's' ? r.def + ' %' : r.t == 'c' ? stOptL(r, r.def) : '');
+// Contrôle d'une ligne.
+function stCtl(r, i) {
+  if (r.t == 'a') return `<span class="stv">${r.btn}</span>`;
+  if (r.t == 's') {
+    const v = Math.round(ST[r.k] || 0);
+    return `<span class="stv sts"><output>${v} %</output><button class="sta" aria-label="Diminuer" onclick="stStep(${i},-1)">‹</button><input type="range" min="0" max="100" step="1" value="${v}" style="--p:${v}%" aria-label="${r.l}" oninput="volIn('${r.k}',this);this.parentNode.firstChild.textContent=this.value+' %'" ${r.test ? `onchange="sfx('test')"` : ''}><button class="sta" aria-label="Augmenter" onclick="stStep(${i},1)">›</button></span>`;
+  }
+  const cur = r.get(),
+    j = Math.max(
+      0,
+      r.opts.findIndex((o) => String(o[0]) == String(cur)),
+    );
+  return `<span class="stv stch"><button class="sta" aria-label="Choix précédent" onclick="stStep(${i},-1)">‹</button><span class="stcv"><b>${r.opts[j][1]}</b><span class="stk">${r.opts.map((o, x) => `<i class="${x == j ? 'on' : ''}" onclick="stPick(${i},${x})"></i>`).join('')}</span></span><button class="sta" aria-label="Choix suivant" onclick="stStep(${i},1)">›</button></span>`;
+}
+// Change la valeur d'une ligne (d = -1 ou +1).
+function stStep(i, d) {
+  const r = STR[i];
+  if (!r) return;
+  V.sth = i;
+  if (r.t == 's') {
+    const v = Math.max(0, Math.min(100, Math.round((ST[r.k] || 0) / 5) * 5 + d * 5));
+    setS(r.k, v);
+    if (r.test) sfx('test');
+    return render();
+  }
+  if (r.t != 'c') return;
+  const n = r.opts.length,
+    j = r.opts.findIndex((o) => String(o[0]) == String(r.get()));
+  r.set(r.opts[(((j < 0 ? 0 : j) + d) % n + n) % n][0]);
+}
+function stPick(i, x) {
+  const r = STR[i];
+  if (!r || r.t != 'c') return;
+  V.sth = i;
+  r.set(r.opts[x][0]);
+}
+// Panneau de droite : explication de la ligne survolée ou choisie.
+function stPanel(tab, r) {
+  if (!r) return '';
+  const df = stDefL(r);
+  return `<span class="stpk">${tab}</span><h3>${r.l}</h3><p>${r.d}</p>${df ? `<div class="stpd"><span>Par défaut :</span><b>${df}</b></div>` : ''}${r.n ? `<p class="stpn">${r.n}</p>` : ''}<div class="stpa" aria-hidden="true"></div>`;
+}
+// Survol ou focus d'une ligne : met à jour le panneau sans tout redessiner.
+function stHi(i) {
+  if (V.sth === i) return;
+  V.sth = i;
+  document.querySelectorAll('.strw').forEach((e) => e.classList.toggle('on', +e.dataset.i === i));
+  const p = document.getElementById('stpan'),
+    T = stTabs().find((x) => x.k == V.stt);
+  if (p && T) p.innerHTML = stPanel(T.t, STR[i]);
+}
+// Réglages par défaut de l'onglet ouvert.
+function stResetTab() {
+  STR.forEach((r) => {
+    if (r.k && r.k in STD) ST[r.k] = STD[r.k];
+    else if (r.t == 'c' && r.def != null && r.l != 'Langue · Language') r.set(r.def);
+  });
+  if (STR.some((r) => r.k == 'zoom')) A.big = ST.zoom > 0;
+  if (STR.some((r) => r.k == 'hc')) A.hc = !!ST.hc;
+  if (STR.some((r) => r.k == 'sp')) V.sp = ST.sp;
+  try {
+    localStorage.setItem('gm_a', JSON.stringify(A));
+  } catch (e) {}
+  stSave();
+  try {
+    sfxInit();
+    musSync('mus');
+    volApply();
+  } catch (e) {}
+  render();
+}
+// Quitter les paramètres (menu de départ ou partie).
+function stBack() {
+  if (V.stp) V.stp = 0;
+  else V.tab = 'ov';
+  render();
+}
+function setView() {
+  const TB = stTabs();
+  if (!TB.some((x) => x.k == V.stt)) V.stt = TB[0].k;
+  const T = TB.find((x) => x.k == V.stt);
+  STR = [];
+  const body = T.secs
+    .map(
+      (s) =>
+        `<h2 class="sth">${s.t}</h2><div class="strs">${s.rows
+          .map((r) => {
+            const i = STR.push(r) - 1;
+            return `<div class="strw${V.sth === i ? ' on' : ''}" data-i="${i}" tabindex="0" onmouseenter="stHi(${i})" onfocusin="stHi(${i})"><span class="stl2"><b>${r.l}</b><span class="mu">${r.d}</span></span>${stCtl(r, i)}</div>`;
+          })
+          .join('')}</div>${
+          s.drawer
+            ? `<details class="stdr"${V.mdo ? ' open' : ''} ontoggle="V.mdo=this.open"><summary><b>Liste des musiques</b><span class="mu">${MUS.length} piste${MUS.length > 1 ? 's' : ''} · cocher, réordonner, choisir où elles jouent</span></summary><div class="stdrb">${musList()}</div></details>`
+            : ''
+        }`,
+    )
+    .join('');
+  if (V.sth == null || !STR[V.sth]) V.sth = 0;
+  const tabs = TB.map((x) => `<button role="tab" aria-selected="${x === T}" class="${x === T ? 'on' : ''}" onclick="V.stt='${x.k}';V.sth=0;render()">${x.t}</button>`).join('');
+  return `<div class="stx"><div class="stxh"><h1>Paramètres</h1><span class="mu">Les réglages s’appliquent à tout le jeu, pas seulement à la partie en cours.</span></div><nav class="stxt" role="tablist" aria-label="Catégories de réglages"><span class="stkey" aria-hidden="true">Q</span>${tabs}<span class="stkey" aria-hidden="true">E</span></nav><div class="stxb"><div class="stxl">${body}</div><aside class="stxp" id="stpan" aria-label="Explication du réglage" aria-live="polite">${stPanel(T.t, STR[V.sth])}</aside></div><div class="stxf"><button onclick="stBack()"><span class="stkey">Échap</span>Retour</button><button onclick="stResetTab()"><span class="stkey">R</span><span>Réglages par défaut<span class="stfl"> de l’onglet</span></span></button><span class="stok">✓ Enregistré automatiquement</span></div></div>`;
+}
+// Clavier dans les paramètres : Q / E onglets, ↑ ↓ réglage, ← → valeur, R défaut de l'onglet, Échap retour.
+document.addEventListener(
+  'keydown',
+  (e) => {
+    try {
+      const on = V.stp || (S && V.tab == 'set' && !V.menu && !V.ed && !V.hv);
+      if (!on || V.lg || e.ctrlKey || e.metaKey || e.altKey || !document.querySelector('.stx')) return;
+      const tg = e.target && e.target.tagName;
+      if (tg == 'INPUT' && e.target.type != 'range') return;
+      if (tg == 'SELECT' || tg == 'TEXTAREA') return;
+      const TB = stTabs(),
+        ti = Math.max(
+          0,
+          TB.findIndex((x) => x.k == V.stt),
+        ),
+        k = e.key;
+      let done = 1;
+      if (k == 'q' || k == 'Q' || k == 'a' || k == 'A') ((V.stt = TB[(ti + TB.length - 1) % TB.length].k), (V.sth = 0), render());
+      else if (k == 'e' || k == 'E') ((V.stt = TB[(ti + 1) % TB.length].k), (V.sth = 0), render());
+      else if (k == 'ArrowDown' || k == 'ArrowUp') {
+        V.sth = Math.max(0, Math.min(STR.length - 1, (V.sth || 0) + (k == 'ArrowDown' ? 1 : -1)));
+        render();
+        const el = document.querySelector('.strw.on');
+        if (el) el.focus();
+      } else if ((k == 'ArrowLeft' || k == 'ArrowRight') && tg != 'INPUT') stStep(V.sth || 0, k == 'ArrowRight' ? 1 : -1);
+      else if (k == 'r' || k == 'R') stResetTab();
+      else if (k == 'Escape') stBack();
+      else done = 0;
+      if (done) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
       }
-      const o = L.find((x) => x.g === g),
-        sb = `<div class="stsub">${i} ${t}</div>` + b;
-      // « Audio » passe en tête de son onglet, sans sous-titre (la musique suit avec le sien).
-      const au = t == 'Audio';
-      if (o) o.b = au ? b + o.b : o.b + sb;
-      else L.push({ i: g.i, t: g.t, b: au ? b : sb, g });
-      return '';
-    };
-  const out = setView0(sec);
-  if (!L.some((x) => x.t == V.stt)) V.stt = L[0] && L[0].t;
-  const cur = L.find((x) => x.t == V.stt) || L[0];
-  const tabs = `<div class="sttb" role="tablist">${L.map(
-      (x) =>
-        `<button role="tab" aria-selected="${x === cur}" class="${x === cur ? 'on' : ''}" data-k="${x.t}" onclick="V.stt=this.dataset.k;render()">${x.i} ${x.t}</button>`,
-    ).join('')}</div>`;
-  return out.replace('<div class="stg">', `${tabs}<div class="stg sttp"><div class="card stc" data-fk="stt:${cur.t}"><h2>${cur.i} ${cur.t}</h2>${cur.b}</div>`);
-}
-function setView0(sec) {
-  return (
-    `<div class="stw">${V.stp ? '<div class="ctl"><button class="p" onclick="V.stp=0;render()">← Retour</button></div>' : ''}<h1 style="margin:6px 0 10px">⚙️ Paramètres</h1><div class="mu" style="margin-bottom:8px">Les réglages sont enregistrés automatiquement sur cet appareil.</div><div class="stg">` +
-    sec(
-      '🖥️',
-      'Affichage',
-      stLang() +
-      stSel(
-        'zoom',
-        'Taille du texte',
-        [
-          [0, 'Normale'],
-          [1, 'Grande (115 %)'],
-          [2, 'Très grande (130 %)'],
-        ],
-        'Agrandit le texte et l’interface.',
-      ) +
-        stSw('hc', 'Contraste élevé', 'Renforce les textes secondaires et les bordures.') +
-        stSw('rm', 'Réduire les animations', 'Supprime défilements et transitions.') +
-        `<label class="stl"><span><b>Affichage des joueurs</b><span class="mu">Cartes ou liste.</span></span><select onchange="V.vw=this.value;try{localStorage.setItem('gmvw',V.vw)}catch(e){}render()"><option value="c" ${V.vw != 'l' ? 'selected' : ''}>Cartes</option><option value="l" ${V.vw == 'l' ? 'selected' : ''}>Liste</option></select></label><label class="stl"><span><b>Interface aux couleurs du club</b><span class="mu">Sinon, thème violet par défaut.</span></span><span class="sw"><input type="checkbox" ${V.nth ? '' : 'checked'} onchange="V.nth=!this.checked;render()"><i></i></span></label>` +
-        stSw('hpb', 'Bulles d’aide « ? »', 'Affiche les petites bulles d’explication.'),
-    ) +
-    sec('🎵', 'Musique', musSec()) +
-    sec(
-      '✉',
-      'Notifications',
-      stSw('ntm', 'Nouveaux mails', 'Prévient quand un message arrive dans la boîte de réception.') +
-        stSw('crm', 'Comptes rendus de match', 'Après chaque match, l’entraîneur adjoint envoie un compte rendu par mail.') +
-        stSw('ntu', 'Déblocages', 'Titres, décorations, pistes et autres récompenses.') +
-        stSw('ntk', 'Compétences de manager', 'Prévient quand un point de compétence est disponible.') +
-        stSw(
-          'nta',
-          'Sauvegarde automatique',
-          'Affiche un message à chaque sauvegarde automatique de la partie.',
-        ),
-    ) +
-    sec(
-      '🔊',
-      'Audio',
-      stSw('snd', 'Sons activés', 'Sons synthétisés pour l’interface et les matchs.') +
-        volSlider('vol', 'Volume', 'onchange="sfx(\'test\')"') +
-        stSw('su', 'Sons d’interface', 'Clics sur les boutons et menus.') +
-        stSw('sm', 'Sons de match', 'Buts et coups de sifflet.') +
-        stSw('sn', 'Sons de notification', 'Nouveau message dans la boîte de réception.') +
-        `<div class="ctl" style="margin-top:6px"><button onclick="sfx('test')">▶ Tester le son</button></div>`,
-    ) +
-    sec(
-      '⚽',
-      'Animation des matchs',
-      stSw(
-        'an',
-        'Nouvelle animation de match',
-        'Terrain 2D aux couleurs de la planète, passes et tirs fidèles au journal. Désactivée : ancien terrain simple.',
-      ) +
-        stSw(
-          'anfl',
-          'Aura de Fluide',
-          'Halo aux couleurs de l’équipe autour du joueur qui tire avec un Fluide (tirs cadrés uniquement).',
-        ) +
-        stSw(
-          'anamb',
-          'Ambiance de foule',
-          'Bruits de stade pendant le match (nécessite « Sons activés » et un volume non nul).',
-        ) +
-        stSel(
-          'anp',
-          'Rythme du match',
-          [
-            [0, 'Match complet'],
-            [1, 'Temps forts seulement'],
-          ],
-          'Temps forts seulement : les phases sans tir passent très vite.',
-        ) +
-        stSw(
-          'anlite',
-          'Animations allégées',
-          'Moins d’effets, image plus légère : pour les ordinateurs modestes. Réduit aussi les ralentis visuels.',
-        ),
-    ) +
-    sec(
-      '🎮',
-      'Contrôles',
-      stSw('uxa', 'Animations de l’interface', 'Retour visible quand une action réussit, budget qui défile, transitions, rebond en bas de page. Désactivé : l’écran change sans animation.') +
-      stSw(
-        'kb',
-        'Raccourcis clavier',
-        'Espace : continuer / pause · M : messagerie · T : tactique · E : équipe · C : calendrier · F : finances · G : gestion · P : paramètres · Échap : fermer.',
-      ) +
-        stSw(
-          'cf',
-          'Confirmer en deux touches',
-          'Achats, ventes et prêts demandent une seconde touche pour confirmer.',
-        ),
-    ) +
-    sec(
-      '⚽',
-      'Fonctionnement du jeu',
-      stSel(
-        'sp',
-        'Vitesse des matchs',
-        [
-          [0, 'Lent'],
-          [1, 'Normal'],
-          [2, 'Rapide'],
-        ],
-        'Vitesse d’affichage du match en direct.',
-      ) +
-        stSw('ht', 'Pause à la mi-temps', 'Arrête le match pour modifier votre équipe.') +
-        stSw(
-          'as',
-          'Sauvegarde automatique',
-          'Après chaque match, au retour au menu, toutes les 3 minutes si la partie a changé, et quand tu quittes la page.',
-        ) +
-        stSelV(
-          'df',
-          'Difficulté (nouvelles parties)',
-          [
-            [0, 'Facile'],
-            [1, 'Normal'],
-            [2, 'Difficile'],
-          ],
-          'Ne change pas la partie en cours.',
-          1,
-        ) +
-        stSwV('evt', 'Événements de scénario (nouvelles parties)', 'Police, sabotages, etc.'),
-    ) +
-    sec(
-      '📋',
-      'Informations légales',
-      `<div class="mu" style="margin-bottom:6px">Projet de fans non officiel, gratuit et sans but lucratif, non affilié aux ayants droit de « Galactik Football ». Sans cookie ni compte.</div><div class="ctl">${legLinks()}</div>`,
-    ) +
-    sec(
-      '🗂️',
-      'Données',
-      `<div class="ctl"><button onclick="V.sv=1;V.sn='';V.stp=0;V.menu=0;render()">📂 Sauvegardes</button><button onclick="if(confirm('Remettre tous les réglages par défaut ?'))stReset()">↺ Réinitialiser les réglages</button></div>`,
-    ) +
-    `</div><div class="ctl" style="margin-top:12px">${V.stp ? '<button class="p" onclick="V.stp=0;render()">← Retour</button>' : ''}</div></div>`
-  );
-}
-
-// Liste déroulante pour un réglage de la partie en cours.
+    } catch (x) {}
+  },
+  true,
+);
 const stSelV = (k, l, o, d) =>
   `<label class="stl"><span><b>${l}</b><span class="mu">${d}</span></span><select onchange="V.df=+this.value">${o.map(([v, n]) => `<option value="${v}" ${(V.df ?? 1) == v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
 // Interrupteur pour un réglage de la partie en cours.
@@ -2655,7 +2874,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.4.6';
+  GV = '1.51.4.8';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -7393,9 +7612,9 @@ function statView() {
       rec = (a) => {
         const w = a.filter((x) => x.g > x.c).length,
           d = a.filter((x) => x.g == x.c).length;
-        return w + 'V ' + d + 'N ' + (a.length - w - d) + 'D';
+        return recT(w, d, a.length - w - d);
       };
-    h += `<h2>Saison ${S.season}</h2><div class="stg2 wide">${stT('Classement', rk + 'e', 'sur ' + grpOf(t).length)}${stT('Points', t.pts, t.pl + ' matchs')}${stT('Bilan', t.w + 'V ' + t.d + 'N ' + t.l + 'D')}${stT('Buts', t.gf + ' – ' + t.ga, 'diff. ' + (t.gf - t.ga > 0 ? '+' : '') + (t.gf - t.ga))}${stT('Possession', ts.n ? Math.round(ts.po / n) + ' %' : '–')}${stT('Tirs / match', ts.n ? (ts.sh / n).toFixed(1) : '–', ts.sh ? 'dont ' + Math.round((100 * ts.ot) / ts.sh) + ' % cadrés' : '')}${stT('Passes / match', ts.n ? Math.round(ts.ps / n) : '–')}${stT('Fautes / match', ts.n ? (ts.fa / n).toFixed(1) : '–')}</div>`;
+    h += `<h2>Saison ${S.season}</h2><div class="stg2 wide">${stT('Classement', ordT(rk), 'sur ' + grpOf(t).length)}${stT('Points', t.pts, t.pl + ' matchs')}${stT('Bilan', recT(t.w, t.d, t.l))}${stT('Buts', t.gf + ' – ' + t.ga, 'diff. ' + (t.gf - t.ga > 0 ? '+' : '') + (t.gf - t.ga))}${stT('Possession', ts.n ? Math.round(ts.po / n) + ' %' : '–')}${stT('Tirs / match', ts.n ? (ts.sh / n).toFixed(1) : '–', ts.sh ? 'dont ' + Math.round((100 * ts.ot) / ts.sh) + ' % cadrés' : '')}${stT('Passes / match', ts.n ? Math.round(ts.ps / n) : '–')}${stT('Fautes / match', ts.n ? (ts.fa / n).toFixed(1) : '–')}</div>`;
     h += `<div class="card"><b>Classement match après match</b>${stSp(
       L.map((x) => x.rk),
       { inv: 1, min: 1, max: grpOf(t).length, l0: 'J1', l1: 'J' + L.length },
@@ -7419,7 +7638,7 @@ function statView() {
             .reverse()
             .map(
               (x) =>
-                `<tr><td>${x.s}</td><td>${x.rk}e</td><td>${x.pts}</td><td>${x.w}-${x.d}-${x.l}</td><td>${x.gf}-${x.ga}</td></tr>`,
+                `<tr><td>${x.s}</td><td>${ordT(x.rk)}</td><td>${x.pts}</td><td>${x.w}-${x.d}-${x.l}</td><td>${x.gf}-${x.ga}</td></tr>`,
             )
             .join('') +
           `</table>`
@@ -7961,7 +8180,7 @@ function render() {
     return;
   }
   if (V.hv) {
-    a.innerHTML = '<button onclick="V.hv=0;V.menu=1;render()">← Menu</button>' + tutoView();
+    a.innerHTML = tutoView();
     return;
   }
   if (V.mods) {
@@ -9789,7 +10008,8 @@ function edView() {
     fl(V.ep.map((p, j) => [p, j]))
       .map(([p, j]) =>
         pc(
-          p,
+          // Joueurs de l'éditeur : énergie et statistiques par défaut pour l'affichage en cartes.
+          Object.assign({ e: 100, g: 0, a: 0, mp: 0 }, p),
           '',
           `prof('ed',${j})`,
           `<div><button style="padding:0 6px" onclick="event.stopPropagation();snap();V.ep.splice(${j},1);render()">✕</button></div>`,
@@ -10411,7 +10631,7 @@ function pnum(t, p) {
   if (!p[K]) {
     const used = new Set(t.sq.map((x) => x[K]).filter(Boolean));
     // Numéros retirés au Hall of Fame : plus attribués dans le club.
-    if (K == 'num' && t === me() && typeof hofNums == 'function') hofNums().forEach((n) => used.add(n));
+    if (K == 'num' && S && t === me() && typeof hofNums == 'function') hofNums().forEach((n) => used.add(n));
     let h = 7;
     for (const c of p.n) h = (h * 31 + c.charCodeAt(0)) % 100003;
     let n = p.p == 'GK' && !used.has(1) ? 1 : 2 + (h % 98);
@@ -15379,12 +15599,19 @@ const TU = [
     'Niveau : force d’un joueur. Énergie : forme du moment. Fl : Fluide du joueur. Crédits : argent du club. Confiance : avis du conseil. Pressing : intensité de récupération du ballon. Titulaire : joueur sur le terrain. Remplaçant : joueur sur le banc.',
   ],
 ];
-// Page « Aide » (tutoriel).
+// Page « Aide » (tutoriel), 1.51.4.8 : chapitres rangés en catégories (onglets), en cases sur
+// plusieurs colonnes, et le chapitre choisi se lit dans le panneau de droite. Plus besoin de défiler.
+const TUC = [
+  ['deb', 'Débuter', ['But du jeu', 'Créer une nouvelle carrière', 'Les onglets', 'Jouer une journée', 'Sauvegardes', 'Installer le jeu', 'Glossaire']],
+  ['eq', 'Équipe et tactique', ['L’effectif et les joueurs', 'La tactique', 'Consignes tactiques', 'Les Fluides', 'Fluide, origine et nausées', 'Entraînement, moral et derbys', 'L’onglet Entraînement', 'Les blessures', 'Profil et contrats']],
+  ['mt', 'Matchs et compétitions', ['Le match en direct', 'Le match plein écran', 'Calendrier et classement', 'Divisions, montées et descentes', 'La coupe', 'Calendrier et jours sans match', 'Les adversaires', 'Conférences de presse', 'Tifo des supporters']],
+  ['cl', 'Club et argent', ['Argent, transferts et staff', 'Vendre un joueur', 'Offres sur vos joueurs', 'Les prêts', 'Enchères en direct', 'Le stade', 'Gestion et finances', 'Licence de club', 'Quota de joueurs étrangers']],
+  ['vie', 'Vie du club', ['Les messages (✉️)', 'Carrière, difficulté et marché', 'Événements', 'Agenda, Arcadia News et vestiaire', 'La Galerie', 'Défis de Clamp', 'Contenu de la série et contenu fictif']],
+  ['tcg', 'Galactik Cartes', ['Galactik Cartes : le jeu de cartes', 'Galactik Cartes : boosters et collection', 'Galactik Cartes : decks et duels', 'Galactik Cartes : succès, Collector et Légendes']],
+  ['opt', 'Options', ['Éditeur de mods et transfert d’équipes', 'Accessibilité et confort', 'Langue et musique']],
+];
 function tutoView() {
-  const o = V.tu ?? 0;
-  return (
-    (S ? '<div class="card"><button class="p" onclick="tourGo(0)">🎓 Lancer la visite guidée</button></div>' : '<div class="card mu">La visite guidée se lance depuis une partie (menu « Visite guidée » ou page Aide).</div>') +
-    TU.concat(
+  const ALL = TU.concat(
       NBU()
         ? [
             [
@@ -15393,13 +15620,35 @@ function tutoView() {
             ],
           ]
         : [],
-    )
-      .map(
-        ([t, b], i) =>
-          `<div class="card" style="cursor:pointer" onclick="V.tu=${o == i ? -1 : i};render()"><b>${o == i ? '▾' : '▸'} ${i + 1}. ${t}</b>${o == i ? `<div style="margin-top:6px">${b}</div>` : ''}</div>`,
-      )
-      .join('')
-  );
+    ),
+    byT = new Map(ALL.map((x, i) => [x[0], i])),
+    // Catégories : chapitres connus de chaque onglet ; ceux qui n'y sont pas vont dans « Vie du club ».
+    used = new Set(),
+    C = TUC.map(([k, t, L]) => {
+      const I = L.map((n) => byT.get(n)).filter((i) => i != null);
+      I.forEach((i) => used.add(i));
+      return { k, t, I };
+    });
+  ALL.forEach((x, i) => {
+    if (!used.has(i)) C.find((c) => c.k == 'vie').I.push(i);
+  });
+  const q = (V.tuq || '').trim().toLowerCase(),
+    cat = C.find((c) => c.k == V.tuc) || C[0],
+    I = q ? ALL.map((x, i) => i).filter((i) => (ALL[i][0] + ' ' + ALL[i][1]).toLowerCase().includes(q)) : cat.I;
+  if (!I.includes(V.tu)) V.tu = I[0] ?? -1;
+  const cur = ALL[V.tu],
+    teaser = (b) => {
+      const f = b.split(/(?<=[.!?])\s/)[0];
+      return f.length > 90 ? f.slice(0, 88).replace(/\s+\S*$/, '') + '…' : f;
+    },
+    tabs = C.map((c) => `<button class="${!q && c === cat ? 'on' : ''}" onclick="V.tuc='${c.k}';V.tuq='';V.tu=-1;render()">${c.t}<span class="tuxn">${c.I.length}</span></button>`).join(''),
+    tiles = I.length
+      ? I.map(
+          (i) =>
+            `<button class="tuxc${i == V.tu ? ' on' : ''}" onclick="V.tu=${i};render();if(innerWidth<=1000){const p=document.querySelector('.tuxp');if(p)p.scrollIntoView({block:'start',behavior:'smooth'})}" aria-pressed="${i == V.tu}"><b>${ALL[i][0]}</b><span>${teaser(ALL[i][1])}</span></button>`,
+        ).join('')
+      : '<div class="mde"><b>Aucun chapitre ne correspond à ta recherche.</b><span class="mu">Essaie un autre mot : tactique, Fluide, transfert…</span></div>';
+  return `<div class="tux"><div class="tuxh"><div class="tuxt">${V.hv ? '<button class="mdbk" onclick="V.hv=0;V.menu=1;render()">← Menu</button>' : ''}<h1>Tutoriel</h1><span class="mu">${ALL.length} chapitres pour tout comprendre, rangés par thème.</span></div><div class="tuxa"><label class="mdq"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Rechercher dans l’aide" aria-label="Rechercher dans l’aide" value="${(V.tuq || '').replace(/"/g, '&quot;')}" oninput="V.tuq=this.value;clearTimeout(V.tuqt);V.tuqt=setTimeout(()=>{render();const e=document.querySelector('.tuxa input');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)"></label>${S ? '<button class="p" onclick="tourGo(0)">🎓 Visite guidée</button>' : ''}</div></div><nav class="stxt tuxtb" role="tablist" aria-label="Thèmes de l’aide">${tabs}</nav><div class="tuxb"><div class="tuxg">${tiles}</div><article class="stxp tuxp" aria-live="polite">${cur ? `<span class="stpk">${q ? 'Recherche' : cat.t}</span><h3>${cur[0]}</h3><p>${cur[1]}</p>` : ''}</article></div>${S ? '' : '<p class="mu tuxm">La visite guidée se lance depuis une partie (menu « Visite guidée » ou page Aide).</p>'}</div>`;
 }
 // Étapes de la visite guidée racontées par Clamp (l'étape Galactik Cartes n'apparaît que si le jeu de cartes est activé) : [page affichée, titre, texte]. Chaque étape ouvre la page
 // dont elle parle ; {N} est remplacé par le nombre d'étapes.
@@ -19466,6 +19715,10 @@ function ovView() {
 // (Textes en français et en anglais directement ici : ovT(fr, en).)
 const ovT = (fr, en) => (LANG() == 'en' ? en : fr);
 const ovPl = (n, fr, en) => n + ' ' + ovT(fr, en) + (n > 1 ? 's' : '');
+// Rang en texte (1er, 2e… / 1st, 2nd…) et bilan victoires-nuls-défaites (3V 2N 7D / 3W 2D 7L).
+const ordT = (k) =>
+  LANG() == 'en' ? k + (k % 10 == 1 && k % 100 != 11 ? 'st' : k % 10 == 2 && k % 100 != 12 ? 'nd' : k % 10 == 3 && k % 100 != 13 ? 'rd' : 'th') : k + (k == 1 ? 'er' : 'e');
+const recT = (w, d, l) => (LANG() == 'en' ? `${w}W ${d}D ${l}L` : `${w}V ${d}N ${l}D`);
 const ovOrd = (k) => (LANG() == 'en' ? `${k}<sup>${k % 10 == 1 && k != 11 ? 'st' : k % 10 == 2 && k != 12 ? 'nd' : k % 10 == 3 && k != 13 ? 'rd' : 'th'}</sup>` : `${k}<sup>${k == 1 ? 'er' : 'e'}</sup>`);
 function ovRace(t) {
   const tile = (l, v, sub, st) => `<div class="ovr ${st || ''}"><small>${l}</small><b>${v}</b><span>${sub}</span></div>`,
@@ -19889,8 +20142,9 @@ function profBox() {
   ensure(p);
   const at = attrs(p),
     sq = f.k == 'sq',
-    tm = [...S.teams, ...(S.alt ? S.alt.teams : [])].find((t) => t.sq && t.sq.includes(p)),
-    T0 = tm || me(),
+    // Sans partie en cours (éditeur de mods) : pas d'équipe, la fiche s'affiche quand même.
+    tm = S ? [...S.teams, ...(S.alt ? S.alt.teams : [])].find((t) => t.sq && t.sq.includes(p)) : null,
+    T0 = tm || (S ? me() : { name: p.og || '', sq: V.ep || [] }),
     st = p.ss || {},
     pcol = { GK: '#e0a526', DEF: '#3b8fe8', MID: '#2fb36b', ATT: '#e5484d' }[p.p] || '#888',
     PN = { GK: 'Gardien', DEF: 'Défenseur', MID: 'Milieu', ATT: 'Attaquant' }[p.p],
@@ -20623,64 +20877,75 @@ function modList() {
   return L;
 }
 // Image d'un mod : couleurs du club et écusson.
-const modArt = (m) =>
+const modArt = (m, big) =>
   m.id == 'fcm'
-    ? `<span class="mdi" style="background:radial-gradient(circle at 78% 20%,${MKD.ac}66,transparent 55%),linear-gradient(135deg,${MKD.pal[0]},#2a2210 60%,${MKD.pal[1]}55)"><img alt="" src="${lgU('mk')}"></span>`
+    ? `<span class="mdi${big ? ' mdib' : ''}" style="background:radial-gradient(circle at ${big ? '72% 50%' : '78% 20%'},${MKD.ac}${big ? '88' : '66'},transparent ${big ? '45%' : '55%'}),linear-gradient(135deg,#0b0d18 30%,#2a2210 65%,${MKD.pal[1]}66)"><img alt="" src="${lgU('mk')}"></span>`
     : `<span class="mdi" style="background:radial-gradient(circle at 78% 20%,#3ddc9766,transparent 55%),linear-gradient(135deg,#141833,#1d2a4a)"><b>${m.n.slice(0, 2).toUpperCase()}</b></span>`;
 // Le club d'un mod est-il déjà dans la carrière en cours ?
 const modInCar = (m) => !!S && m.id == 'fcm' && (mkHas(MKD.n) || (S.modq || []).includes('fcm'));
 function modsView() {
-  const L = modList(),
+  // Disposition de la maquette (1.51.4.8) : toute la largeur, colonne principale à gauche,
+  // fiche du mod choisi à droite (toujours visible), recherche en haut à droite.
+  const q = (V.mdsq || '').trim().toLowerCase(),
+    L = modList(),
+    LQ = L.filter((m) => !q || (m.n + ' ' + m.by + ' ' + m.what).toLowerCase().includes(q)),
     st = modSt(),
     tab = V.mdt || 'cat',
     cur = L.find((m) => m.id == V.mds) || L[0],
     kind = (m) => `<span class="mdk ${m.kind}">${m.kind == 'off' ? 'Officiel' : 'Vérifié'}</span>`,
     tile = (m) =>
-      `<div role="button" tabindex="0" class="mdc${m.id == cur.id ? ' on' : ''}" onclick="V.mds='${m.id}';V.mdt='cat';render()">${modArt(m)}${st[m.id] ? '<i class="mdok">Installé</i>' : ''}<b>${m.n}</b><small>${m.kind == 'off' ? 'Officiel' : 'Vérifié'} · ${m.by}</small><small>${m.what}</small></div>`,
+      `<div role="button" tabindex="0" class="mdc${m.id == cur.id ? ' on' : ''}" onclick="V.mds='${m.id}';render()" onkeydown="if(event.key=='Enter')this.click()">${modArt(m)}${st[m.id] ? '<i class="mdok">Installé</i>' : ''}<b>${m.n}</b><small>${m.kind == 'off' ? 'Officiel' : 'Vérifié'} · ${m.by}</small><small class="mdcw">${m.what}</small></div>`,
     note = (m) =>
       m.cl
         ? modInCar(m)
           ? 'Ce club est déjà dans ta carrière en cours.'
           : S
             ? 'Ajoute un club : dans ta carrière en cours, il rejoindra la Ligue au début de la saison suivante.'
-            : 'Ajoute un club : il rejoindra la Ligue de ta prochaine carrière.'
+            : 'Ajoute des clubs : en cours de partie, ils rejoignent la Ligue à la saison suivante.'
         : 'Ne touche à aucun club : s’active à tout moment.',
     btn = (m) =>
       !st[m.id]
         ? `<button class="p mdb" onclick="modAsk('${m.id}')">Installer</button>`
         : `<button class="mdb" onclick="modTog('${m.id}')">${st[m.id].on ? 'Désactiver' : 'Activer'}</button>`,
+    empty = (t) => `<div class="mde"><b>${t}</b><span class="mu">Les prochains mods de cette catégorie apparaîtront ici.</span></div>`,
+    grid = (A) => (A.length ? `<div class="mdgr">${A.map(tile).join('')}</div>` : empty(q ? 'Aucun mod ne correspond à ta recherche.' : 'Aucun mod pour l’instant.')),
     tabs = [
       ['cat', 'À la une'],
       ['eq', 'Équipes'],
+      ['pl', 'Joueurs'],
+      ['ki', 'Maillots et ballons'],
       ['lib', 'Ma bibliothèque'],
     ]
       .map(([k, l]) => `<button class="${tab == k ? 'on' : ''}" onclick="V.mdt='${k}';render()">${l}</button>`)
-      .join('');
-  let body;
+      .join(''),
+    creators = `<div class="mdv"><span class="mdvi" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><span class="mdvt"><b>Créateurs vérifiés</b><span>Chaque mod de la communauté est testé et validé avant d’apparaître ici. Aucun fichier extérieur ne peut être importé dans le jeu.</span></span><button class="mdvl" onclick="V.mods=0;V.menu=1;V.fb=1;render()">Proposer un mod ›</button></div>`;
+  let main;
   if (tab == 'lib') {
-    const I = L.filter((m) => st[m.id]);
-    body = I.length
-      ? `<p class="mu">Les mods actifs s’appliquent à tes nouvelles carrières. Un club déjà arrivé dans une carrière y reste, même si tu désactives son mod.</p>` +
-        I.map(
-          (m, i) =>
-            `<div class="mdl"><span class="mdn">${i + 1}</span>${modArt(m)}<span class="mdlt"><b>${m.n}</b><small>${m.by} · ${m.what}</small></span><label class="sw" title="Activer ou désactiver"><input type="checkbox" aria-label="Activer ${m.n}"${st[m.id].on ? ' checked' : ''} onchange="modTog('${m.id}')"><i></i></label><button class="mdx" onclick="modDel('${m.id}')">Désinstaller</button></div>`,
-        ).join('')
-      : '<div class="card"><p class="mu">Aucun mod installé pour l’instant. Ouvre « À la une » pour en choisir un.</p></div>';
-  } else {
+    const I = LQ.filter((m) => st[m.id]);
+    main =
+      `<h2 class="mdsh">Ma bibliothèque</h2><p class="mu" style="margin:0">Les mods actifs s’appliquent à tes nouvelles carrières. Un club déjà arrivé dans une carrière y reste, même si tu désactives son mod.</p>` +
+      (I.length
+        ? I.map(
+            (m, i) =>
+              `<div class="mdl${m.id == cur.id ? ' on' : ''}" onclick="if(!event.target.closest('button,label'))V.mds='${m.id}',render()"><span class="mdn">${i + 1}</span>${modArt(m)}<span class="mdlt"><b>${m.n}</b><small>${m.by} · ${m.what}</small></span><label class="sw" title="Activer ou désactiver"><input type="checkbox" aria-label="Activer ${m.n}"${st[m.id].on ? ' checked' : ''} onchange="modTog('${m.id}')"><i></i></label><button class="mdx" onclick="modDel('${m.id}')">Désinstaller</button></div>`,
+          ).join('')
+        : empty('Aucun mod installé pour l’instant. Ouvre « À la une » pour en choisir un.'));
+  } else if (tab == 'pl') main = `<h2 class="mdsh">Joueurs</h2>` + grid(LQ.filter((m) => m.tag == 'Joueurs'));
+  else if (tab == 'ki') main = `<h2 class="mdsh">Maillots et ballons</h2>` + grid(LQ.filter((m) => m.tag == 'Maillots'));
+  else if (tab == 'eq') main = `<h2 class="mdsh">Équipes</h2>` + grid(LQ.filter((m) => m.tag == 'Équipes')) + creators;
+  else {
     const F = L[0];
-    body =
-      `<div class="mdg"><div class="mdm">` +
-      (tab == 'cat'
-        ? `<div role="button" tabindex="0" class="mdh" onclick="V.mds='${F.id}';render()">${modArt(F)}<span class="mdht"><i class="mdk off">À la une · ${F.kind == 'off' ? 'Officiel' : 'Vérifié'}</i><b>${F.n}</b><small>${F.d}</small></span></div>`
-        : '') +
-      `<h2>Équipes</h2><div class="mdgr">${L.filter((m) => m.tag == 'Équipes').map(tile).join('')}</div>` +
-      `<div class="card mdv"><b>Créateurs vérifiés</b><span class="mu">Chaque mod de la communauté est testé et validé avant d’apparaître ici. Aucun fichier extérieur ne peut être importé dans le jeu.</span></div></div>` +
-      `<aside class="card mdf">${modArt(cur)}<h2>${cur.n}</h2><div class="mdby">${kind(cur)} ${cur.by}</div><p>${cur.d}</p><div class="mdfg"><div><small>Contenu</small><b>${cur.what}</b></div><div><small>Version</small><b>${cur.ver}</b></div></div><div class="mdw">${note(cur)}</div>${btn(cur)}</aside></div>`;
+    main =
+      `<div role="button" tabindex="0" class="mdh" onclick="V.mds='${F.id}';render()" onkeydown="if(event.key=='Enter')this.click()">${modArt(F, 1)}<span class="mdht"><i class="mdk off">À la une · ${F.kind == 'off' ? 'Officiel' : 'Vérifié'}</i><b>${F.n}</b><small>${F.d}</small></span></div>` +
+      `<div class="mdsh2"><h2 class="mdsh">Équipes</h2><span class="mu">Trier : les plus récents</span></div>` +
+      grid(LQ.filter((m) => m.tag == 'Équipes')) +
+      creators;
   }
+  const panel = `<aside class="mdf">${modArt(cur)}<div class="mdfb"><h2>${cur.n}</h2><div class="mdby">${kind(cur)} ${cur.by}</div><p>${cur.d}</p><div class="mdfg"><div><small>Contenu</small><b>${cur.what}</b></div><div><small>Version</small><b>${cur.ver} · pour ${GV.split('.').slice(0, 3).join('.')}</b></div></div><div class="mdw">${note(cur)}</div>${btn(cur)}</div></aside>`;
   const dlg = V.mdq
     ? `<div class="mo" onclick="V.mdq=null;render()"><div class="card" style="max-width:520px" onclick="event.stopPropagation()"><h2>Ajouter ${(L.find((m) => m.id == V.mdq) || {}).n} à ta carrière ?</h2><p>Une saison est en cours : un nouveau club ne peut pas entrer dans un championnat déjà commencé.</p><div class="mdw">① Le club rejoint la Ligue au début de la saison suivante, en ${dvName(DVN)}.<br>② Il apparaîtra aussi dans tes prochaines nouvelles carrières.</div><div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px"><button onclick="V.mdq=null;render()">Annuler</button><button onclick="modInst('${V.mdq}',0)">Prochaines carrières seulement</button><button class="p" onclick="modInst('${V.mdq}',1)">Ajouter à ma carrière</button></div></div></div>`
     : '';
-  return `<div class="mds"><div class="mdtop"><button onclick="V.mods=0;V.menu=1;render()">← Menu</button><h1>Mods</h1><span class="mu">Contenus sélectionnés et vérifiés pour Galactik Manager</span></div><nav class="mdtabs">${tabs}</nav>${body}</div>${dlg}`;
+  return `<div class="mds"><div class="mdtop"><div class="mdtl"><button class="mdbk" onclick="V.mods=0;V.menu=1;render()">← Menu</button><h1>Mods</h1><span class="mu">Contenus sélectionnés et vérifiés pour Galactik Manager</span></div><label class="mdq"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Rechercher un mod" aria-label="Rechercher un mod" value="${(V.mdsq || '').replace(/"/g, '&quot;')}" oninput="V.mdsq=this.value;clearTimeout(V.mdqt);V.mdqt=setTimeout(()=>{render();const e=document.querySelector('.mdq input');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)"></label></div><nav class="mdtabs">${tabs}</nav><div class="mdg"><div class="mdm">${main}</div>${panel}</div></div>${dlg}`;
 }
 // Bouton « Installer » : demande confirmation si le mod ajoute un club à la carrière en cours.
 function modAsk(id) {

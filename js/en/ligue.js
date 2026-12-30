@@ -311,7 +311,7 @@ function lgOverView() {
     L = t.sq.map((p, i) => [p, i]).filter(([p]) => !p.rv && lgFor(p, t));
   return `<div class="mo" style="z-index:150"><div class="card" role="dialog" aria-modal="true" aria-labelledby="lgot" style="max-width:520px;width:100%;max-height:90vh;overflow:auto">
 <b id="lgot" style="font-size:18px">Too many foreign players</b>
-<p>In ${dvName(dvOf(t))}, ${t.name} may field at most <b>${q}</b> joueur${q > 1 ? 's' : ''} from a planet other than ${planet(t.name)}. You have <b>${n}</b> outside the reserves.</p>
+<p>In ${dvName(dvOf(t))}, ${t.name} may field at most <b>${q}</b> player${q > 1 ? 's' : ''} from a planet other than ${planet(t.name)}. You have <b>${n}</b> outside the reserves.</p>
 <p class="mu">Choose ${n - q} player${n - q > 1 ? 's' : ''} to move to the reserves. They can no longer play, but you can sell or loan them. Then sign players from ${planet(t.name)}.</p>
 ${L.map(([p, i]) => `<div class="row" style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--bd)"><span style="flex:1"><b>${p.n}</b> <span class="mu">· ${p.p} · ${p.o} · ${planet(p.og || '')}</span></span><button onclick="lgRv(${i})">To reserves</button></div>`).join('')}
 </div></div>`;

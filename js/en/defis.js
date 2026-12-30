@@ -82,7 +82,7 @@ function dcView() {
     h += `<div class="card dcp"><div class="ctl" style="justify-content:space-between"><b>${c.ic} ${c.n}</b><span class="mu">${p ? p.n : ''}</span></div><div class="mu" style="margin:4px 0 8px">${c.d}</div><div class="dcv"><canvas id="dcc" width="640" height="360" onpointerdown="dcPtr(event,1)" onpointermove="dcPtr(event,0)" onpointerup="dcPtrUp()" onpointerleave="dcPtrUp()"></canvas></div>`;
     if (G.st == 'end') {
       const m = G.m;
-      h += `<div class="dcres"><div class="dcmed" style="--mc:${m >= 0 ? DCMC[m] : '#888'}">${m >= 0 ? 'Medal ' + DCM[m].toLowerCase() : 'No medal'}</div><div><b>${G.sc}</b> ${c.u} · bronze ${c.th[0]}, silver ${c.th[1]}, gold ${c.th[2]}</div><div class="mu">${G.rw || ''}</div><button class="p" onclick="dcBack()">Back to the challenges</button></div>`;
+      h += `<div class="dcres"><div class="dcmed" style="--mc:${m >= 0 ? DCMC[m] : '#888'}">${m >= 0 ? DCM[m] + ' medal' : 'No medal'}</div><div><b>${G.sc}</b> ${c.u} · bronze ${c.th[0]}, silver ${c.th[1]}, gold ${c.th[2]}</div><div class="mu">${G.rw || ''}</div><button class="p" onclick="dcBack()">Back to the challenges</button></div>`;
     }
     h += `</div></div>`;
     return h;

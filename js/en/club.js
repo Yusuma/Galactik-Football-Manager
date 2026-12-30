@@ -204,7 +204,7 @@ function hofGal(sec) {
       }).join('')
     : `<div class="mu" style="padding:4px 2px">No legends yet. Any player who retires at the club after at least 5 seasons, or with 60 goals + assists, or 2 individual titles, enters the Hall of Fame.</div>`;
   const ex =
-    `<div class="mu" style="margin:0 0 8px">${hp('hof')} Statues at the stadium: ${ns} / ${HOF_MX} (billetterie +${Math.round(ns * HOF_G * 100)} %).${nx.length ? ` On the way to the Hall of Fame: ${nx.map((p) => p.n).join(', ')}.` : ''}</div>` +
+    `<div class="mu" style="margin:0 0 8px">${hp('hof')} Statues at the stadium: ${ns} / ${HOF_MX} (ticketing +${Math.round(ns * HOF_G * 100)} %).${nx.length ? ` On the way to the Hall of Fame: ${nx.map((p) => p.n).join(', ')}.` : ''}</div>` +
     (S.tifoL ? `<div class="hoftf"><div class="mu">Supporters' latest tifo (${S.tifoL.w}, ${S.tifoL.y}) · ${S.tifoN || 1} unfurled${(S.tifoN || 1) > 1 ? 's' : ''} in total</div>${tifoSvg(S.tifoL, 300)}</div>` : '');
   return sec('Hall of Fame', L.length ? L.length + ' legend' + (L.length > 1 ? 's' : '') : '', body, ex);
 }

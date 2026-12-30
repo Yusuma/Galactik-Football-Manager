@@ -1169,7 +1169,7 @@ function fwBox() {
       k = kitOf(t),
       C = (S.coaches || []).length,
       full = C >= 3;
-    return `<div class="mo"><div class="card fwc"><div class="mu" style="text-transform:uppercase;letter-spacing:.14em">Farewell ceremony</div><h1 style="margin:4px 0 8px">${r.n}</h1><div>${jersey(k, r.num, r.n, 120)}</div><div class="mu" style="margin:6px 0">${RTP[r.p] || r.p} · ${r.age} years old · rating ${r.o}${r.ys ? ' · ' + r.ys + ' season' + (r.ys > 1 ? 's' : '') + ' at the club' : ''}</div><div>${r.g} goal${r.g > 1 ? 's' : ''} · ${r.a} assist${r.a > 1 ? 's' : ''} assist${r.a > 1 ? 's' : ''}</div>${
+    return `<div class="mo"><div class="card fwc"><div class="mu" style="text-transform:uppercase;letter-spacing:.14em">Farewell ceremony</div><h1 style="margin:4px 0 8px">${r.n}</h1><div>${jersey(k, r.num, r.n, 120)}</div><div class="mu" style="margin:6px 0">${RTP[r.p] || r.p} · ${r.age} years old · rating ${r.o}${r.ys ? ' · ' + r.ys + ' season' + (r.ys > 1 ? 's' : '') + ' at the club' : ''}</div><div>${r.g} goal${r.g > 1 ? 's' : ''} · ${r.a} assist${r.a > 1 ? 's' : ''}</div>${
       r.tt.length
         ? `<div style="margin:8px 0">` +
           r.tt
@@ -1386,7 +1386,7 @@ function galView() {
     mus = musL.map((x) => (unl(x.lk) ? tile(1, '🎵', x.t, x.a, okl('Unlocked')) : tile(0, '', '? ? ?', 'A secret to discover.'))).join('');
   return (
     `<div class="glw"><h1>Gallery</h1><div class="mu" style="margin-bottom:8px">Your rewards for this career. They reset with a new career.</div>` +
-    `<div class="gstat"><div ${gsGo('Club titles')}><b>${nClub} / ${kinds.length}</b>club titles</div><div ${gsGo('Player titles')}><b>${nPt} / ${pk.length}</b>player titles</div><div ${gsGo('Career achievements')}><b>${nAch} / ${achK.length}</b>career achievements</div>${tcgOn() ? tcgGalStat(nTcS, tck.length) : ''}${typeof dcGalStat == 'function' ? dcGalStat() : ''}${typeof hofGalStat == 'function' ? hofGalStat() : ''}<div ${gsGo('Kit decorations')}><b>${KDEC.filter((d) => unl('kd_' + d[0])).length} / ${KDEC.length}</b>kit decorations</div>${musL.length ? `<div ${gsGo('Bonus music')}><b>${musL.filter((x) => unl(x.lk)).length} / ${musL.length}</b>musiques bonus</div>` : ''}<div ${gsGo('ballons')}><b>${ballStat().join(' / ')}</b>ballons</div></div>` +
+    `<div class="gstat"><div ${gsGo('Club titles')}><b>${nClub} / ${kinds.length}</b>club titles</div><div ${gsGo('Player titles')}><b>${nPt} / ${pk.length}</b>player titles</div><div ${gsGo('Career achievements')}><b>${nAch} / ${achK.length}</b>career achievements</div>${tcgOn() ? tcgGalStat(nTcS, tck.length) : ''}${typeof dcGalStat == 'function' ? dcGalStat() : ''}${typeof hofGalStat == 'function' ? hofGalStat() : ''}<div ${gsGo('Kit decorations')}><b>${KDEC.filter((d) => unl('kd_' + d[0])).length} / ${KDEC.length}</b>kit decorations</div>${musL.length ? `<div ${gsGo('Bonus music')}><b>${musL.filter((x) => unl(x.lk)).length} / ${musL.length}</b>bonus tracks</div>` : ''}<div ${gsGo('ballons')}><b>${ballStat().join(' / ')}</b>balls</div></div>` +
     `<div class="gl1">` +
     sec('Club titles', `${nClub} / ${kinds.length}`, kinds.map(ttT).join(''), R.tt.length ? `<div style="margin:2px 0 8px"><button onclick="V.ttl=1;render()">Choose the displayed title</button></div>` : '') +
     sec('Player titles', `${nPt} / ${pk.length}`, pk.map(ptT).join('')) +
@@ -2008,180 +2008,399 @@ const stLang = () =>
 // ======================================================================
 // Construit toute la page « Paramètres » (affichage, musique, notifications, sons, animation,
 // difficulté…).
-function setView() {
-  // Paramètres en onglets : chaque section est rangée dans un onglet ; « Audio » et « Musique » sont
-  // réunis dans « Audio et musique ». V.stt = onglet ouvert (le premier par défaut).
-  // Onglets regroupés : « Audio » + « Musique » → « Audio et musique » ; « Animation des matchs » +
-  // « Fonctionnement du jeu » → « Jeu ». Chaque partie garde son sous-titre dans l'onglet.
-  const GRP = [
-    { re: /^(Audio|Musique|Music)$/, i: '🔊', t: 'Audio and music' },
-    { re: /^(Animation des matchs|Match animation|Fonctionnement du jeu|How the game works)$/, i: '⚽', t: 'Game' },
+// Paramètres (1.51.4.8) : disposition de la maquette « nouvelle DA ». Onglets en haut (Q / E),
+// réglages en lignes à gauche (‹ valeur ›), panneau d'explication à droite (texte, valeur par défaut),
+// barre du bas (Échap : retour, R : réglages par défaut de l'onglet). Les réglages s'appliquent
+// et s'enregistrent tout de suite, comme avant.
+// STR = lignes de l'onglet affiché (reconstruites à chaque affichage) ; V.sth = ligne mise en avant.
+let STR = [];
+const ONF = [
+  [0, 'No'],
+  [1, 'Yes'],
+];
+// Liste des musiques seule (pour le tiroir de l'onglet Audio).
+const musList = () => {
+  const h = musSec(),
+    i = h.indexOf('<div class="mu" style="margin:8px 0 4px">');
+  return i >= 0 ? h.slice(i) : '';
+};
+// Fabrique de lignes. c = choix (‹ ›), s = curseur 0-100 %, a = action (bouton).
+const stC = (l, d, opts, get, set, def, x) => Object.assign({ t: 'c', l, d, opts, get, set, def }, x || {});
+const stKey = (k, l, d, opts, x) => stC(l, d, opts || ONF, () => ST[k], (v) => setS(k, v), STD[k], Object.assign({ k }, x || {}));
+const stS = (k, l, d, x) => Object.assign({ t: 's', k, l, d, def: STD[k] }, x || {});
+const stA = (l, d, btn, x) => Object.assign({ t: 'a', l, d, btn }, x || {});
+function stTabs() {
+  const vw = (v) => {
+    V.vw = v;
+    try {
+      localStorage.setItem('gmvw', v);
+    } catch (e) {}
+    render();
+  };
+  return [
+    {
+      k: 'audio',
+      t: 'Audio',
+      secs: [
+        {
+          t: 'Sounds',
+          rows: [
+            stKey('snd', 'Sound on', 'Synthesised sounds for the interface and matches. Off, the game is silent (music is set separately).'),
+            stS('vol', 'Sound volume', 'Volume of all game sounds, from 0 to 100%. It follows the ear: 20% really sounds like 20% of the maximum. It goes back to 20% at every launch.', { test: 1 }),
+            stKey('su', 'Interface sounds', 'Clicks on buttons and menus.'),
+            stKey('sm', 'Match sounds', 'Goals and whistles during the live match.'),
+            stKey('sn', 'Notification sounds', 'A sound when a new message arrives in the inbox.'),
+          ],
+        },
+      ],
+    },
+    {
+      k: 'mus',
+      t: 'Music',
+      secs: [
+        {
+          t: 'Playback',
+          rows: [
+            stKey('mus', 'Music on', 'Continuous playback of the tracks ticked in the music list, just below.'),
+            stS('musv', 'Music volume', 'Music volume, from 0 to 100%. It goes back to 20% at every launch.'),
+            stKey('mtn', 'Track notification', 'Shows the title and artist at the bottom right whenever the track changes.'),
+            stKey('mshuf', 'Shuffle', 'Yes: tracks are picked at random. No: they follow the order of the list.'),
+          ],
+          drawer: 1,
+        },
+      ],
+    },
+    {
+      k: 'jeu',
+      t: 'Game',
+      secs: [
+        {
+          t: 'Game',
+          rows: [
+            stKey('as', 'Autosave', 'Saves the game after every match, when you go back to the menu, every 3 minutes if the game has changed, and when you quit.'),
+            stC(
+              'Difficulty',
+              'Easy: weaker opponents and a bigger budget. Hard: the opposite. It applies to new games.',
+              [
+                [0, 'Easy'],
+                [1, 'Normal'],
+                [2, 'Hard'],
+              ],
+              () => V.df ?? 1,
+              (v) => {
+                V.df = v;
+                render();
+              },
+              1,
+              { n: 'Does not change the current game.' },
+            ),
+            stC(
+              'Story events',
+              'Police, sabotage, rumours… Events that spice up your career. They apply to new games.',
+              ONF,
+              () => (V.evt !== 0 ? 1 : 0),
+              (v) => {
+                V.evt = v;
+                render();
+              },
+              1,
+              { n: 'Does not change the current game.' },
+            ),
+          ],
+        },
+      ],
+    },
+    {
+      k: 'match',
+      t: 'Match',
+      secs: [
+        {
+          t: 'Flow',
+          rows: [
+            stKey('sp', 'Match speed', 'Display speed of the live match.', [
+              [0, 'Slow'],
+              [1, 'Normal'],
+              [2, 'Fast'],
+            ]),
+            stKey('anp', 'Match pace', 'Highlights only: phases without shots go by very fast.', [
+              [0, 'Full'],
+              [1, 'Highlights'],
+            ]),
+            stKey('ht', 'Pause at half-time', 'Stops the match at half-time so you can change your team and tactics.'),
+          ],
+        },
+        {
+          t: 'Animation',
+          rows: [
+            stKey('an', 'New match animation', '2D pitch in the planet’s colours, passes and shots true to the log. No: old simple pitch.'),
+            stKey('anfl', 'Flux aura', 'Halo in the team\'s colours around the player shooting with a Flux (shots on target only).'),
+            stKey('anamb', 'Crowd atmosphere', 'Stadium noise during the match. “Sounds on” and a volume above 0 are needed too.'),
+            stKey('anlite', 'Lighter animations', 'Fewer effects, lighter picture: for modest computers. Also reduces visual slow motion.'),
+          ],
+        },
+      ],
+    },
+    {
+      k: 'ui',
+      t: 'Interface',
+      secs: [
+        {
+          t: 'Language and readability',
+          rows: [
+            ...(LANGOK()
+              ? [
+                  stC(
+                    'Langue · Language',
+                    'Game language: French or English. The page reloads and your game is saved first. Old emails stay in their language.',
+                    [
+                      ['fr', 'Français'],
+                      ['en', 'English'],
+                    ],
+                    LANG,
+                    (v) => setLang(v),
+                    'fr',
+                  ),
+                ]
+              : []),
+            stKey('zoom', 'Text size', 'Enlarges the text and the whole interface.', [
+              [0, 'Normal'],
+              [1, '115 %'],
+              [2, '130 %'],
+            ]),
+            stKey('hc', 'High contrast', 'Strengthens secondary text and borders so they read better.'),
+            stKey('hpb', '“?” help bubbles', 'Shows the little “?” bubbles that explain each element of the game.'),
+          ],
+        },
+        {
+          t: 'Display',
+          rows: [
+            stC(
+              'Player display',
+              'Cards: one card per player, with their photo. List: a more compact table.',
+              [
+                ['c', 'Cards'],
+                ['l', 'List'],
+              ],
+              () => (V.vw == 'l' ? 'l' : 'c'),
+              vw,
+              'c',
+            ),
+            stC(
+              'Club colours',
+              'Yes: the interface takes your club’s colours. No: default purple theme.',
+              ONF,
+              () => (V.nth ? 0 : 1),
+              (v) => {
+                V.nth = !v;
+                render();
+              },
+              1,
+            ),
+            stKey('uxa', 'Interface animations', 'Visible feedback when an action succeeds, scrolling budget, transitions, bounce at the bottom of the page. No: the screen changes without animation.'),
+            stKey('rm', 'Reduce animations', 'Removes scrolling effects and transitions, for a calmer screen.'),
+          ],
+        },
+      ],
+    },
+    {
+      k: 'cmd',
+      t: 'Controls',
+      secs: [
+        {
+          t: 'Keyboard and confirmations',
+          rows: [
+            stKey(
+              'kb',
+              'Keyboard shortcuts',
+              'Space: continue or pause · M: inbox · T: tactics · E: squad · C: calendar · F: finances · G: management · P: settings · Esc: close. In the settings: Q / E to change tab, ↑ ↓ to pick a setting, ← → to change it.',
+            ),
+            stKey('cf', 'Confirm in two steps', 'Purchases, sales and loans need a second click to confirm: no nasty surprises.'),
+          ],
+        },
+      ],
+    },
+    {
+      k: 'ntf',
+      t: 'Notifications',
+      secs: [
+        {
+          t: 'Messages',
+          rows: [
+            stKey('ntm', 'New mail', 'Alerts you when a message arrives in the inbox.'),
+            stKey('crm', 'Match reports', 'After each match, the assistant coach sends a report by mail.'),
+          ],
+        },
+        {
+          t: 'Progress',
+          rows: [
+            stKey('ntu', 'Unlocks', 'Titles, decorations, tracks and other unlocked rewards.'),
+            stKey('ntk', 'Manager skills', 'Alerts you when a skill point is available.'),
+            stKey('nta', 'Autosave', 'Shows a message every time the game autosaves.'),
+          ],
+        },
+      ],
+    },
+    {
+      k: 'data',
+      t: 'Data',
+      secs: [
+        {
+          t: 'Games and settings',
+          rows: [
+            stA('Saves', '5 slots and an autosave. Export a game to a file to keep it or continue it on another device.', `<button onclick="V.sv=1;V.sn='';V.stp=0;V.menu=0;render()">Open</button>`),
+            stA('All settings to default', 'Resets every setting in every tab to its starting value. Your games don’t change.', `<button onclick="if(confirm('Reset all settings to default?'))stReset()">Reset</button>`),
+          ],
+        },
+        {
+          t: 'Legal information',
+          rows: [
+            stA('Legal notice and privacy', 'Unofficial fan project, free and non-profit, not affiliated with the rights holders of “Galactik Football”. No cookies, no account.', `<button onclick="V.lg='mn';render()">Read</button>`),
+          ],
+        },
+      ],
+    },
   ];
-  const L = [],
-    sec = (i, t, b) => {
-      const g = GRP.find((x) => x.re.test(t));
-      if (!g) {
-        L.push({ i, t, b });
-        return '';
+}
+// Texte d'une valeur de choix (ou du défaut).
+const stOptL = (r, v) => ((r.opts || []).find((o) => String(o[0]) == String(v)) || [, ''])[1];
+const stDefL = (r) => (r.t == 's' ? r.def + ' %' : r.t == 'c' ? stOptL(r, r.def) : '');
+// Contrôle d'une ligne.
+function stCtl(r, i) {
+  if (r.t == 'a') return `<span class="stv">${r.btn}</span>`;
+  if (r.t == 's') {
+    const v = Math.round(ST[r.k] || 0);
+    return `<span class="stv sts"><output>${v} %</output><button class="sta" aria-label="Decrease" onclick="stStep(${i},-1)">‹</button><input type="range" min="0" max="100" step="1" value="${v}" style="--p:${v}%" aria-label="${r.l}" oninput="volIn('${r.k}',this);this.parentNode.firstChild.textContent=this.value+' %'" ${r.test ? `onchange="sfx('test')"` : ''}><button class="sta" aria-label="Increase" onclick="stStep(${i},1)">›</button></span>`;
+  }
+  const cur = r.get(),
+    j = Math.max(
+      0,
+      r.opts.findIndex((o) => String(o[0]) == String(cur)),
+    );
+  return `<span class="stv stch"><button class="sta" aria-label="Previous choice" onclick="stStep(${i},-1)">‹</button><span class="stcv"><b>${r.opts[j][1]}</b><span class="stk">${r.opts.map((o, x) => `<i class="${x == j ? 'on' : ''}" onclick="stPick(${i},${x})"></i>`).join('')}</span></span><button class="sta" aria-label="Next choice" onclick="stStep(${i},1)">›</button></span>`;
+}
+// Change la valeur d'une ligne (d = -1 ou +1).
+function stStep(i, d) {
+  const r = STR[i];
+  if (!r) return;
+  V.sth = i;
+  if (r.t == 's') {
+    const v = Math.max(0, Math.min(100, Math.round((ST[r.k] || 0) / 5) * 5 + d * 5));
+    setS(r.k, v);
+    if (r.test) sfx('test');
+    return render();
+  }
+  if (r.t != 'c') return;
+  const n = r.opts.length,
+    j = r.opts.findIndex((o) => String(o[0]) == String(r.get()));
+  r.set(r.opts[(((j < 0 ? 0 : j) + d) % n + n) % n][0]);
+}
+function stPick(i, x) {
+  const r = STR[i];
+  if (!r || r.t != 'c') return;
+  V.sth = i;
+  r.set(r.opts[x][0]);
+}
+// Panneau de droite : explication de la ligne survolée ou choisie.
+function stPanel(tab, r) {
+  if (!r) return '';
+  const df = stDefL(r);
+  return `<span class="stpk">${tab}</span><h3>${r.l}</h3><p>${r.d}</p>${df ? `<div class="stpd"><span>Default:</span><b>${df}</b></div>` : ''}${r.n ? `<p class="stpn">${r.n}</p>` : ''}<div class="stpa" aria-hidden="true"></div>`;
+}
+// Survol ou focus d'une ligne : met à jour le panneau sans tout redessiner.
+function stHi(i) {
+  if (V.sth === i) return;
+  V.sth = i;
+  document.querySelectorAll('.strw').forEach((e) => e.classList.toggle('on', +e.dataset.i === i));
+  const p = document.getElementById('stpan'),
+    T = stTabs().find((x) => x.k == V.stt);
+  if (p && T) p.innerHTML = stPanel(T.t, STR[i]);
+}
+// Réglages par défaut de l'onglet ouvert.
+function stResetTab() {
+  STR.forEach((r) => {
+    if (r.k && r.k in STD) ST[r.k] = STD[r.k];
+    else if (r.t == 'c' && r.def != null && r.l != 'Langue · Language') r.set(r.def);
+  });
+  if (STR.some((r) => r.k == 'zoom')) A.big = ST.zoom > 0;
+  if (STR.some((r) => r.k == 'hc')) A.hc = !!ST.hc;
+  if (STR.some((r) => r.k == 'sp')) V.sp = ST.sp;
+  try {
+    localStorage.setItem('gm_a', JSON.stringify(A));
+  } catch (e) {}
+  stSave();
+  try {
+    sfxInit();
+    musSync('mus');
+    volApply();
+  } catch (e) {}
+  render();
+}
+// Quitter les paramètres (menu de départ ou partie).
+function stBack() {
+  if (V.stp) V.stp = 0;
+  else V.tab = 'ov';
+  render();
+}
+function setView() {
+  const TB = stTabs();
+  if (!TB.some((x) => x.k == V.stt)) V.stt = TB[0].k;
+  const T = TB.find((x) => x.k == V.stt);
+  STR = [];
+  const body = T.secs
+    .map(
+      (s) =>
+        `<h2 class="sth">${s.t}</h2><div class="strs">${s.rows
+          .map((r) => {
+            const i = STR.push(r) - 1;
+            return `<div class="strw${V.sth === i ? ' on' : ''}" data-i="${i}" tabindex="0" onmouseenter="stHi(${i})" onfocusin="stHi(${i})"><span class="stl2"><b>${r.l}</b><span class="mu">${r.d}</span></span>${stCtl(r, i)}</div>`;
+          })
+          .join('')}</div>${
+          s.drawer
+            ? `<details class="stdr"${V.mdo ? ' open' : ''} ontoggle="V.mdo=this.open"><summary><b>Music list</b><span class="mu">${MUS.length} track${MUS.length > 1 ? 's' : ''} · tick, reorder, choose where they play</span></summary><div class="stdrb">${musList()}</div></details>`
+            : ''
+        }`,
+    )
+    .join('');
+  if (V.sth == null || !STR[V.sth]) V.sth = 0;
+  const tabs = TB.map((x) => `<button role="tab" aria-selected="${x === T}" class="${x === T ? 'on' : ''}" onclick="V.stt='${x.k}';V.sth=0;render()">${x.t}</button>`).join('');
+  return `<div class="stx"><div class="stxh"><h1>Settings</h1><span class="mu">Settings apply to the whole game, not just the current game.</span></div><nav class="stxt" role="tablist" aria-label="Settings categories"><span class="stkey" aria-hidden="true">Q</span>${tabs}<span class="stkey" aria-hidden="true">E</span></nav><div class="stxb"><div class="stxl">${body}</div><aside class="stxp" id="stpan" aria-label="Setting explanation" aria-live="polite">${stPanel(T.t, STR[V.sth])}</aside></div><div class="stxf"><button onclick="stBack()"><span class="stkey">Esc</span>Back</button><button onclick="stResetTab()"><span class="stkey">R</span><span>Defaults<span class="stfl"> for this tab</span></span></button><span class="stok">✓ Saved automatically</span></div></div>`;
+}
+// Clavier dans les paramètres : Q / E onglets, ↑ ↓ réglage, ← → valeur, R défaut de l'onglet, Échap retour.
+document.addEventListener(
+  'keydown',
+  (e) => {
+    try {
+      const on = V.stp || (S && V.tab == 'set' && !V.menu && !V.ed && !V.hv);
+      if (!on || V.lg || e.ctrlKey || e.metaKey || e.altKey || !document.querySelector('.stx')) return;
+      const tg = e.target && e.target.tagName;
+      if (tg == 'INPUT' && e.target.type != 'range') return;
+      if (tg == 'SELECT' || tg == 'TEXTAREA') return;
+      const TB = stTabs(),
+        ti = Math.max(
+          0,
+          TB.findIndex((x) => x.k == V.stt),
+        ),
+        k = e.key;
+      let done = 1;
+      if (k == 'q' || k == 'Q' || k == 'a' || k == 'A') ((V.stt = TB[(ti + TB.length - 1) % TB.length].k), (V.sth = 0), render());
+      else if (k == 'e' || k == 'E') ((V.stt = TB[(ti + 1) % TB.length].k), (V.sth = 0), render());
+      else if (k == 'ArrowDown' || k == 'ArrowUp') {
+        V.sth = Math.max(0, Math.min(STR.length - 1, (V.sth || 0) + (k == 'ArrowDown' ? 1 : -1)));
+        render();
+        const el = document.querySelector('.strw.on');
+        if (el) el.focus();
+      } else if ((k == 'ArrowLeft' || k == 'ArrowRight') && tg != 'INPUT') stStep(V.sth || 0, k == 'ArrowRight' ? 1 : -1);
+      else if (k == 'r' || k == 'R') stResetTab();
+      else if (k == 'Escape') stBack();
+      else done = 0;
+      if (done) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
       }
-      const o = L.find((x) => x.g === g),
-        sb = `<div class="stsub">${i} ${t}</div>` + b;
-      // « Audio » passe en tête de son onglet, sans sous-titre (la musique suit avec le sien).
-      const au = t == 'Audio';
-      if (o) o.b = au ? b + o.b : o.b + sb;
-      else L.push({ i: g.i, t: g.t, b: au ? b : sb, g });
-      return '';
-    };
-  const out = setView0(sec);
-  if (!L.some((x) => x.t == V.stt)) V.stt = L[0] && L[0].t;
-  const cur = L.find((x) => x.t == V.stt) || L[0];
-  const tabs = `<div class="sttb" role="tablist">${L.map(
-      (x) =>
-        `<button role="tab" aria-selected="${x === cur}" class="${x === cur ? 'on' : ''}" data-k="${x.t}" onclick="V.stt=this.dataset.k;render()">${x.i} ${x.t}</button>`,
-    ).join('')}</div>`;
-  return out.replace('<div class="stg">', `${tabs}<div class="stg sttp"><div class="card stc" data-fk="stt:${cur.t}"><h2>${cur.i} ${cur.t}</h2>${cur.b}</div>`);
-}
-function setView0(sec) {
-  return (
-    `<div class="stw">${V.stp ? '<div class="ctl"><button class="p" onclick="V.stp=0;render()">← Back</button></div>' : ''}<h1 style="margin:6px 0 10px">⚙️ Settings</h1><div class="mu" style="margin-bottom:8px">Settings are saved automatically on this device.</div><div class="stg">` +
-    sec(
-      '🖥️',
-      'Display',
-      stLang() +
-      stSel(
-        'zoom',
-        'Text size',
-        [
-          [0, 'Normal'],
-          [1, 'Large (115%)'],
-          [2, 'Very large (130%)'],
-        ],
-        'Enlarges the text and the interface.',
-      ) +
-        stSw('hc', 'High contrast', 'Strengthens secondary text and borders.') +
-        stSw('rm', 'Reduce animations', 'Removes scrolling and transitions.') +
-        `<label class="stl"><span><b>Player display</b><span class="mu">Cards or list.</span></span><select onchange="V.vw=this.value;try{localStorage.setItem('gmvw',V.vw)}catch(e){}render()"><option value="c" ${V.vw != 'l' ? 'selected' : ''}>Cards</option><option value="l" ${V.vw == 'l' ? 'selected' : ''}>List</option></select></label><label class="stl"><span><b>Interface in club colours</b><span class="mu">Otherwise, default purple theme.</span></span><span class="sw"><input type="checkbox" ${V.nth ? '' : 'checked'} onchange="V.nth=!this.checked;render()"><i></i></span></label>` +
-        stSw('hpb', '“?” help bubbles', 'Shows the small explanation bubbles.'),
-    ) +
-    sec('🎵', 'Music', musSec()) +
-    sec(
-      '✉',
-      'Notifications',
-      stSw('ntm', 'New mail', 'Alerts you when a message arrives in the inbox.') +
-        stSw('crm', 'Match reports', 'After each match, the assistant coach sends a report by mail.') +
-        stSw('ntu', 'Unlocks', 'Titles, decorations, tracks and other rewards.') +
-        stSw('ntk', 'Manager skills', 'Alerts you when a skill point is available.') +
-        stSw(
-          'nta',
-          'Autosave',
-          'Shows a message every time the game autosaves.',
-        ),
-    ) +
-    sec(
-      '🔊',
-      'Audio',
-      stSw('snd', 'Sound on', 'Synthesised sounds for the interface and matches.') +
-        volSlider('vol', 'Volume', 'onchange="sfx(\'test\')"') +
-        stSw('su', 'Interface sounds', 'Clicks on buttons and menus.') +
-        stSw('sm', 'Match sounds', 'Goals and whistles.') +
-        stSw('sn', 'Notification sounds', 'New message in the inbox.') +
-        `<div class="ctl" style="margin-top:6px"><button onclick="sfx('test')">▶ Test the sound</button></div>`,
-    ) +
-    sec(
-      '⚽',
-      'Match animation',
-      stSw(
-        'an',
-        'New match animation',
-        '2D pitch in the planet\'s colours, passes and shots true to the match log. Off: old simple pitch.',
-      ) +
-        stSw(
-          'anfl',
-          'Flux aura',
-          'Halo in the team\'s colours around the player shooting with a Flux (shots on target only).',
-        ) +
-        stSw(
-          'anamb',
-          'Crowd atmosphere',
-          'Stadium noise during the match (requires “Sound on” and a non-zero volume).',
-        ) +
-        stSel(
-          'anp',
-          'Match pace',
-          [
-            [0, 'Full match'],
-            [1, 'Highlights only'],
-          ],
-          'Highlights only: phases without shots go by very fast.',
-        ) +
-        stSw(
-          'anlite',
-          'Lighter animations',
-          'Fewer effects, lighter picture: for modest computers. Also reduces visual slow motion.',
-        ),
-    ) +
-    sec(
-      '🎮',
-      'Controls',
-      stSw('uxa', 'Interface animations', 'Visible feedback when an action succeeds, rolling budget, transitions, bounce at the bottom of the page. Off: the screen changes without animation.') +
-      stSw(
-        'kb',
-        'Keyboard shortcuts',
-        'Space: continue / pause · M: inbox · T: tactics · E: squad · C: calendar · F: finances · G: management · P: settings · Esc: close.',
-      ) +
-        stSw(
-          'cf',
-          'Confirm with two taps',
-          'Purchases, sales and loans need a second tap to confirm.',
-        ),
-    ) +
-    sec(
-      '⚽',
-      'How the game works',
-      stSel(
-        'sp',
-        'Match speed',
-        [
-          [0, 'Slow'],
-          [1, 'Normal'],
-          [2, 'Fast'],
-        ],
-        'Display speed of the live match.',
-      ) +
-        stSw('ht', 'Pause at half-time', 'Stops the match so you can change your team.') +
-        stSw(
-          'as',
-          'Autosave',
-          'After each match, on returning to the menu, every 3 minutes if the game has changed, and when you leave the page.',
-        ) +
-        stSelV(
-          'df',
-          'Difficulty (new games)',
-          [
-            [0, 'Easy'],
-            [1, 'Normal'],
-            [2, 'Hard'],
-          ],
-          'Does not change the current game.',
-          1,
-        ) +
-        stSwV('evt', 'Scenario events (new games)', 'Police, sabotage, etc.'),
-    ) +
-    sec(
-      '📋',
-      'Legal information',
-      `<div class="mu" style="margin-bottom:6px">Unofficial fan project, free and non-profit, not affiliated with the rights holders of “Galactik Football”. No cookies, no account.</div><div class="ctl">${legLinks()}</div>`,
-    ) +
-    sec(
-      '🗂️',
-      'Data',
-      `<div class="ctl"><button onclick="V.sv=1;V.sn='';V.stp=0;V.menu=0;render()">📂 Saves</button><button onclick="if(confirm('Reset all settings to default?'))stReset()">↺ Reset settings</button></div>`,
-    ) +
-    `</div><div class="ctl" style="margin-top:12px">${V.stp ? '<button class="p" onclick="V.stp=0;render()">← Back</button>' : ''}</div></div>`
-  );
-}
-
-// Liste déroulante pour un réglage de la partie en cours.
+    } catch (x) {}
+  },
+  true,
+);
 const stSelV = (k, l, o, d) =>
   `<label class="stl"><span><b>${l}</b><span class="mu">${d}</span></span><select onchange="V.df=+this.value">${o.map(([v, n]) => `<option value="${v}" ${(V.df ?? 1) == v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
 // Interrupteur pour un réglage de la partie en cours.
@@ -2655,7 +2874,7 @@ function buildNat(ni) {
 // DV = numéro du format de sauvegarde. GV = numéro de version affiché dans le jeu (À CHANGER à
 // chaque mise à jour).
 const DV = 2,
-  GV = '1.51.4.6';
+  GV = '1.51.4.8';
 // Message à afficher lors d'une migration de vieille sauvegarde.
 let MG = null;
 // Transforme la partie en texte pour l'enregistrer.
@@ -7393,9 +7612,9 @@ function statView() {
       rec = (a) => {
         const w = a.filter((x) => x.g > x.c).length,
           d = a.filter((x) => x.g == x.c).length;
-        return w + 'V ' + d + 'N ' + (a.length - w - d) + 'D';
+        return recT(w, d, a.length - w - d);
       };
-    h += `<h2>Season ${S.season}</h2><div class="stg2 wide">${stT('Table', rk + 'e', 'out of ' + grpOf(t).length)}${stT('Points', t.pts, t.pl + ' matches')}${stT('Record', t.w + 'V ' + t.d + 'N ' + t.l + 'D')}${stT('Goals', t.gf + ' – ' + t.ga, 'diff. ' + (t.gf - t.ga > 0 ? '+' : '') + (t.gf - t.ga))}${stT('Possession', ts.n ? Math.round(ts.po / n) + ' %' : '–')}${stT('Shots / match', ts.n ? (ts.sh / n).toFixed(1) : '–', ts.sh ? 'including ' + Math.round((100 * ts.ot) / ts.sh) + '% on target' : '')}${stT('Passes / match', ts.n ? Math.round(ts.ps / n) : '–')}${stT('Fouls / match', ts.n ? (ts.fa / n).toFixed(1) : '–')}</div>`;
+    h += `<h2>Season ${S.season}</h2><div class="stg2 wide">${stT('Table', ordT(rk), 'out of ' + grpOf(t).length)}${stT('Points', t.pts, t.pl + ' matches')}${stT('Record', recT(t.w, t.d, t.l))}${stT('Goals', t.gf + ' – ' + t.ga, 'diff. ' + (t.gf - t.ga > 0 ? '+' : '') + (t.gf - t.ga))}${stT('Possession', ts.n ? Math.round(ts.po / n) + ' %' : '–')}${stT('Shots / match', ts.n ? (ts.sh / n).toFixed(1) : '–', ts.sh ? 'including ' + Math.round((100 * ts.ot) / ts.sh) + '% on target' : '')}${stT('Passes / match', ts.n ? Math.round(ts.ps / n) : '–')}${stT('Fouls / match', ts.n ? (ts.fa / n).toFixed(1) : '–')}</div>`;
     h += `<div class="card"><b>Position match by match</b>${stSp(
       L.map((x) => x.rk),
       { inv: 1, min: 1, max: grpOf(t).length, l0: 'MD1', l1: 'MD' + L.length },
@@ -7419,7 +7638,7 @@ function statView() {
             .reverse()
             .map(
               (x) =>
-                `<tr><td>${x.s}</td><td>${x.rk}e</td><td>${x.pts}</td><td>${x.w}-${x.d}-${x.l}</td><td>${x.gf}-${x.ga}</td></tr>`,
+                `<tr><td>${x.s}</td><td>${ordT(x.rk)}</td><td>${x.pts}</td><td>${x.w}-${x.d}-${x.l}</td><td>${x.gf}-${x.ga}</td></tr>`,
             )
             .join('') +
           `</table>`
@@ -7465,7 +7684,7 @@ function statView() {
       D = -e.filter(([, a]) => a < 0).reduce((a, x) => a + x[1], 0),
       sl = t.sq.reduce((a, p) => a + sal(p), 0);
     h +=
-      `<div class="stg2 wide">${stT('Budget', money(S.cash))}${stT('Income (season)', '+' + money(R))}${stT('Expenses (season)', '−' + money(D))}${stT('Result', (R - D >= 0 ? '+' : '') + money(R - D))}${stT('Wage bill', sl + '/match')}${stT('Sponsors', spons() + '/match')}${stT('Ticketing', gate(), 'per home match')}${stT('Cash record', all.length ? Math.max(...all) : S.cash)}</div><div class="card"><b>Cash this season</b>${stSp(cs, { l0: 'MD1', l1: 'J' + cs.length })}</div><div class="card"><b>Cash since the start</b>${stSp(all, { l0: '1st match', l1: 'last match', c: '#d6891a' })}</div><div class="card"><b>Main items</b><table class="rkt">` +
+      `<div class="stg2 wide">${stT('Budget', money(S.cash))}${stT('Income (season)', '+' + money(R))}${stT('Expenses (season)', '−' + money(D))}${stT('Result', (R - D >= 0 ? '+' : '') + money(R - D))}${stT('Wage bill', sl + '/match')}${stT('Sponsors', spons() + '/match')}${stT('Ticketing', gate(), 'per home match')}${stT('Cash record', all.length ? Math.max(...all) : S.cash)}</div><div class="card"><b>Cash this season</b>${stSp(cs, { l0: 'MD1', l1: 'MD' + cs.length })}</div><div class="card"><b>Cash since the start</b>${stSp(all, { l0: '1st match', l1: 'last match', c: '#d6891a' })}</div><div class="card"><b>Main items</b><table class="rkt">` +
       e
         .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
         .slice(0, 8)
@@ -7748,7 +7967,7 @@ function acView() {
     .join('')}</svg>`;
   const mts = t.sq.map((p, i) => [p, i]).sort((a, b) => b[0].o - a[0].o);
   return (
-    `<div class="card wide"><div class="ctl" style="justify-content:space-between"><b>🎓 Academy</b>${hp('ac')}<span class="mu">Academy level ${stL('y') || 0} · seats ${A.y.length}/${cap}</span>${vwBtn()}</div>${field}<div class="mu" style="margin-top:6px">Youngsters improve every day. At 20, they automatically join the first team (if the squad isn't full). At the end of each season, new talents arrive.</div><div class="ctl" style="margin-top:6px"><button onclick="acScout()" ${(A.sc || 0) >= 2 || S.cash < 250 || A.y.length >= cap ? 'disabled' : ''}>🔎 Look for a talent (250 cr.) ${A.sc || 0}/2</button><button onclick="stHl('y')">⬆ Upgrade the academy</button></div>${A.note ? `<div style="margin-top:6px"><b>${A.note}</b></div>` : ''}</div>` +
+    `<div class="card wide"><div class="ctl" style="justify-content:space-between"><b>🎓 Academy</b>${hp('ac')}<span class="mu">Academy level ${stL('y') || 0} · places ${A.y.length}/${cap}</span>${vwBtn()}</div>${field}<div class="mu" style="margin-top:6px">Youngsters improve every day. At 20, they automatically join the first team (if the squad isn't full). At the end of each season, new talents arrive.</div><div class="ctl" style="margin-top:6px"><button onclick="acScout()" ${(A.sc || 0) >= 2 || S.cash < 250 || A.y.length >= cap ? 'disabled' : ''}>🔎 Look for a talent (250 cr.) ${A.sc || 0}/2</button><button onclick="stHl('y')">⬆ Upgrade the academy</button></div>${A.note ? `<div style="margin-top:6px"><b>${A.note}</b></div>` : ''}</div>` +
     (A.y.length
       ? `<div class="${V.vw == 'l' ? '' : 'acg '}wide">` +
         A.y
@@ -7961,7 +8180,7 @@ function render() {
     return;
   }
   if (V.hv) {
-    a.innerHTML = '<button onclick="V.hv=0;V.menu=1;render()">← Menu</button>' + tutoView();
+    a.innerHTML = tutoView();
     return;
   }
   if (V.mods) {
@@ -8408,7 +8627,7 @@ function modJoin() {
       autoLU(t);
       S.teams.push(t);
       mkSync();
-      mail('New club: ' + MKD.n, MKD.n + ' joins the Galactik League this season, in ' + dvName(DVN) + ' (mod “' + MKD.n + ' »).');
+      mail('New club: ' + MKD.n, MKD.n + ' joins the Galactik League this season, in ' + dvName(DVN) + ' (mod “' + MKD.n + '”).');
       S.mail[0].f = { n: 'Management of ' + MKD.n, e: 'direction@' + slug(MKD.n) + '.gal', i: MKD.em, k: MKD.pal[1] };
     }
   });
@@ -8764,7 +8983,7 @@ function mktViewL() {
       .join('')}</div>`;
   } else {
     body =
-`<div class="card"><b>💰 ${money(S.cash)}</b> <span class="mu">(match income ×${DVM[dvOf(me())]} en ${dvName(dvOf(me()))})</span></div><h2>Stadium</h2><div class="card"><div class="row"><span class="nm">Stadium lvl ${S.st}/${STMAX} · ${stCap().toLocaleString('en-GB')} seats <span class="mu">estimated home takings: ${money(gate())}</span></span><button onclick="upS()" ${S.st >= STMAX || S.cash < stCost() ? 'disabled' : ''}>${S.st >= STMAX ? 'Max level' : '+ ' + money(stCost())}</button></div><div class="row"><span class="nm">Ticket price: ${S.tk} <span class="mu">(more expensive = fewer people)</span></span><button onclick="S.tk=Math.max(5,S.tk-1);save();render()">−</button><button onclick="S.tk=Math.min(25,S.tk+1);save();render()">+</button></div></div><h2>Staff</h2><div class="stfg">` +
+`<div class="card"><b>💰 ${money(S.cash)}</b> <span class="mu">(match income ×${DVM[dvOf(me())]} in ${dvName(dvOf(me()))})</span></div><h2>Stadium</h2><div class="card"><div class="row"><span class="nm">Stadium lvl ${S.st}/${STMAX} · ${stCap().toLocaleString('en-GB')} seats <span class="mu">estimated home takings: ${money(gate())}</span></span><button onclick="upS()" ${S.st >= STMAX || S.cash < stCost() ? 'disabled' : ''}>${S.st >= STMAX ? 'Max level' : '+ ' + money(stCost())}</button></div><div class="row"><span class="nm">Ticket price: ${S.tk} <span class="mu">(more expensive = fewer people)</span></span><button onclick="S.tk=Math.max(5,S.tk-1);save();render()">−</button><button onclick="S.tk=Math.min(25,S.tk+1);save();render()">+</button></div></div><h2>Staff</h2><div class="stfg">` +
     Object.keys(NS)
       .map(
         (k) =>
@@ -9102,7 +9321,7 @@ function ofView() {
 function ovNeg() {
   const A = (S.no || []).filter(NEGACT),
     d = (x) => Math.max(0, x.dr - S.day),
-    tx2 = (x) => (x.st == 'pend' ? x.cl + ' replies in ' + d(x) + ' j' : x.st == 'pl' ? 'The player replies in ' + d(x) + ' j' : x.st == 'ctr' ? 'Club counter-offer: ' + x.cf + ' cr.' : 'The player asks for ' + x.pc.sw + ' / match');
+    tx2 = (x) => (x.st == 'pend' ? x.cl + ' replies in ' + d(x) + ' d' : x.st == 'pl' ? 'The player replies in ' + d(x) + ' j' : x.st == 'ctr' ? 'Club counter-offer: ' + x.cf + ' cr.' : 'The player asks for ' + x.pc.sw + ' / match');
   const SV = (S.sl || []).filter((l) => l.of.length),
     svr = SV.map((l) => `<div class="row ovn act" onclick="V.mt='sv';go2('mkt')"><span class="nm">${l.n}</span><span class="mu">Sale: ${l.of.length} offer${l.of.length > 1 ? 's' : ''} to consider</span></div>`).join('');
   if (!A.length) return svr;
@@ -9755,7 +9974,7 @@ function edView() {
           `<div class="row"><span class="nm">${t[2]} ${t[0]}${ft(t[0])} <span class="mu">lvl ${t[1]}${X[t[0]] ? ' · ' + X[t[0]].length + ' players' : ''}${FMOD.some((m) => m.name == t[0]) ? ' · 📁 mod file' : ''}</span></span><button onclick="edT(${j})">Edit</button></div>`,
       ).join('') +
       '<button style="margin-top:8px" onclick="edT(-1)">+ New team</button></div><h2>📁 “mods” folder</h2><div class="card"><div class="mu">Each .json file placed in the <b>mods</b> folder (and listed in <b>mods/index.json</b>) brings its teams: they appear in the club choice of a new career. The game must be opened from its link (not from a local file).</div>' +
-      (FMN.length ? FMN.map(([f, n]) => `<div class="row"><span class="nm">📄 ${f} <span class="mu">${n < 0 ? 'illisible' : n + ' team' + (n > 1 ? 's' : '')}</span></span></div>`).join('') : '<div class="mu" style="margin-top:6px">No mod file loaded.</div>') +
+      (FMN.length ? FMN.map(([f, n]) => `<div class="row"><span class="nm">📄 ${f} <span class="mu">${n < 0 ? 'unreadable' : n + ' team' + (n > 1 ? 's' : '')}</span></span></div>`).join('') : '<div class="mu" style="margin-top:6px">No mod file loaded.</div>') +
       '</div><h2>Transfer my teams</h2><div class="card"><div class="mu">Export your teams to a file, then import that file on any device (PC, tablet, mobile): the teams are added to those already there, without erasing anything. A team with the same name is replaced.</div><div class="ctl" style="margin-top:8px"><button onclick="modDl()">⬇ Export my teams</button><button class="p" onclick="gv(\'mif\').click()">📂 Import a teams file</button><input type="file" id="mif" accept=".json,application/json" style="display:none" onchange="modImp(this)" aria-label="Import a teams file"></div><span class="mu">' + (V.note || '') + '</span><div class="ctl" style="margin-top:8px"><button onclick="MOD={teams:[]};sv();applyMod();render()">Reset my teams</button></div></div><button onclick="V.ed=0;render()">Back</button>'
     );
   const f = t ? FX[t[0]] : BR.smog,
@@ -9789,7 +10008,8 @@ function edView() {
     fl(V.ep.map((p, j) => [p, j]))
       .map(([p, j]) =>
         pc(
-          p,
+          // Joueurs de l'éditeur : énergie et statistiques par défaut pour l'affichage en cartes.
+          Object.assign({ e: 100, g: 0, a: 0, mp: 0 }, p),
           '',
           `prof('ed',${j})`,
           `<div><button style="padding:0 6px" onclick="event.stopPropagation();snap();V.ep.splice(${j},1);render()">✕</button></div>`,
@@ -10411,7 +10631,7 @@ function pnum(t, p) {
   if (!p[K]) {
     const used = new Set(t.sq.map((x) => x[K]).filter(Boolean));
     // Numéros retirés au Hall of Fame : plus attribués dans le club.
-    if (K == 'num' && t === me() && typeof hofNums == 'function') hofNums().forEach((n) => used.add(n));
+    if (K == 'num' && S && t === me() && typeof hofNums == 'function') hofNums().forEach((n) => used.add(n));
     let h = 7;
     for (const c of p.n) h = (h * 31 + c.charCodeAt(0)) % 100003;
     let n = p.p == 'GK' && !used.has(1) ? 1 : 2 + (h % 98);
@@ -14512,7 +14732,7 @@ function anaBox(M) {
   const mx = Math.max(1, ...b.map(Math.abs)),
     w = Math.min(14, 300 / Math.max(n, 18)),
     bars = b.map((v, i) => `<rect x="${i * w}" y="${v > 0 ? 30 - (v / mx) * 28 : 30}" width="${w - 1}" height="${(Math.abs(v) / mx) * 28}" fill="${v > 0 ? 'var(--ac)' : '#e8743b'}"/>`).join('');
-  return `<div class="card anab" style="margin-top:8px"><b>Analysis</b>${hp('ana')}<div class="mu" style="font-size:12px;margin-top:4px">Action zones (where the ball is played)</div>${row('Defensive zone', 0)}${row('Midfielder', 1)}${row('Attacking zone', 2)}<div class="mu" style="font-size:12px;margin-top:6px">Momentum: ${M.t[0].name} (haut) / ${M.t[1].name} (low)</div><svg viewBox="0 0 300 60" preserveAspectRatio="none" style="display:block;width:100%;height:60px"><line x1="0" x2="${n * w}" y1="30" y2="30" stroke="#8886"/>${bars}</svg></div>`;
+  return `<div class="card anab" style="margin-top:8px"><b>Analysis</b>${hp('ana')}<div class="mu" style="font-size:12px;margin-top:4px">Action zones (where the ball is played)</div>${row('Defensive zone', 0)}${row('Midfielder', 1)}${row('Attacking zone', 2)}<div class="mu" style="font-size:12px;margin-top:6px">Momentum: ${M.t[0].name} (high) / ${M.t[1].name} (low)</div><svg viewBox="0 0 300 60" preserveAspectRatio="none" style="display:block;width:100%;height:60px"><line x1="0" x2="${n * w}" y1="30" y2="30" stroke="#8886"/>${bars}</svg></div>`;
 }
 
 
@@ -14950,7 +15170,7 @@ const HELP = {
   eqi: 'Summary of your team: ratings, age, value, health and fitness, number of players per position and the best of the season.',
   eqr: 'Automatic analysis of your team: what works and what is missing (depth by position, age, level, health, morale).',
   plt: 'Set up your team: tap or drag a player to swap him, choose a formation at the bottom, and check the depth of each position on the right.',
-  pfa: 'The player\'s 9 attributes, rated out of 20: green = very good, red = weak. For a goalkeeper, “Finishing” becomes “Reflexes”. They affect play: Finishing and Reflexes (shots, saves), Passing and Vision (midfield, chances), Tackling and Physique (defence, injuries), Speed and Dribbling (attack), Determination (end of match), Stamina (fatigue). Only what is above or below the overall rating counts: training on a focus improves it.',
+  pfa: 'The player\'s 9 attributes, rated out of 20: green = very good, red = weak. For a goalkeeper, “Finishing” becomes “Reflexes”. They affect play: Finishing and Reflexes (shots, saves), Passing and Vision (midfield, chances), Tackling and Strength (defence, injuries), Speed and Dribbling (attack), Determination (end of match), Stamina (fatigue). Only what is above or below the overall rating counts: training on a focus improves it.',
   pfmo: 'Morale slightly affects performance. It rises with wins and playing time, and drops with defeats or a substitute role.',
   pfco: 'The player\'s energy: the lower it is, the worse he performs and the higher his injury risk. It recovers between matches.',
   pffl: 'The Flux is the strength of the player\'s power. Compatibility shows how well it matches his team\'s Flux. Paradisia: multiflux, compatible with everything. Pirates: no Flux.',
@@ -15208,7 +15428,7 @@ const TU = [
   ],
   [
     'The squad and the players',
-    'Each player has a position (GK goalkeeper, DEF defender, MID midfielder, ATT forward), a rating (the big number, the higher the better), energy (the bar: it drops when he plays, rises when he rests) and a personal Flux (Fl). A player placed out of position loses 25% of his rating. The player\'s profile shows his form ratings, his statistics, his heat map and his management (role, captain, Flux); training is set in the Training tab. The small experience bar shows when he gains a level, up to his potential. Attributes affect the match: Finishing and Reflexes (shots, saves), Passing and Vision (midfield), Tackling and Physique (defence), Speed and Dribbling (attack), Determination (end of match). The training focus chosen (Training tab) improves them.',
+    'Each player has a position (GK goalkeeper, DEF defender, MID midfielder, ATT forward), a rating (the big number, the higher the better), energy (the bar: it drops when he plays, rises when he rests) and a personal Flux (Fl). A player placed out of position loses 25% of his rating. The player\'s profile shows his form ratings, his statistics, his heat map and his management (role, captain, Flux); training is set in the Training tab. The small experience bar shows when he gains a level, up to his potential. Attributes affect the match: Finishing and Reflexes (shots, saves), Passing and Vision (midfield), Tackling and Strength (defence), Speed and Dribbling (attack), Determination (end of match). The training focus chosen (Training tab) improves them.',
   ],
   [
     'Tactics',
@@ -15379,12 +15599,19 @@ const TU = [
     'Rating: a player\'s strength. Energy: current fitness. Fl: the player\'s Flux. Credits: the club\'s money. Confidence: the board\'s opinion. Pressing: how intensely you win the ball back. Starter: player on the pitch. Substitute: player on the bench.',
   ],
 ];
-// Page « Aide » (tutoriel).
+// Page « Aide » (tutoriel), 1.51.4.8 : chapitres rangés en catégories (onglets), en cases sur
+// plusieurs colonnes, et le chapitre choisi se lit dans le panneau de droite. Plus besoin de défiler.
+const TUC = [
+  ['deb', 'Getting started', ['Aim of the game', 'Create a new career', 'The tabs', 'Play a matchday', 'Saves', 'Install the game', 'Glossary']],
+  ['eq', 'Squad and tactics', ['The squad and the players', 'Tactics', 'Tactical instructions', 'The Fluxes', 'Flux, origin and nausea', 'Training, morale and derbies', 'The Training tab', 'Injuries', 'Profile and contracts']],
+  ['mt', 'Matches and competitions', ['The live match', 'The full-screen match', 'Calendar and table', 'Divisions, promotions and relegations', 'The cup', 'Calendar and days without matches', 'The opponents', 'Press conferences', 'Supporters\' tifo']],
+  ['cl', 'Club and money', ['Money, transfers and staff', 'Selling a player', 'Offers for your players', 'Loans', 'Live auctions', 'The stadium', 'Management and finances', 'Club licence', 'Foreign player quota']],
+  ['vie', 'Club life', ['Messages (✉️)', 'Career, difficulty and market', 'Events', 'Schedule, Arcadia News and dressing room', 'The Gallery', 'Clamp\'s Challenges', 'Series content and fictional content']],
+  ['tcg', 'Galactik Cards', ['Galactik Cards: the card game', 'Galactik Cards: boosters and collection', 'Galactik Cards: decks and duels', 'Galactik Cards: achievements, Collector and Legends']],
+  ['opt', 'Options', ['Mod editor and team transfer', 'Accessibility and comfort', 'Language and music']],
+];
 function tutoView() {
-  const o = V.tu ?? 0;
-  return (
-    (S ? '<div class="card"><button class="p" onclick="tourGo(0)">🎓 Start the guided tour</button></div>' : '<div class="card mu">The guided tour starts from within a game (“Guided tour” menu or Help page).</div>') +
-    TU.concat(
+  const ALL = TU.concat(
       NBU()
         ? [
             [
@@ -15393,13 +15620,35 @@ function tutoView() {
             ],
           ]
         : [],
-    )
-      .map(
-        ([t, b], i) =>
-          `<div class="card" style="cursor:pointer" onclick="V.tu=${o == i ? -1 : i};render()"><b>${o == i ? '▾' : '▸'} ${i + 1}. ${t}</b>${o == i ? `<div style="margin-top:6px">${b}</div>` : ''}</div>`,
-      )
-      .join('')
-  );
+    ),
+    byT = new Map(ALL.map((x, i) => [x[0], i])),
+    // Catégories : chapitres connus de chaque onglet ; ceux qui n'y sont pas vont dans « Vie du club ».
+    used = new Set(),
+    C = TUC.map(([k, t, L]) => {
+      const I = L.map((n) => byT.get(n)).filter((i) => i != null);
+      I.forEach((i) => used.add(i));
+      return { k, t, I };
+    });
+  ALL.forEach((x, i) => {
+    if (!used.has(i)) C.find((c) => c.k == 'vie').I.push(i);
+  });
+  const q = (V.tuq || '').trim().toLowerCase(),
+    cat = C.find((c) => c.k == V.tuc) || C[0],
+    I = q ? ALL.map((x, i) => i).filter((i) => (ALL[i][0] + ' ' + ALL[i][1]).toLowerCase().includes(q)) : cat.I;
+  if (!I.includes(V.tu)) V.tu = I[0] ?? -1;
+  const cur = ALL[V.tu],
+    teaser = (b) => {
+      const f = b.split(/(?<=[.!?])\s/)[0];
+      return f.length > 90 ? f.slice(0, 88).replace(/\s+\S*$/, '') + '…' : f;
+    },
+    tabs = C.map((c) => `<button class="${!q && c === cat ? 'on' : ''}" onclick="V.tuc='${c.k}';V.tuq='';V.tu=-1;render()">${c.t}<span class="tuxn">${c.I.length}</span></button>`).join(''),
+    tiles = I.length
+      ? I.map(
+          (i) =>
+            `<button class="tuxc${i == V.tu ? ' on' : ''}" onclick="V.tu=${i};render();if(innerWidth<=1000){const p=document.querySelector('.tuxp');if(p)p.scrollIntoView({block:'start',behavior:'smooth'})}" aria-pressed="${i == V.tu}"><b>${ALL[i][0]}</b><span>${teaser(ALL[i][1])}</span></button>`,
+        ).join('')
+      : '<div class="mde"><b>No chapter matches your search.</b><span class="mu">Try another word: tactics, Flux, transfer…</span></div>';
+  return `<div class="tux"><div class="tuxh"><div class="tuxt">${V.hv ? '<button class="mdbk" onclick="V.hv=0;V.menu=1;render()">← Menu</button>' : ''}<h1>Tutorial</h1><span class="mu">${ALL.length} chapters to understand everything, sorted by theme.</span></div><div class="tuxa"><label class="mdq"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Search the help" aria-label="Search the help" value="${(V.tuq || '').replace(/"/g, '&quot;')}" oninput="V.tuq=this.value;clearTimeout(V.tuqt);V.tuqt=setTimeout(()=>{render();const e=document.querySelector('.tuxa input');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)"></label>${S ? '<button class="p" onclick="tourGo(0)">🎓 Guided tour</button>' : ''}</div></div><nav class="stxt tuxtb" role="tablist" aria-label="Help themes">${tabs}</nav><div class="tuxb"><div class="tuxg">${tiles}</div><article class="stxp tuxp" aria-live="polite">${cur ? `<span class="stpk">${q ? 'Search' : cat.t}</span><h3>${cur[0]}</h3><p>${cur[1]}</p>` : ''}</article></div>${S ? '' : '<p class="mu tuxm">The guided tour starts from a game (“Guided tour” menu or Help page).</p>'}</div>`;
 }
 // Étapes de la visite guidée racontées par Clamp (l'étape Galactik Cartes n'apparaît que si le jeu de cartes est activé) : [page affichée, titre, texte]. Chaque étape ouvre la page
 // dont elle parle ; {N} est remplacé par le nombre d'étapes.
@@ -15612,7 +15861,7 @@ const AT = [
     'Passing',
     'Vision',
     'Tackling',
-    'Physique',
+    'Strength',
     'Determination',
     'Stamina',
   ],
@@ -17033,7 +17282,7 @@ function train() {
   });
 }
 // RECONVERSION : un joueur de champ apprend un nouveau poste. Durée selon l'âge ; les gardiens sont exclus.
-const POSN = { GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', ATT: 'attaquant' };
+const POSN = { GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', ATT: 'forward' };
 const rcDays = (p) => (p.age <= 21 ? 14 : p.age <= 26 ? 21 : p.age <= 30 ? 28 : 35);
 function startRc(i, to) {
   const p = me().sq[i];
@@ -17137,9 +17386,9 @@ function entView() {
         rc = gk
           ? '<span class="mu">Goalkeeper: no retraining</span>'
           : p.rc
-            ? `<span class="mu">→ <b>${POSN[p.rc.to]}</b> ${Math.round(100 * (1 - Math.max(0, p.rc.left) / p.rc.tot))} % · ${Math.max(1, Math.ceil(p.rc.left))} j</span><button onclick="stopRc(${i})">Cancel</button>`
+            ? `<span class="mu">→ <b>${POSN[p.rc.to]}</b> ${Math.round(100 * (1 - Math.max(0, p.rc.left) / p.rc.tot))} % · ${Math.max(1, Math.ceil(p.rc.left))} d</span><button onclick="stopRc(${i})">Cancel</button>`
             : `<select id="rcs${i}" aria-label="New position">${opts.map((g) => `<option value="${g}">${POSN[g][0].toUpperCase() + POSN[g].slice(1)}</option>`).join('')}</select><button onclick="startRc(${i},document.getElementById('rcs${i}').value)" title="Duration: ${rcDays(p)} days">Retrain</button>`;
-      return `<div class="entr"><div class="entn" onclick="prof('sq',${i})" title="Open the profile"><span class="entpo" style="background:${cn[p.p]}">${p.p}</span><span><b>${p.n}</b><span class="mu">${p.age} yrs · lvl ${p.o}</span></span></div><div class="entc"><span class="entl">Energy</span><div class="entb"><i style="width:${Math.max(0, Math.min(100, en))}%;background:${ec}"></i></div><span class="mu">${en} %${p.ar ? ' · 💤 auto-rest' : ''}</span></div><div class="entc"><span class="entl">Progress</span><div class="entb"><i style="width:${d == null ? 100 : Math.round(p.xp || 0)}%"></i></div><span class="mu">${d == null ? (p.o >= 95 ? 'Maximum level' : 'Potential reached') : '+1 level in ~' + d + ' j'}</span></div><div class="entc"><span class="entl">Intensity</span><div class="entg" role="group" aria-label="Intensity">${ENI.map((n, j) => `<button class="${(p.in ?? 1) == j ? 'on' : ''}" onclick="entIn(${i},${j})">${n}</button>`).join('')}</div></div><div class="entc"><span class="entl">Focus</span><select onchange="entAx(${i},+this.value)" aria-label="Training focus">${opt(ax, p.fc ?? 0)}</select></div><div class="entc entrc"><span class="entl">Position</span><div class="ctl">${rc}</div></div></div>`;
+      return `<div class="entr"><div class="entn" onclick="prof('sq',${i})" title="Open the profile"><span class="entpo" style="background:${cn[p.p]}">${p.p}</span><span><b>${p.n}</b><span class="mu">${p.age} yrs · lvl ${p.o}</span></span></div><div class="entc"><span class="entl">Energy</span><div class="entb"><i style="width:${Math.max(0, Math.min(100, en))}%;background:${ec}"></i></div><span class="mu">${en} %${p.ar ? ' · 💤 auto-rest' : ''}</span></div><div class="entc"><span class="entl">Progress</span><div class="entb"><i style="width:${d == null ? 100 : Math.round(p.xp || 0)}%"></i></div><span class="mu">${d == null ? (p.o >= 95 ? 'Maximum level' : 'Potential reached') : '+1 level in ~' + d + ' d'}</span></div><div class="entc"><span class="entl">Intensity</span><div class="entg" role="group" aria-label="Intensity">${ENI.map((n, j) => `<button class="${(p.in ?? 1) == j ? 'on' : ''}" onclick="entIn(${i},${j})">${n}</button>`).join('')}</div></div><div class="entc"><span class="entl">Focus</span><select onchange="entAx(${i},+this.value)" aria-label="Training focus">${opt(ax, p.fc ?? 0)}</select></div><div class="entc entrc"><span class="entl">Position</span><div class="ctl">${rc}</div></div></div>`;
     };
   return `<div class="entv"><h1>🏋️ Training ${hp('ent')}</h1><div class="card"><b>Team programmes</b>${hp('entp')}<div class="mu" style="margin:4px 0 8px">Sets the intensity of the whole squad in one click; you can then adjust each player.</div><div class="entpl">${ENP.map(([n, e, d], k) => `<button onclick="entPlan(${k})" title="${d}"><b>${e} ${n}</b><span class="mu">${d}</span></button>`).join('')}</div><div class="ctl" style="margin-top:10px"><label>Apply to <select onchange="V.eg=this.value;render()">${opt(Object.entries(ENG).map(([k, v]) => [k, v[0]]), V.eg || 'all')}</select></label>${ENI.map((n, j) => `<button onclick="entBulk(${j})">${n}</button>`).join('')}</div></div><div class="card"><label class="stl" style="border:0;padding:0"><span><b>💤 Auto-rest</b>${hp('enta')}<span class="mu">A player who is too tired rests on his own, then goes back to his programme as soon as he has recovered.</span></span><span class="sw"><input type="checkbox" ${ta.on ? 'checked' : ''} onchange="entAuto(this.checked)"><i></i></span></label>${ta.on ? `<div class="ctl" style="margin-top:6px"><label>Rest below <select onchange="entAuto(1,+this.value)">${[50, 60, 70].map((v) => `<option value="${v}" ${ta.s == v ? 'selected' : ''}>${v}% energy</option>`).join('')}</select></label><span class="mu">Resume at ${Math.min(100, ta.s + 20)} %.</span></div>` : ''}</div><div class="ctl" style="margin:8px 0"><label>Position <select onchange="V.ep2=this.value;render()">${opt([['all', 'All'], ['GK', 'Goalkeepers'], ['DEF', 'Defenders'], ['MID', 'Midfielders'], ['ATT', 'Forwards']], fp)}</select></label><label>Sort by <select onchange="V.es=this.value;render()">${opt([['o', 'Rating'], ['a', 'Age'], ['e', 'Energy (most tired first)'], ['x', 'Next level (closest first)']], so)}</select></label><span class="mu">${L.length} player${L.length > 1 ? 's' : ''}</span></div><div class="entw">${L.map(row).join('')}</div></div>`;
 }
@@ -19466,6 +19715,10 @@ function ovView() {
 // (Textes en français et en anglais directement ici : ovT(fr, en).)
 const ovT = (fr, en) => (LANG() == 'en' ? en : fr);
 const ovPl = (n, fr, en) => n + ' ' + ovT(fr, en) + (n > 1 ? 's' : '');
+// Rang en texte (1er, 2e… / 1st, 2nd…) et bilan victoires-nuls-défaites (3V 2N 7D / 3W 2D 7L).
+const ordT = (k) =>
+  LANG() == 'en' ? k + (k % 10 == 1 && k % 100 != 11 ? 'st' : k % 10 == 2 && k % 100 != 12 ? 'nd' : k % 10 == 3 && k % 100 != 13 ? 'rd' : 'th') : k + (k == 1 ? 'er' : 'e');
+const recT = (w, d, l) => (LANG() == 'en' ? `${w}W ${d}D ${l}L` : `${w}V ${d}N ${l}D`);
 const ovOrd = (k) => (LANG() == 'en' ? `${k}<sup>${k % 10 == 1 && k != 11 ? 'st' : k % 10 == 2 && k != 12 ? 'nd' : k % 10 == 3 && k != 13 ? 'rd' : 'th'}</sup>` : `${k}<sup>${k == 1 ? 'er' : 'e'}</sup>`);
 function ovRace(t) {
   const tile = (l, v, sub, st) => `<div class="ovr ${st || ''}"><small>${l}</small><b>${v}</b><span>${sub}</span></div>`,
@@ -19889,8 +20142,9 @@ function profBox() {
   ensure(p);
   const at = attrs(p),
     sq = f.k == 'sq',
-    tm = [...S.teams, ...(S.alt ? S.alt.teams : [])].find((t) => t.sq && t.sq.includes(p)),
-    T0 = tm || me(),
+    // Sans partie en cours (éditeur de mods) : pas d'équipe, la fiche s'affiche quand même.
+    tm = S ? [...S.teams, ...(S.alt ? S.alt.teams : [])].find((t) => t.sq && t.sq.includes(p)) : null,
+    T0 = tm || (S ? me() : { name: p.og || '', sq: V.ep || [] }),
     st = p.ss || {},
     pcol = { GK: '#e0a526', DEF: '#3b8fe8', MID: '#2fb36b', ATT: '#e5484d' }[p.p] || '#888',
     PN = { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', ATT: 'Forward' }[p.p],
@@ -19922,7 +20176,7 @@ function profBox() {
       `<div class="pfl mu">${yc + rc + (st.ex || 0)} sin bin${yc + rc + (st.ex || 0) > 1 ? 's' : ''}</div>`,
     ) +
     `</div>`;
-  const attrCard = `<div class="pk"><div class="pkt"><b>Attributes</b>${hp('pfa')}</div><div class="pfa3">${grp('Technique', [1, 2, 3, 5])}${grp('Physique', [0, 6, 8])}${grp('Mental', [4, 7])}</div></div>`;
+  const attrCard = `<div class="pk"><div class="pkt"><b>Attributes</b>${hp('pfa')}</div><div class="pfa3">${grp('Technique', [1, 2, 3, 5])}${grp('Physical', [0, 6, 8])}${grp('Mental', [4, 7])}</div></div>`;
   // Informations (texte).
   const info = [];
   if (p.c) info.push(`${p.n} is a character from the series.`);
@@ -20280,7 +20534,7 @@ function mailView() {
             : ''
         }`
       : '<div class="mu" style="padding:30px;text-align:center">📬 Select a message to read it.</div>';
-  return `<div class="card wide mbox ${m ? 'open' : ''}">${RQ.length ? `<div class="mgate">✉️ <b>Reply required</b>: reply ${RQ.length > 1 ? 'to the ' + RQ.length + ' mails marked' : 'to the mail marked'} “Reply required” to be able to continue the game.</div>` : ''}<div class="mtop"><b>📥 Inbox ${hp('mbox')}</b>${side}<input placeholder="Search messages" value="${V.mq || ''}" onchange="V.mq=this.value;V.mp=0;V.ms=[];render()"><span class="mck ${allOn ? 'on' : ''}" title="Select all" onclick="mTogAll([${shIds}])">${allOn ? '✓' : ''}</span>${sel.length ? `<span class="mu"><b>${sel.length}</b> selected${sel.length > 1 ? 's' : ''}</span>${f == 'trash' ? `<button onclick="mSelRestore()">Restore (${sel.length})</button><button onclick="mSelPurge()">Delete permanently (${sel.length})</button>` : `<button class="p" onclick="mSelDel()">Delete (${sel.length})</button>`}<button onclick="V.ms=[];render()">Cancel</button>` : ''}<span class="mu">${L.length} message${L.length > 1 ? 's' : ''}${unrN ? ' · <b class="mnb">' + unrN + ' unread' + (unrN > 1 ? 's' : '') + '</b>' : ''}</span><button onclick="mReadAll()">Mark all as read</button>${f == 'trash' ? '<button onclick="mEmpty()">Empty the bin</button>' : ''}</div><div class="mgrid"><div class="mlist">${rows}</div><div class="mpane"${m ? ` data-fo="ml:${V.mo}"` : ''}>${pane}</div></div></div>`;
+  return `<div class="card wide mbox ${m ? 'open' : ''}">${RQ.length ? `<div class="mgate">✉️ <b>Reply required</b>: reply ${RQ.length > 1 ? 'to the ' + RQ.length + ' mails marked' : 'to the mail marked'} “Reply required” to be able to continue the game.</div>` : ''}<div class="mtop"><b>📥 Inbox ${hp('mbox')}</b>${side}<input placeholder="Search messages" value="${V.mq || ''}" onchange="V.mq=this.value;V.mp=0;V.ms=[];render()"><span class="mck ${allOn ? 'on' : ''}" title="Select all" onclick="mTogAll([${shIds}])">${allOn ? '✓' : ''}</span>${sel.length ? `<span class="mu"><b>${sel.length}</b> selected${sel.length > 1 ? 's' : ''}</span>${f == 'trash' ? `<button onclick="mSelRestore()">Restore (${sel.length})</button><button onclick="mSelPurge()">Delete permanently (${sel.length})</button>` : `<button class="p" onclick="mSelDel()">Delete (${sel.length})</button>`}<button onclick="V.ms=[];render()">Cancel</button>` : ''}<span class="mu">${L.length} message${L.length > 1 ? 's' : ''}${unrN ? ' · <b class="mnb">' + unrN + ' unread' + '</b>' : ''}</span><button onclick="mReadAll()">Mark all as read</button>${f == 'trash' ? '<button onclick="mEmpty()">Empty the bin</button>' : ''}</div><div class="mgrid"><div class="mlist">${rows}</div><div class="mpane"${m ? ` data-fo="ml:${V.mo}"` : ''}>${pane}</div></div></div>`;
 }
 // Ouvre un message.
 function mOpen(i) {
@@ -20623,64 +20877,75 @@ function modList() {
   return L;
 }
 // Image d'un mod : couleurs du club et écusson.
-const modArt = (m) =>
+const modArt = (m, big) =>
   m.id == 'fcm'
-    ? `<span class="mdi" style="background:radial-gradient(circle at 78% 20%,${MKD.ac}66,transparent 55%),linear-gradient(135deg,${MKD.pal[0]},#2a2210 60%,${MKD.pal[1]}55)"><img alt="" src="${lgU('mk')}"></span>`
+    ? `<span class="mdi${big ? ' mdib' : ''}" style="background:radial-gradient(circle at ${big ? '72% 50%' : '78% 20%'},${MKD.ac}${big ? '88' : '66'},transparent ${big ? '45%' : '55%'}),linear-gradient(135deg,#0b0d18 30%,#2a2210 65%,${MKD.pal[1]}66)"><img alt="" src="${lgU('mk')}"></span>`
     : `<span class="mdi" style="background:radial-gradient(circle at 78% 20%,#3ddc9766,transparent 55%),linear-gradient(135deg,#141833,#1d2a4a)"><b>${m.n.slice(0, 2).toUpperCase()}</b></span>`;
 // Le club d'un mod est-il déjà dans la carrière en cours ?
 const modInCar = (m) => !!S && m.id == 'fcm' && (mkHas(MKD.n) || (S.modq || []).includes('fcm'));
 function modsView() {
-  const L = modList(),
+  // Disposition de la maquette (1.51.4.8) : toute la largeur, colonne principale à gauche,
+  // fiche du mod choisi à droite (toujours visible), recherche en haut à droite.
+  const q = (V.mdsq || '').trim().toLowerCase(),
+    L = modList(),
+    LQ = L.filter((m) => !q || (m.n + ' ' + m.by + ' ' + m.what).toLowerCase().includes(q)),
     st = modSt(),
     tab = V.mdt || 'cat',
     cur = L.find((m) => m.id == V.mds) || L[0],
     kind = (m) => `<span class="mdk ${m.kind}">${m.kind == 'off' ? 'Official' : 'Verified'}</span>`,
     tile = (m) =>
-      `<div role="button" tabindex="0" class="mdc${m.id == cur.id ? ' on' : ''}" onclick="V.mds='${m.id}';V.mdt='cat';render()">${modArt(m)}${st[m.id] ? '<i class="mdok">Installed</i>' : ''}<b>${m.n}</b><small>${m.kind == 'off' ? 'Official' : 'Verified'} · ${m.by}</small><small>${m.what}</small></div>`,
+      `<div role="button" tabindex="0" class="mdc${m.id == cur.id ? ' on' : ''}" onclick="V.mds='${m.id}';render()" onkeydown="if(event.key=='Enter')this.click()">${modArt(m)}${st[m.id] ? '<i class="mdok">Installed</i>' : ''}<b>${m.n}</b><small>${m.kind == 'off' ? 'Official' : 'Verified'} · ${m.by}</small><small class="mdcw">${m.what}</small></div>`,
     note = (m) =>
       m.cl
         ? modInCar(m)
           ? 'This club is already in your current career.'
           : S
             ? 'Adds a club: in your current career, it will join the League at the start of next season.'
-            : 'Adds a club: it will join the League in your next career.'
+            : 'Adds clubs: during a game, they join the League the following season.'
         : 'Changes no club: can be turned on at any time.',
     btn = (m) =>
       !st[m.id]
         ? `<button class="p mdb" onclick="modAsk('${m.id}')">Install</button>`
         : `<button class="mdb" onclick="modTog('${m.id}')">${st[m.id].on ? 'Turn off' : 'Turn on'}</button>`,
+    empty = (t) => `<div class="mde"><b>${t}</b><span class="mu">Upcoming mods in this category will appear here.</span></div>`,
+    grid = (A) => (A.length ? `<div class="mdgr">${A.map(tile).join('')}</div>` : empty(q ? 'No mod matches your search.' : 'No mods yet.')),
     tabs = [
       ['cat', 'Featured'],
       ['eq', 'Teams'],
+      ['pl', 'Players'],
+      ['ki', 'Kits and balls'],
       ['lib', 'My library'],
     ]
       .map(([k, l]) => `<button class="${tab == k ? 'on' : ''}" onclick="V.mdt='${k}';render()">${l}</button>`)
-      .join('');
-  let body;
+      .join(''),
+    creators = `<div class="mdv"><span class="mdvi" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><span class="mdvt"><b>Verified creators</b><span>Every community mod is tested and approved before it appears here. No outside file can be imported into the game.</span></span><button class="mdvl" onclick="V.mods=0;V.menu=1;V.fb=1;render()">Suggest a mod ›</button></div>`;
+  let main;
   if (tab == 'lib') {
-    const I = L.filter((m) => st[m.id]);
-    body = I.length
-      ? `<p class="mu">Active mods apply to your new careers. A club that has already joined a career stays there, even if you turn its mod off.</p>` +
-        I.map(
-          (m, i) =>
-            `<div class="mdl"><span class="mdn">${i + 1}</span>${modArt(m)}<span class="mdlt"><b>${m.n}</b><small>${m.by} · ${m.what}</small></span><label class="sw" title="Turn on or off"><input type="checkbox" aria-label="Turn on ${m.n}"${st[m.id].on ? ' checked' : ''} onchange="modTog('${m.id}')"><i></i></label><button class="mdx" onclick="modDel('${m.id}')">Uninstall</button></div>`,
-        ).join('')
-      : '<div class="card"><p class="mu">No mod installed yet. Open “Featured” to pick one.</p></div>';
-  } else {
+    const I = LQ.filter((m) => st[m.id]);
+    main =
+      `<h2 class="mdsh">My library</h2><p class="mu" style="margin:0">Active mods apply to your new careers. A club that has already joined a career stays there, even if you turn its mod off.</p>` +
+      (I.length
+        ? I.map(
+            (m, i) =>
+              `<div class="mdl${m.id == cur.id ? ' on' : ''}" onclick="if(!event.target.closest('button,label'))V.mds='${m.id}',render()"><span class="mdn">${i + 1}</span>${modArt(m)}<span class="mdlt"><b>${m.n}</b><small>${m.by} · ${m.what}</small></span><label class="sw" title="Turn on or off"><input type="checkbox" aria-label="Turn on ${m.n}"${st[m.id].on ? ' checked' : ''} onchange="modTog('${m.id}')"><i></i></label><button class="mdx" onclick="modDel('${m.id}')">Uninstall</button></div>`,
+          ).join('')
+        : empty('No mod installed yet. Open “Featured” to pick one.'));
+  } else if (tab == 'pl') main = `<h2 class="mdsh">Players</h2>` + grid(LQ.filter((m) => m.tag == 'Players'));
+  else if (tab == 'ki') main = `<h2 class="mdsh">Kits and balls</h2>` + grid(LQ.filter((m) => m.tag == 'Shirts'));
+  else if (tab == 'eq') main = `<h2 class="mdsh">Teams</h2>` + grid(LQ.filter((m) => m.tag == 'Teams')) + creators;
+  else {
     const F = L[0];
-    body =
-      `<div class="mdg"><div class="mdm">` +
-      (tab == 'cat'
-        ? `<div role="button" tabindex="0" class="mdh" onclick="V.mds='${F.id}';render()">${modArt(F)}<span class="mdht"><i class="mdk off">Featured · ${F.kind == 'off' ? 'Official' : 'Verified'}</i><b>${F.n}</b><small>${F.d}</small></span></div>`
-        : '') +
-      `<h2>Teams</h2><div class="mdgr">${L.filter((m) => m.tag == 'Teams').map(tile).join('')}</div>` +
-      `<div class="card mdv"><b>Verified creators</b><span class="mu">Every community mod is tested and approved before it appears here. No outside file can be imported into the game.</span></div></div>` +
-      `<aside class="card mdf">${modArt(cur)}<h2>${cur.n}</h2><div class="mdby">${kind(cur)} ${cur.by}</div><p>${cur.d}</p><div class="mdfg"><div><small>Content</small><b>${cur.what}</b></div><div><small>Version</small><b>${cur.ver}</b></div></div><div class="mdw">${note(cur)}</div>${btn(cur)}</aside></div>`;
+    main =
+      `<div role="button" tabindex="0" class="mdh" onclick="V.mds='${F.id}';render()" onkeydown="if(event.key=='Enter')this.click()">${modArt(F, 1)}<span class="mdht"><i class="mdk off">Featured · ${F.kind == 'off' ? 'Official' : 'Verified'}</i><b>${F.n}</b><small>${F.d}</small></span></div>` +
+      `<div class="mdsh2"><h2 class="mdsh">Teams</h2><span class="mu">Sort: most recent</span></div>` +
+      grid(LQ.filter((m) => m.tag == 'Teams')) +
+      creators;
   }
+  const panel = `<aside class="mdf">${modArt(cur)}<div class="mdfb"><h2>${cur.n}</h2><div class="mdby">${kind(cur)} ${cur.by}</div><p>${cur.d}</p><div class="mdfg"><div><small>Content</small><b>${cur.what}</b></div><div><small>Version</small><b>${cur.ver} · for ${GV.split('.').slice(0, 3).join('.')}</b></div></div><div class="mdw">${note(cur)}</div>${btn(cur)}</div></aside>`;
   const dlg = V.mdq
     ? `<div class="mo" onclick="V.mdq=null;render()"><div class="card" style="max-width:520px" onclick="event.stopPropagation()"><h2>Add ${(L.find((m) => m.id == V.mdq) || {}).n} to your career?</h2><p>A season is under way: a new club can’t join a league that has already started.</p><div class="mdw">① The club joins the League at the start of next season, in ${dvName(DVN)}.<br>② It will also appear in your next new careers.</div><div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px"><button onclick="V.mdq=null;render()">Cancel</button><button onclick="modInst('${V.mdq}',0)">Next careers only</button><button class="p" onclick="modInst('${V.mdq}',1)">Add to my career</button></div></div></div>`
     : '';
-  return `<div class="mds"><div class="mdtop"><button onclick="V.mods=0;V.menu=1;render()">← Menu</button><h1>Mods</h1><span class="mu">Selected and verified content for Galactik Manager</span></div><nav class="mdtabs">${tabs}</nav>${body}</div>${dlg}`;
+  return `<div class="mds"><div class="mdtop"><div class="mdtl"><button class="mdbk" onclick="V.mods=0;V.menu=1;render()">← Menu</button><h1>Mods</h1><span class="mu">Selected and verified content for Galactik Manager</span></div><label class="mdq"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Search for a mod" aria-label="Search for a mod" value="${(V.mdsq || '').replace(/"/g, '&quot;')}" oninput="V.mdsq=this.value;clearTimeout(V.mdqt);V.mdqt=setTimeout(()=>{render();const e=document.querySelector('.mdq input');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)"></label></div><nav class="mdtabs">${tabs}</nav><div class="mdg"><div class="mdm">${main}</div>${panel}</div></div>${dlg}`;
 }
 // Bouton « Installer » : demande confirmation si le mod ajoute un club à la carrière en cours.
 function modAsk(id) {
